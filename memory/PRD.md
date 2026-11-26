@@ -934,3 +934,20 @@ change).
 - Confirmer qu'un provider explicite indisponible affiche desormais une
   erreur claire au lieu de repondre silencieusement via Claude.
 
+## 2026 — Migration/Remasterisation V2 sur serveur OVH KS-LE-3 (ns3062706)
+- **Contexte** : nouveau serveur OVH (Ubuntu 26.04, Python 3.14, utilisateur unique `ubuntu` NOPASSWD, Nginx compilé source `/usr/sbin/nginx` + vhosts `/etc/nginx/conf.d/`, MongoDB 9.0.8 `mongod.service`, Docker, Certbot `/usr/local/bin/certbot`, mongodb-database-tools). Prod Dedibox (`forge.quentin-astro.fr`) reste INTACTE. Recette sur `forge-newserv.quentin-astro.fr`. Dépôt : `TinQuen22Fr/Fork-Clone-NewServ`, branche `vibecoding-newserv`. Clone de travail local : `/app/fork-clone-newserv`.
+- **Architecture compartimentée retenue** :
+  - SOURCE (clone git, `git pull` MANUEL par l'utilisateur) : `/opt/forge-newserv` (avec `.git`)
+  - RUNTIME (exécution, servi par Nginx) : `/var/www/forge` (SANS `.git`, copie rsync)
+  - CONFIG (chmod 600) : `/etc/forge/backend.env` (systemd EnvironmentFile), `/etc/forge/frontend.env` (copié au build)
+  - WORKSPACE/sandboxes : `/home/ubuntu/vibe-coding/workspace` (ubuntu:ubuntu)
+- **Fait et poussé (commits ae18dce, 6631103)** :
+  - `install.sh` réécrit : rsync SOURCE→RUNTIME, config `/etc/forge`, root requis, contrôle origin/branche, build frontend, systemd, LiteLLM, workspace.
+  - `upgrade.sh` : plus de `git pull` auto (`--no-sync`), rsync clone→runtime, lectures `.env`→`/etc/forge/backend.env`, `mongodump|mongorestore` (clone forge→forge_preview) INTACT.
+  - `deploy/forge-backend.service` : `After=mongod.service`, `User/Group=ubuntu`, `ProtectHome=no` (workspace sous /home), `ReadWritePaths` workspace, `EnvironmentFile=/etc/forge/backend.env`.
+  - `deploy/ensure-rwpaths.sh` : workspace absolu surchargeable (`WORKSPACE_DIR`).
+  - `backend/env.example` : `WORKSPACE_ROOT`, `FRONTEND_URL` recette.
+  - `PROCEDURE_DEPLOIEMENT_OVH.md` : procédure complète de déploiement (clone, récup `.env`+dumps Mongo Dedibox via scp, `/etc/forge`, install, restore, vhost `conf.d`+certbot, mises à jour).
+- **Contraintes utilisateur strictes** : répondre en FRANÇAIS ; pas de testing_agent / screenshots itératifs (économie de crédits) ; pas de push non sollicité (push OK uniquement sur demande, via jeton GITHUB_TOKEN déjà enregistré) ; ne jamais réinstaller les briques système via apt ; ne pas exécuter/installer l'app dans le conteneur Emergent (déploiement uniquement sur OVH).
+- **Reste à faire (côté utilisateur, manuel sur OVH)** : exécuter la procédure (clone /opt, /etc/forge, install.sh, restore Mongo, vhost+certbot, bascule DNS IONOS ultérieure). Partie previews (map Nginx wildcard) et Docker previews : à réécrire plus tard.
+
