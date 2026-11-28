@@ -25,7 +25,7 @@ Flux de déploiement : `git pull` (manuel, dans `/opt`) → `install.sh`/`upgrad
 
 ## 2. Pré-requis serveur (DÉJÀ installés — NE PAS réinstaller via `apt`)
 
-- Utilisateur unique **`ubuntu`** (clé SSH only, `sudo` NOPASSWD natif).
+- Serveur OVH : **`193.70.34.190`** (`ns3062706`). Utilisateur unique **`ubuntu`** (clé SSH only, **port SSH par défaut**, `sudo` NOPASSWD natif). Depuis le poste fixe : `ssh ubuntu@193.70.34.190` (aucun alias enregistré, pas de `-p`).
 - **Nginx** compilé source : binaire `/usr/sbin/nginx`, vhosts dans **`/etc/nginx/conf.d/`**, logs `/var/log/nginx`, unité `nginx.service`.
 - **Node.js** (source), **MongoDB 9.0.8** (`mongod.service`), **Docker**, **Certbot** (`/usr/local/bin/certbot` + `certbot-nginx`).
 - **mongodb-database-tools** (`mongodump`/`mongorestore` 100.20.1).
@@ -49,44 +49,49 @@ git clone --branch vibecoding-newserv \
 
 ## 4. Étape 2 — Récupérer la config + les données depuis la Dedibox
 
-Dedibox : `51.158.154.131`, port SSH `65530`, **clé publique uniquement**.
-Install actuelle probable : `/var/www/forge` (à confirmer sur place).
+**Connexions SSH (clé publique uniquement — aucun mot de passe, root désactivé) :**
+
+| Depuis | → Dedibox | → OVH |
+|---|---|---|
+| **Poste fixe (Ubuntu Studio)** | `ssh dedibox` (IPv6) ou `ssh dedibox4` (IPv4) — alias enregistrés, **rien d'autre** | `ssh ubuntu@193.70.34.190` (port défaut, pas de `-p`) |
+| **Serveur OVH** (sa clé `ubuntu@ns3062706` est autorisée sur la Dedibox) | `ssh -p 65530 quentin@51.158.154.131` | — |
+
+User Dedibox : **`quentin`** · install Dedibox probable : `/var/www/forge` (à confirmer sur place).
 Bases à migrer : **`forge`** (obligatoire) et **`forge_preview`** (optionnelle — voir note).
 
-### 4.1 Récupérer le `.env` réel
+> ⚠️ **Rapatriement SANS intermédiaire.** Ne relaie PAS via le poste fixe (le transfert se
+> fige en « stalled », débit qui s'effondre). La clé de l'OVH étant autorisée sur la Dedibox,
+> on tire les fichiers **directement depuis l'OVH**. Tout ce qui suit se lance donc
+> **connecté sur l'OVH** (`ssh ubuntu@193.70.34.190`).
+
+### 4.1 (sur l'OVH) Vérifier l'install et l'auth MongoDB de la Dedibox
 
 ```bash
-# Depuis ton poste (adapte l'alias SSH si tu en as un) :
-scp -P 65530 ubuntu@51.158.154.131:/var/www/forge/backend/.env ./backend.env.dedibox
+ssh -p 65530 quentin@51.158.154.131 \
+  'grep -E "^(MONGO_URL|DB_NAME)=" /var/www/forge/backend/.env; grep -A3 security /etc/mongod.conf 2>/dev/null'
 ```
+- `mongodb://localhost:27017` sans user → pas d'auth.
+- `mongodb://user:pass@...` → auth ; réutilise cette URI dans les `mongodump` ci-dessous.
 
-### 4.2 Vérifier l'auth MongoDB de la Dedibox
-
-```bash
-ssh -p 65530 ubuntu@51.158.154.131 \
-  'grep -E "^MONGO_URL=" /var/www/forge/backend/.env; grep -A3 security /etc/mongod.conf 2>/dev/null'
-```
-- Si `MONGO_URL=mongodb://localhost:27017` (sans user) → pas d'auth.
-- Si `mongodb://user:pass@...` → auth ; réutilise la même URI dans les `mongodump` ci-dessous.
-
-### 4.3 Dumps MongoDB (sur la Dedibox)
+### 4.2 (sur l'OVH) Lancer les dumps sur la Dedibox
 
 ```bash
-ssh -p 65530 ubuntu@51.158.154.131 '
+ssh -p 65530 quentin@51.158.154.131 '
   mongodump --uri="mongodb://localhost:27017" --db=forge         --archive=/tmp/forge.gz         --gzip &&
   mongodump --uri="mongodb://localhost:27017" --db=forge_preview --archive=/tmp/forge_preview.gz --gzip
 '
 ```
 
-### 4.4 Rapatrier les archives (scp — parfaitement adapté ici)
+### 4.3 (sur l'OVH) Tirer les fichiers EN DIRECT depuis la Dedibox
 
 ```bash
-# Dedibox -> poste -> OVH (le plus sûr avec des clés par poste) :
-scp -P 65530 ubuntu@51.158.154.131:/tmp/forge.gz          ./ 
-scp -P 65530 ubuntu@51.158.154.131:/tmp/forge_preview.gz  ./ 
-scp -P <PORT_OVH> ./forge.gz ./forge_preview.gz  ubuntu@<OVH>:/tmp/
+# .env réel + archives, directement Dedibox -> OVH (aucun intermédiaire) :
+scp -p -P 65530 quentin@51.158.154.131:/var/www/forge/backend/.env /tmp/backend.env.dedibox
+scp -p -P 65530 quentin@51.158.154.131:/tmp/forge.gz         /tmp/
+scp -p -P 65530 quentin@51.158.154.131:/tmp/forge_preview.gz /tmp/
 ```
-> Variante directe Dedibox→OVH sans passer par le poste : `scp -3 -P 65530 ...` (nécessite que ta clé soit chargée dans l'agent SSH).
+> Si un gros dump coupe, reprendre avec rsync (reprise possible) :
+> `rsync -avP -e 'ssh -p 65530' quentin@51.158.154.131:/tmp/forge.gz /tmp/`
 
 ---
 
@@ -94,7 +99,7 @@ scp -P <PORT_OVH> ./forge.gz ./forge_preview.gz  ubuntu@<OVH>:/tmp/
 
 ```bash
 sudo mkdir -p /etc/forge && sudo chmod 750 /etc/forge
-sudo cp ~/backend.env.dedibox /etc/forge/backend.env
+sudo cp /tmp/backend.env.dedibox /etc/forge/backend.env
 sudo chmod 600 /etc/forge/backend.env
 sudo nano /etc/forge/backend.env
 ```
