@@ -237,3 +237,29 @@ sudo bash /opt/forge-newserv/upgrade.sh          # rsync + deps + build + restar
 - **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés plus tard, à la main.
 - **Partie Docker** (`deploy/docker/`) : hors périmètre pour l'instant, sera réécrite.
 - **Bascule prod** : quand la recette est validée, repointer `forge.quentin-astro.fr` (A/AAAA chez IONOS) vers l'IP OVH et ajuster le `server_name` Nginx. Rien à faire côté OVH DNS.
+
+---
+
+## 12. Rapatriement du workspace Dedibox → OVH
+
+> **Ne JAMAIS passer par `tar`/`gzip` vers `/tmp` sur la Dedibox** : quota disque quasi plein
+> (~800 Mo) → `gzip: Disk quota exceeded` / `Broken pipe`. On utilise **rsync qui tire en
+> direct depuis l'OVH** : rien n'est écrit sur la Dedibox, et le transfert **reprend** après
+> coupure. (GitHub est à proscrire ici : créer l'archive demande justement la place qui manque,
+> limite de 100 Mo/fichier, et le workspace contient des `.git` imbriqués.)
+
+À lancer **sur l'OVH, en tant que `ubuntu`** (PAS `sudo` : la clé autorisée sur la Dedibox est celle de `ubuntu@ns3062706`) :
+
+```bash
+cd /opt/forge-newserv && git pull --ff-only          # pour récupérer le script
+# 1) Estimer d'abord (simulation, rien n'est copié) :
+bash deploy/sync-workspace-from-dedibox.sh -n
+# 2) Transfert léger (exclut node_modules, venv, caches, build — recommandé) :
+bash deploy/sync-workspace-from-dedibox.sh
+# ou miroir complet :
+bash deploy/sync-workspace-from-dedibox.sh --full
+```
+
+- Si le lien casse (**broken pipe**), relance la **même commande** : rsync reprend où il en était (`--partial`/`--append-verify`).
+- Destination : `/home/ubuntu/vibe-coding/workspace/` (déjà créée, `ubuntu:ubuntu`).
+- Surcharges possibles : `SRC_DIR=`, `DEST_DIR=`, `DEDIBOX_SSH=`, `DEDIBOX_PORT=`.
