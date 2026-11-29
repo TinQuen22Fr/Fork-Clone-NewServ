@@ -7,10 +7,12 @@ services:
     image: decolua/9router:latest
     container_name: 9router
     restart: unless-stopped
-    # Loopback par defaut : la Forge y accede via http://localhost:20128.
-    # Pour atteindre le dashboard via Tailscale, relance avec BIND_ADDR=<ip-tailscale>.
+    # Loopback TOUJOURS expose : la Forge (systemd, sur l'hote) appelle
+    # http://localhost:20128. Pour le dashboard a distance via Tailscale, le
+    # script ajoute docker-compose.tailscale.yml (mapping additionnel), sans
+    # jamais retirer ce loopback.
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:20128:20128"
+      - "127.0.0.1:20128:20128"
     env_file:
       - /etc/forge/9router.env
     environment:

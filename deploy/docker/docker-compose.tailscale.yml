@@ -1,0 +1,10 @@
+# Override optionnel : expose EN PLUS le dashboard 9Router sur l'IP Tailscale.
+# Les listes `ports` de Compose sont fusionnees (additives) : ce fichier ajoute
+# le mapping Tailscale sans supprimer le loopback de docker-compose.yml.
+#
+# Usage (via install-9router.sh) :
+#   sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/install-9router.sh
+services:
+  router9:
+    ports:
+      - "${TAILSCALE_IP:?Definis TAILSCALE_IP (ip 100.x.y.z)}:20128:20128"

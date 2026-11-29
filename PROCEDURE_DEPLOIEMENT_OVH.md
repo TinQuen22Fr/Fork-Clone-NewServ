@@ -269,24 +269,27 @@ Le script :
   > (si non fourni, le script en génère un aléatoire et l'affiche une seule fois).
 - lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU).
 
-**Accès au dashboard** : par défaut le port est **lié à `127.0.0.1`** (la Forge y accède en
-local, rien n'est exposé publiquement). Pour l'atteindre à distance, passe par **Tailscale**
-en fournissant ton IP Tailscale **après `sudo`** (ne pas utiliser `sudo -E`, ignoré par la sudoers) :
+**Accès au dashboard** : le port est **toujours lié à `127.0.0.1`** (la Forge, service systemd
+sur l'hôte, y accède via `http://localhost:20128` ; rien n'est exposé publiquement). Pour
+atteindre le dashboard **à distance**, ajoute l'IP Tailscale **après `sudo`** (ne pas utiliser
+`sudo -E`, ignoré par la sudoers) — le loopback reste actif **en plus** :
 ```bash
-sudo BIND_ADDR=100.69.74.121 bash deploy/docker/install-9router.sh
+sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/install-9router.sh
 ```
-Le conteneur est recréé avec le nouveau mapping (`100.69.74.121:20128->20128`) ; dashboard
-accessible sur `http://100.69.74.121:20128` depuis ton réseau Tailscale.
+Le conteneur écoute alors sur **les deux** : `127.0.0.1:20128` (Forge) **et** `100.69.74.121:20128`
+(dashboard distant via Tailscale). ⚠️ Ne lie **jamais** le conteneur uniquement à l'IP Tailscale :
+la Forge appelle `localhost` et perdrait l'accès (« All connection attempts failed »).
 
 **Relier la Forge à 9Router** — dans `/etc/forge/backend.env` (puis `sudo systemctl restart forge-backend`) :
 ```ini
 ROUTER9_API_KEY=<clé créée dans le dashboard 9router>   # REQUIRE_API_KEY=true => obligatoire
-ROUTER9_MODEL=<modèle exposé par 9router>
+ROUTER9_MODEL=                                          # facultatif : vide => 1er modèle découvert auto
 # ROUTER9_BASE_URL par défaut http://localhost:20128 (le backend ajoute /v1 automatiquement)
 ```
 
 **Exploitation** (`ubuntu` n'est pas dans le groupe docker → **`sudo` obligatoire**) :
 ```bash
+cd /opt/forge-newserv
 sudo docker compose -f deploy/docker/docker-compose.yml ps        # etat
 sudo docker compose -f deploy/docker/docker-compose.yml logs -f   # journaux
 sudo docker compose -f deploy/docker/docker-compose.yml restart   # redemarrage

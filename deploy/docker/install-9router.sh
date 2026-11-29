@@ -10,24 +10,36 @@
 #   sudo bash /opt/forge-newserv/deploy/docker/install-9router.sh
 #
 # Options :
-#   BIND_ADDR=100.x.y.z     expose le dashboard sur ton IP Tailscale (defaut: 127.0.0.1)
+#   TAILSCALE_IP=100.x.y.z  expose EN PLUS le dashboard sur ton IP Tailscale
+#                           (le loopback 127.0.0.1:20128 reste TOUJOURS actif pour la Forge)
 #   INITIAL_PASSWORD=...    mot de passe initial du dashboard (defaut: genere aleatoirement)
 #
 # IMPORTANT : passe les variables APRES 'sudo' (pas 'sudo -E', ignore par la sudoers) :
-#   sudo BIND_ADDR=100.69.74.121 bash /opt/forge-newserv/deploy/docker/install-9router.sh
+#   sudo TAILSCALE_IP=100.69.74.121 bash /opt/forge-newserv/deploy/docker/install-9router.sh
 #
 # Aucun secret n'est code en dur ici : fournis INITIAL_PASSWORD via l'environnement
 # ou laisse le script en generer un (affiche une seule fois).
 #
 set -euo pipefail
 
-# BIND_ADDR doit etre visible par le 'docker compose' enfant.
-export BIND_ADDR="${BIND_ADDR:-127.0.0.1}"
+# Compat ascendante : l'ancien BIND_ADDR=<ip-tailscale> est traite comme TAILSCALE_IP.
+TAILSCALE_IP="${TAILSCALE_IP:-}"
+if [ -z "$TAILSCALE_IP" ] && [ -n "${BIND_ADDR:-}" ] && [ "${BIND_ADDR}" != "127.0.0.1" ]; then
+  TAILSCALE_IP="$BIND_ADDR"
+fi
+export TAILSCALE_IP
 
 
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="$SOURCE_DIR/docker-compose.yml"
+TAILSCALE_OVERRIDE="$SOURCE_DIR/docker-compose.tailscale.yml"
 ENV_FILE="${ROUTER9_ENV_FILE:-/etc/forge/9router.env}"
+
+# Fichiers compose : loopback toujours, + override Tailscale si demande.
+COMPOSE_ARGS=(-f "$COMPOSE_FILE")
+if [ -n "$TAILSCALE_IP" ]; then
+  COMPOSE_ARGS+=(-f "$TAILSCALE_OVERRIDE")
+fi
 
 c_ok()   { printf '\033[32m[OK]\033[0m %s\n' "$1"; }
 c_info() { printf '\033[36m[i]\033[0m %s\n' "$1"; }
@@ -66,15 +78,19 @@ fi
 
 # --- Lancement ----------------------------------------------------------------
 c_info "Pull + demarrage du conteneur 9router..."
-docker compose -f "$COMPOSE_FILE" pull
-docker compose -f "$COMPOSE_FILE" up -d
-docker compose -f "$COMPOSE_FILE" ps
+docker compose "${COMPOSE_ARGS[@]}" pull
+docker compose "${COMPOSE_ARGS[@]}" up -d --force-recreate
+docker compose "${COMPOSE_ARGS[@]}" ps
 
 echo ""
-c_ok "9Router demarre — dashboard sur ${BIND_ADDR}:20128."
-c_info "Dashboard via Tailscale : sudo BIND_ADDR=<ton-ip-tailscale-100.x> bash deploy/docker/install-9router.sh"
+c_ok "9Router demarre — API locale pour la Forge : http://127.0.0.1:20128."
+if [ -n "$TAILSCALE_IP" ]; then
+  c_ok "Dashboard distant (Tailscale) : http://${TAILSCALE_IP}:20128."
+else
+  c_info "Dashboard via Tailscale : sudo TAILSCALE_IP=<ton-ip-tailscale-100.x> bash deploy/docker/install-9router.sh"
+fi
 c_info "Cote Forge, dans /etc/forge/backend.env (REQUIRE_API_KEY=true => cle obligatoire) :"
 c_info "  ROUTER9_API_KEY=<cle creee dans le dashboard 9router>"
-c_info "  ROUTER9_MODEL=<modele expose par 9router>"
+c_info "  ROUTER9_MODEL=<facultatif : vide => 1er modele decouvert automatiquement>"
 c_info "  (ROUTER9_BASE_URL par defaut http://localhost:20128 — le backend ajoute /v1)"
 c_info "puis : sudo systemctl restart forge-backend"
