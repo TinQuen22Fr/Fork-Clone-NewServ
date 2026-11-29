@@ -243,3 +243,48 @@ bash deploy/sync-workspace-from-dedibox.sh --full
 - Si le lien casse (**broken pipe**), relance la **même commande** : rsync reprend où il en était (`--partial`/`--append-verify`).
 - Destination : `/home/ubuntu/vibe-coding/workspace/` (déjà créée, `ubuntu:ubuntu`).
 - Surcharges possibles : `SRC_DIR=`, `DEST_DIR=`, `DEDIBOX_SSH=`, `DEDIBOX_PORT=`.
+
+---
+
+## 13. 9Router (conteneur Docker)
+
+9Router est une passerelle LLM OpenAI-compatible (dashboard + API) que la Forge consomme
+comme provider `9router` sur le **port 20128**. Docker est déjà installé officiellement
+(apt) sur l'OVH — **on ne réinstalle rien**, on lance juste le conteneur via `docker compose`.
+
+```bash
+cd /opt/forge-newserv && git pull --ff-only
+# (sudo si ton utilisateur n'est pas dans le groupe docker)
+sudo bash deploy/docker/install-9router.sh
+```
+
+Le script :
+- vérifie la présence de `docker` + `docker compose` (sans rien installer) ;
+- crée `/etc/forge/9router.env` (chmod 600, **hors dépôt**) avec `INITIAL_PASSWORD=JlkM2e22`,
+  un `JWT_SECRET` aléatoire et `REQUIRE_API_KEY=true` ;
+- lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU).
+
+**Accès au dashboard** : par défaut le port est **lié à `127.0.0.1`** (la Forge y accède en
+local, rien n'est exposé publiquement). Pour l'atteindre à distance comme sur la Dedibox,
+passe par **Tailscale** :
+```bash
+BIND_ADDR=<ton-ip-tailscale-100.x> sudo -E bash deploy/docker/install-9router.sh
+```
+
+**Relier la Forge à 9Router** — dans `/etc/forge/backend.env` (puis `sudo systemctl restart forge-backend`) :
+```ini
+ROUTER9_API_KEY=<clé créée dans le dashboard 9router>   # REQUIRE_API_KEY=true => obligatoire
+ROUTER9_MODEL=<modèle exposé par 9router>
+# ROUTER9_BASE_URL par défaut http://localhost:20128 (le backend ajoute /v1 automatiquement)
+```
+
+**Exploitation** :
+```bash
+docker compose -f deploy/docker/docker-compose.yml ps        # etat
+docker compose -f deploy/docker/docker-compose.yml logs -f   # journaux
+docker compose -f deploy/docker/docker-compose.yml down       # arret
+```
+> Mot de passe oublié / instance verrouillée : le hash est dans le volume `router9-data`
+> (`/app/data/db/data.sqlite`). Pense à changer `INITIAL_PASSWORD` dès la 1re connexion.
+> La partie **previews Docker** (`preview-base.Dockerfile`, `forge-preview`, scripts `d1..d14`)
+> sera simplifiée et adaptée dans une passe dédiée ultérieure.

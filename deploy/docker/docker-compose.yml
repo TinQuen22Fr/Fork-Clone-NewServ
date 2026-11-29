@@ -1,0 +1,27 @@
+# 9Router — passerelle LLM OpenAI-compatible (dashboard + API) pour Quentin Unchained Forge.
+# Image officielle : https://hub.docker.com/r/decolua/9router
+# Secrets (INITIAL_PASSWORD, JWT_SECRET, REQUIRE_API_KEY) : dans /etc/forge/9router.env
+# (chmod 600, hors depot). Docker deja installe officiellement : aucun apt ici.
+services:
+  router9:
+    image: decolua/9router:latest
+    container_name: 9router
+    restart: unless-stopped
+    # Loopback par defaut : la Forge y accede via http://localhost:20128.
+    # Pour atteindre le dashboard via Tailscale, relance avec BIND_ADDR=<ip-tailscale>.
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:20128:20128"
+    env_file:
+      - /etc/forge/9router.env
+    environment:
+      DATA_DIR: /app/data
+      NODE_ENV: production
+    volumes:
+      - router9-data:/app/data
+    # Garde-fous ressources (Xeon E-2274G 4c/8t, 32 Go ECC) :
+    mem_limit: 2g
+    cpus: "2.0"
+    pids_limit: 512
+
+volumes:
+  router9-data:
