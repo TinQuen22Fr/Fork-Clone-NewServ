@@ -7,7 +7,7 @@
 #     une archive dans /tmp (gzip: Disk quota exceeded / Broken pipe).
 #   - rsync LIT les fichiers a la source et les STREAME : il n'ecrit RIEN sur la
 #     Dedibox. Aucune place requise cote source.
-#   - Reprise apres coupure (--partial/--append-verify) + keepalive SSH : si le
+#   - Reprise apres coupure (--partial/--partial-dir) + keepalive SSH : si le
 #     lien casse (broken pipe), on RELANCE et le transfert reprend ou il en etait.
 #
 # A LANCER DEPUIS L'OVH, en tant qu'utilisateur `ubuntu` (sa cle est autorisee
@@ -35,7 +35,7 @@ for a in "$@"; do
     --full)        MODE="full" ;;
     --light)       MODE="light" ;;
     -n|--dry-run)  DRYRUN=(--dry-run --stats) ;;
-    -h|--help)     sed -n '1,30p' "$0"; exit 0 ;;
+    -h|--help)     sed -n '1,23p' "$0"; exit 0 ;;
     *) echo "option inconnue : $a" >&2; exit 1 ;;
   esac
 done
@@ -68,7 +68,7 @@ fi
 # Keepalive + timeout : survit aux micro-coupures ; sinon on relance (reprise auto).
 SSH_OPTS="ssh -p $DEDIBOX_PORT -o ServerAliveInterval=20 -o ServerAliveCountMax=6 -o ConnectTimeout=20 -o Compression=yes"
 
-mkdir -p "$DEST_DIR"
+[ ${#DRYRUN[@]} -eq 0 ] && mkdir -p "$DEST_DIR"
 echo "[i] Source : $DEDIBOX_SSH:$SRC_DIR"
 echo "[i] Dest   : $DEST_DIR"
 echo "[i] Mode   : $MODE${DRYRUN:+  (SIMULATION)}"
@@ -76,7 +76,7 @@ echo "[i] Mode   : $MODE${DRYRUN:+  (SIMULATION)}"
 # -a archive, -H hardlinks, --partial* reprise fiable, --info=progress2 avancement global
 rsync -aH \
       --info=progress2 \
-      --partial --partial-dir=.rsync-partial --append-verify \
+      --partial --partial-dir=.rsync-partial \
       --timeout=120 \
       "${DRYRUN[@]}" "${EXCLUDES[@]}" \
       -e "$SSH_OPTS" \
