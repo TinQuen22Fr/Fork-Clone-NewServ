@@ -1,5 +1,5 @@
 [Unit]
-Description=Claude Unchained Forge - backend FastAPI
+Description=Quentin Unchained Forge - backend FastAPI
 After=network.target mongod.service
 
 [Service]

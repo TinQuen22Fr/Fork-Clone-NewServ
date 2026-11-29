@@ -1,4 +1,4 @@
-# Évolutions futures possibles — Claude Unchained Forge
+# Évolutions futures possibles — Quentin Unchained Forge
 
 Pistes d'évolution **à faire**, **en réflexion** et **écartées** (avec raison).
 Mémoire partagée pour ne pas réouvrir dix fois le même débat.

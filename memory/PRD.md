@@ -1,4 +1,4 @@
-# Claude Unchained Forge — PRD
+# Quentin Unchained Forge — PRD
 
 ## Problème / intention utilisateur
 App de chat auto-hébergée type ChatGPT/Claude, 100% standalone et open-source,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
 # setup-preview-domain.sh — reverse proxy Nginx wildcard pour les previews de
@@ -121,7 +121,7 @@ else
 fi
 
 cat > "$SITE_FILE" <<NGINXEOF
-# Claude Unchained Forge — previews de projet (genere, ne pas editer a la main).
+# Quentin Unchained Forge — previews de projet (genere, ne pas editer a la main).
 # https://<projet>.$PREVIEW_SUFFIX -> 127.0.0.1:<preview_port du projet>
 
 map \$project \$forge_preview_port {

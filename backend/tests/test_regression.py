@@ -1,4 +1,4 @@
-"""Regression tests for Claude Unchained Forge post file restoration."""
+"""Regression tests for Quentin Unchained Forge post file restoration."""
 import os
 import requests
 import pytest

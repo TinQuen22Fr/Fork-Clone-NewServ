@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
 # upgrade.sh — mise a jour d'une installation existante (modele compartimente).

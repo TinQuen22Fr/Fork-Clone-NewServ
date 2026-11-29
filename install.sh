@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — installation (modele COMPARTIMENTE, serveur OVH KS-LE-3).
+# Quentin Unchained Forge — installation (modele COMPARTIMENTE, serveur OVH KS-LE-3).
 #
 #   SOURCE   (clone git, `git pull` MANUEL)  : /opt/forge-newserv   (ce depot)
 #   RUNTIME  (execution, servi par Nginx)    : /var/www/forge       (SANS .git)

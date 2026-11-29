@@ -1,4 +1,4 @@
-"""Backend tests for Claude Unchained Forge."""
+"""Backend tests for Quentin Unchained Forge."""
 import os
 import io
 import time

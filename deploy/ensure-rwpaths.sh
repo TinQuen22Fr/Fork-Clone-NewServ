@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
 # ensure-rwpaths.sh — SOURCE UNIQUE DE VERITE de la conformite de l'unite

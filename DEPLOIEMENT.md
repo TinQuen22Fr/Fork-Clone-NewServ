@@ -290,7 +290,7 @@ OPENROUTER_API_KEY=
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_FREE_ONLY=true
 OPENROUTER_HTTP_REFERER=https://forge.quentin-astro.fr
-OPENROUTER_TITLE=Claude Unchained Forge
+OPENROUTER_TITLE=Quentin Unchained Forge
 
 # --- Catalogue de modèles + résumé d'historique -----------------------------
 MODEL_CATALOG_TTL=3600

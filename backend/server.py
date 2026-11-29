@@ -1,4 +1,4 @@
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 #
 # Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le
 # modifier selon les termes de la GNU General Public License telle que publiée
@@ -7,7 +7,7 @@
 # Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
 
 """
-Claude Unchained Forge — backend FastAPI.
+Quentin Unchained Forge — backend FastAPI.
 
 Points clés de cette version :
 - Configuration tolérante : aucune variable d'environnement n'est lue avec
@@ -296,7 +296,7 @@ class Settings:
             }
         # OpenRouter recommande de s'identifier (facultatif).
         self.openrouter_referer: str = _env("OPENROUTER_HTTP_REFERER")
-        self.openrouter_title: str = _env("OPENROUTER_TITLE", "Claude Unchained Forge")
+        self.openrouter_title: str = _env("OPENROUTER_TITLE", "Quentin Unchained Forge")
         # OpenRouter : ne garder que les modeles gratuits (id contenant ":free").
         self.openrouter_free_only: bool = _env_bool("OPENROUTER_FREE_ONLY", True)
 
@@ -331,7 +331,7 @@ class Settings:
         )
         self.claude_system_prompt: str = _env(
             "CLAUDE_SYSTEM_PROMPT",
-            "Tu es Claude Unchained Forge, un assistant IA direct, franc et sans "
+            "Tu es Quentin Unchained Forge, un assistant IA direct, franc et sans "
             "langue de bois, propulse par Claude. Reponds avec clarte, en Markdown "
             "quand c'est utile (blocs de code, listes, titres). Tu peux analyser "
             "les images envoyees par l'utilisateur."
@@ -429,7 +429,7 @@ class Settings:
         )
         # Repli mono-projet (dev local) si la racine ci-dessus n'existe pas.
         self.workspace_dir: str = _env("WORKSPACE_DIR", str(ROOT_DIR.parent))
-        self.git_author_name: str = _env("GIT_AUTHOR_NAME", "Claude Unchained Forge")
+        self.git_author_name: str = _env("GIT_AUTHOR_NAME", "Quentin Unchained Forge")
         # Preview automatique : wildcard DNS *.preview.<domaine> -> Dedibox.
         self.preview_domain: str = _env(
             "PREVIEW_DOMAIN_SUFFIX", "preview.quentin-astro.fr"
@@ -632,7 +632,7 @@ async def _warm_catalog_cache() -> None:
         logger.exception("Prechauffe du cache catalogue impossible")
 
 
-app = FastAPI(title="Claude Unchained Forge API", lifespan=lifespan)
+app = FastAPI(title="Quentin Unchained Forge API", lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
 
 
@@ -8609,7 +8609,7 @@ async def github_push(
             created_repo = True
 
     message = (payload.message or "").strip() or (
-        f"Sauvegarde depuis Claude Unchained Forge — {now_iso()[:19]}"
+        f"Sauvegarde depuis Quentin Unchained Forge — {now_iso()[:19]}"
     )
     work_dir, project_name = await resolve_project_dir(
         payload.project, payload.conversation_id, current_user["id"]
@@ -9123,7 +9123,7 @@ async def move_ticket(slug: str, req: TicketMoveRequest,
 @api_router.get("/")
 async def root():
     return {
-        "message": "Claude Unchained Forge API",
+        "message": "Quentin Unchained Forge API",
         "engine": "claude" if settings.claude_token else "claude (jeton absent)",
         "model": settings.claude_model,
         "db": "up" if db is not None else "down",

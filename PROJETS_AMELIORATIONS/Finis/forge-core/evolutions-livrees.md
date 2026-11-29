@@ -1,4 +1,4 @@
-# Évolutions futures possibles — Claude Unchained Forge
+# Évolutions futures possibles — Quentin Unchained Forge
 
 Ce document liste les pistes d'évolution de la forge, avec leur statut.
 Il sert de mémoire partagée entre toi et l'agent : ce qui est retenu, ce qui est

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
 # setup-preview.sh — installe une instance PREVIEW parallele a la production.
@@ -153,7 +153,7 @@ if [ -f "$UNIT" ]; then
 else
   cat > "$UNIT" <<UNITEOF
 [Unit]
-Description=Claude Unchained Forge - backend PREVIEW (port $PREVIEW_PORT)
+Description=Quentin Unchained Forge - backend PREVIEW (port $PREVIEW_PORT)
 After=network.target mongod.service
 
 [Service]

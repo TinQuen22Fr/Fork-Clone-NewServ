@@ -1,5 +1,5 @@
 """
-Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 Logiciel libre sous GNU GPL v3 — voir LICENSE.
 
 preview_runtime.py — demarre reellement l'application d'un projet du workspace

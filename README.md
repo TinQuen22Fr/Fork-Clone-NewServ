@@ -1,4 +1,4 @@
-# Claude Unchained Forge — V2 (serveur OVH)
+# Quentin Unchained Forge — V2 (serveur OVH)
 
 Application de chat auto-hébergée et agentique : **FastAPI + MongoDB** côté
 backend, **React (Vite)** côté frontend. Multi-providers LLM (Claude, Gemini,
@@ -179,7 +179,7 @@ Configuration dans `/etc/forge/backend.env` :
 ```ini
 GITHUB_PAT=ghp_xxx           # jeton personnel, portée "repo" (GITHUB_TOKEN accepté)
 WORKSPACE_DIR=/var/www/forge
-GIT_AUTHOR_NAME=Claude Unchained Forge
+GIT_AUTHOR_NAME=Quentin Unchained Forge
 GIT_AUTHOR_EMAIL=forge@localhost
 ```
 

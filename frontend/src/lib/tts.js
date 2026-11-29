@@ -1,5 +1,5 @@
 /*
- * Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+ * Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
  * Logiciel libre sous GNU GPL v3 — voir LICENSE.
  *
  * Lecteur audio unique pour la synthese vocale serveur (/api/tts).

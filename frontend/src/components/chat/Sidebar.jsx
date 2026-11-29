@@ -1,5 +1,5 @@
 /*
- * Claude Unchained Forge - Copyright (C) 2026 Quentin Dumont
+ * Quentin Unchained Forge - Copyright (C) 2026 Quentin Dumont
  * GNU GPL v3 ou ulterieure. Distribue SANS AUCUNE GARANTIE.
  */
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Claude Unchained Forge — outil de recherche web autonome (DuckDuckGo).
+Quentin Unchained Forge — outil de recherche web autonome (DuckDuckGo).
 
 Extrait autonome du module historique `code-edith-old/bin/tool/web_search.py`
 adapte a l'architecture actuelle de The Forge (backend Python, httpx, sortie
