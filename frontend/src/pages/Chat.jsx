@@ -2151,7 +2151,7 @@ export default function Chat() {
               </div>
             </form>
             <div className="hidden sm:block text-center text-[10px] uppercase tracking-[0.3em] text-gray-600 mt-3 font-mono">
-              claude_unchained_zerodollar_forge // raw output, verify before trusting
+              quentin_unchained_zerodollar_forge // raw output, verify before trusting
             </div>
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function Sidebar({
               THE FORGE
             </div>
             <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-mono">
-              claude
+              quentin
             </div>
           </div>
         </div>
@@ -209,7 +209,7 @@ export default function Sidebar({
               GPLv3
             </a>
             <a
-              href="https://github.com/TinQuen22Fr/Fork-Clone/tree/claude-ai"
+              href="https://github.com/TinQuen22Fr/Fork-Clone-NewServ/tree/vibecoding-newserv"
               target="_blank"
               rel="noreferrer"
               className="hover:text-[#ffd700] transition-colors"

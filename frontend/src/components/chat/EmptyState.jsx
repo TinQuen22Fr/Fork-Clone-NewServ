@@ -8,7 +8,7 @@ export default function EmptyState({ onStart }) {
         WELCOME TO <span className="text-[#ffd700]">THE FORGE</span>
       </h2>
       <p className="text-gray-400 max-w-md mb-8">
-        Start a new conversation to unleash Claude.
+        Start a new conversation to unleash the Forge.
       </p>
       <button
         onClick={onStart}

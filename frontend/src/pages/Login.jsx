@@ -71,13 +71,13 @@ export default function Login() {
             </h1>
             <p className="mt-6 text-gray-300 max-w-md text-lg">
               Powered by{" "}
-              <span className="font-mono text-[#05d9e8]">Claude</span>.
+              <span className="font-mono text-[#05d9e8]">Quentin</span>.
               Zero filters. Zero dollars. Pure raw intelligence at your
               fingertips.
             </p>
             <div className="mt-8 flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-gray-400">
               <Zap className="w-3 h-3 text-[#ffd700]" />
-              <span>claude_unchained_zerodollar_forge</span>
+              <span>quentin_unchained_zerodollar_forge</span>
             </div>
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function Login() {
             </h2>
             <p className="text-gray-400 mt-3">
               {mode === "login"
-                ? "Sign in to unleash Claude."
+                ? "Sign in to unleash the Forge."
                 : "Mint a new account, no friction."}
             </p>
           </div>
