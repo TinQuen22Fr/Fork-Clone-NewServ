@@ -10,7 +10,11 @@
 #   sudo bash /opt/forge-newserv/deploy/docker/install-9router.sh
 #
 # Options :
-#   BIND_ADDR=100.x.y.z   expose le dashboard sur ton IP Tailscale (defaut: 127.0.0.1)
+#   BIND_ADDR=100.x.y.z     expose le dashboard sur ton IP Tailscale (defaut: 127.0.0.1)
+#   INITIAL_PASSWORD=...    mot de passe initial du dashboard (defaut: genere aleatoirement)
+#
+# Aucun secret n'est code en dur ici : fournis INITIAL_PASSWORD via l'environnement
+# ou laisse le script en generer un (affiche une seule fois).
 #
 set -euo pipefail
 
@@ -30,15 +34,24 @@ docker compose version >/dev/null 2>&1 || die "plugin 'docker compose' introuvab
 mkdir -p /etc/forge && chmod 750 /etc/forge
 if [ ! -f "$ENV_FILE" ]; then
   JWT="$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | base64 | tr -d '\n')"
+  PWD_GENERATED=0
+  if [ -z "${INITIAL_PASSWORD:-}" ]; then
+    INITIAL_PASSWORD="$(openssl rand -base64 12 2>/dev/null | tr -d '/+=\n' || head -c 12 /dev/urandom | base64 | tr -d '/+=\n')"
+    PWD_GENERATED=1
+  fi
   ( umask 077; cat > "$ENV_FILE" <<EOF
 # Secrets 9Router (chmod 600) — NE PAS committer.
-INITIAL_PASSWORD=JlkM2e22
+INITIAL_PASSWORD=$INITIAL_PASSWORD
 JWT_SECRET=$JWT
 REQUIRE_API_KEY=true
 EOF
   )
   chmod 600 "$ENV_FILE"
-  c_warn "$ENV_FILE cree (mot de passe initial 'JlkM2e22'). Change-le apres la 1re connexion."
+  if [ "$PWD_GENERATED" -eq 1 ]; then
+    c_warn "$ENV_FILE cree. Mot de passe initial genere : $INITIAL_PASSWORD (note-le, change-le apres la 1re connexion)."
+  else
+    c_warn "$ENV_FILE cree (mot de passe initial fourni via INITIAL_PASSWORD). Change-le apres la 1re connexion."
+  fi
 else
   chmod 600 "$ENV_FILE" 2>/dev/null || true
   c_ok "$ENV_FILE present (non modifie)."

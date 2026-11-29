@@ -260,8 +260,10 @@ sudo bash deploy/docker/install-9router.sh
 
 Le script :
 - vérifie la présence de `docker` + `docker compose` (sans rien installer) ;
-- crée `/etc/forge/9router.env` (chmod 600, **hors dépôt**) avec `INITIAL_PASSWORD=JlkM2e22`,
+- crée `/etc/forge/9router.env` (chmod 600, **hors dépôt**) avec `INITIAL_PASSWORD=[mot de passe choisi par l'utilisateur]`,
   un `JWT_SECRET` aléatoire et `REQUIRE_API_KEY=true` ;
+  > Définis le mot de passe hors dépôt : `INITIAL_PASSWORD='[mot de passe choisi par l'utilisateur]' sudo -E bash deploy/docker/install-9router.sh`
+  > (si non fourni, le script en génère un aléatoire et l'affiche une seule fois).
 - lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU).
 
 **Accès au dashboard** : par défaut le port est **lié à `127.0.0.1`** (la Forge y accède en
@@ -285,6 +287,6 @@ docker compose -f deploy/docker/docker-compose.yml logs -f   # journaux
 docker compose -f deploy/docker/docker-compose.yml down       # arret
 ```
 > Mot de passe oublié / instance verrouillée : le hash est dans le volume `router9-data`
-> (`/app/data/db/data.sqlite`). Pense à changer `INITIAL_PASSWORD` dès la 1re connexion.
+> (`/app/data/db/data.sqlite`). Change le mot de passe dès la 1re connexion.
 > La partie **previews Docker** (`preview-base.Dockerfile`, `forge-preview`, scripts `d1..d14`)
 > sera simplifiée et adaptée dans une passe dédiée ultérieure.
