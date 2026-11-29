@@ -9,6 +9,27 @@
 
 ---
 
+## 0. Reprise rapide (app déjà déployée) — mise à jour des scripts
+
+Si la Forge **tourne déjà** sur l'OVH et que tu veux seulement récupérer les dernières
+corrections de scripts (`deploy/`, `install.sh`, `upgrade.sh`, nom du vhost, etc.) :
+
+```bash
+cd /opt/forge-newserv && git pull --ff-only      # récupère les scripts à jour (manuel)
+sudo bash /opt/forge-newserv/upgrade.sh          # rsync /opt -> /var/www/forge + build + restart
+```
+
+`upgrade.sh` recopie notamment les scripts `deploy/` à jour dans le runtime
+(`/var/www/forge/deploy/`), utilisés par l'app (previews). **Rien d'autre à refaire** :
+`/etc/forge/backend.env`, le vhost Nginx et les bases Mongo sont déjà en place.
+
+- Le vhost de prod s'appelle **`/etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf`**
+  (déjà créé). Si tu veux le resynchroniser sur le gabarit versionné, compare d'abord :
+  `diff /opt/forge-newserv/deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf`
+- Première installation complète (serveur vierge) : suis les étapes 1 → 9 ci-dessous.
+
+---
+
 ## 1. Cartographie des répertoires
 
 | Rôle | Chemin | Contenu | `.git` ? |
@@ -152,61 +173,20 @@ sudo systemctl restart forge-backend
 
 ## 8. Étape 6 — Vhost Nginx (`conf.d`) + certificat
 
-Crée `/etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf` (domaine de recette `forge-newserv.quentin-astro.fr`) :
-
-```nginx
-server {
-    listen 80;
-    listen [::]:80;
-    server_name forge-newserv.quentin-astro.fr;
-    location /.well-known/acme-challenge/ { root /var/www/certbot; }
-    location / { return 301 https://$host$request_uri; }
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
-    server_name forge-newserv.quentin-astro.fr;
-
-    ssl_certificate     /etc/letsencrypt/live/forge-newserv.quentin-astro.fr/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/forge-newserv.quentin-astro.fr/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    client_max_body_size 12M;
-
-    access_log /var/log/nginx/forge.access.log;
-    error_log  /var/log/nginx/forge.error.log;
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:8001;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_buffering off;
-        proxy_read_timeout 300s;
-        proxy_send_timeout 300s;
-    }
-
-    root /var/www/forge/frontend/build;
-    index index.html;
-    location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
-    location / { try_files $uri $uri/ /index.html; }
-}
-```
-
-> Pointe d'abord `forge-newserv.quentin-astro.fr` (A/AAAA chez IONOS) vers l'IP OVH, puis :
+Le vhost de prod est **versionné** dans `deploy/nginx-forge.conf` (HTTP/2 **+ HTTP/3/QUIC**, domaine `forge-newserv.quentin-astro.fr`, proxy `/api` → `127.0.0.1:8001`, build servi depuis `/var/www/forge/frontend/build`). Nginx étant compilé source, le fichier va dans `conf.d/` sous son **nom définitif** (auto-inclus, aucun lien à créer) :
 
 ```bash
+# 1) Pointe forge-newserv.quentin-astro.fr (A/AAAA chez IONOS) -> IP OVH 193.70.34.190
+# 2) Dépose le vhost sous son nom definitif :
+sudo cp /opt/forge-newserv/deploy/nginx-forge.conf \
+        /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf
+# 3) Certificat (certbot pip, PAS de paquet apt) :
 sudo /usr/local/bin/certbot --nginx -d forge-newserv.quentin-astro.fr
+# 4) Validation + rechargement :
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+> **Poule/œuf TLS** : `deploy/nginx-forge.conf` référence déjà `ssl_certificate .../forge-newserv.quentin-astro.fr/...` + `include options-ssl-nginx.conf` + `ssl_dhparam`. Si tu déposes le vhost **avant** d'avoir le certificat, `nginx -t` échoue. Dans ce cas : commente temporairement les lignes TLS, lance certbot, puis décommente (ou laisse certbot générer le bloc à partir d'un vhost HTTP seul).
 
 ---
 
