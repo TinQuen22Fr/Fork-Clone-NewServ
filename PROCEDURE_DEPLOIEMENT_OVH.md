@@ -51,6 +51,9 @@ Flux de déploiement : `git pull` (manuel, dans `/opt`) → `install.sh`/`upgrad
 - **Node.js** (source), **MongoDB 9.0.8** (`mongod.service`), **Docker**, **Certbot** (`/usr/local/bin/certbot` + `certbot-nginx`).
 - **mongodb-database-tools** (`mongodump`/`mongorestore` 100.20.1).
 - `rsync`, `build-essential`, `python3-venv`, `python3-dev`, Python 3.14.
+- **Tailscale** (administration à distance, dashboard 9Router) — doc : https://tailscale.com/docs/install/linux
+  > Installer **depuis les paquets de l'éditeur** (dépôt Tailscale officiel), **pas le snap Ubuntu** :
+  > le snap n'est pas nécessairement à jour et Canonical peut modifier certains chemins.
 
 ---
 
