@@ -285,11 +285,12 @@ ROUTER9_MODEL=<modèle exposé par 9router>
 # ROUTER9_BASE_URL par défaut http://localhost:20128 (le backend ajoute /v1 automatiquement)
 ```
 
-**Exploitation** :
+**Exploitation** (`ubuntu` n'est pas dans le groupe docker → **`sudo` obligatoire**) :
 ```bash
-docker compose -f deploy/docker/docker-compose.yml ps        # etat
-docker compose -f deploy/docker/docker-compose.yml logs -f   # journaux
-docker compose -f deploy/docker/docker-compose.yml down       # arret
+sudo docker compose -f deploy/docker/docker-compose.yml ps        # etat
+sudo docker compose -f deploy/docker/docker-compose.yml logs -f   # journaux
+sudo docker compose -f deploy/docker/docker-compose.yml restart   # redemarrage
+sudo docker compose -f deploy/docker/docker-compose.yml down      # arret
 ```
 > Mot de passe oublié / instance verrouillée : le hash est dans le volume `router9-data`
 > (`/app/data/db/data.sqlite`). Change le mot de passe dès la 1re connexion.
