@@ -14,7 +14,7 @@
 #
 # Variables surchargeables :
 #   PREVIEW_DIR=/var/www/forge-dev   PREVIEW_PORT=8002
-#   PREVIEW_DB=forge_preview         PREVIEW_BRANCH=claude-ai
+#   PREVIEW_DB=forge_preview         PREVIEW_BRANCH=vibecoding-newserv
 #   PREVIEW_DOMAIN=preview-forge.quentin-astro.fr
 #   SERVICE_USER=<owner de la prod>  REPO_URL=<origin de la prod>
 #
@@ -24,7 +24,7 @@ PROD_DIR="${PROD_DIR:-/var/www/forge}"
 PREVIEW_DIR="${PREVIEW_DIR:-/var/www/forge-dev}"
 PREVIEW_PORT="${PREVIEW_PORT:-8002}"
 PREVIEW_DB="${PREVIEW_DB:-forge_preview}"
-PREVIEW_BRANCH="${PREVIEW_BRANCH:-claude-ai}"
+PREVIEW_BRANCH="${PREVIEW_BRANCH:-vibecoding-newserv}"
 PREVIEW_DOMAIN="${PREVIEW_DOMAIN:-preview-forge.quentin-astro.fr}"
 SERVICE_NAME="forge-backend-preview"
 SERVICE_USER="${SERVICE_USER:-$(stat -c %U "$PROD_DIR" 2>/dev/null || echo root)}"
@@ -48,7 +48,7 @@ if [ -d "$PREVIEW_DIR/.git" ]; then
   git -C "$PREVIEW_DIR" -c safe.directory=* pull --ff-only origin "$PREVIEW_BRANCH"
   c_ok "depot existant mis a jour"
 else
-  REPO_URL="${REPO_URL:-$(git -C "$PROD_DIR" -c safe.directory=* remote get-url origin 2>/dev/null || true)}"
+  REPO_URL="${REPO_URL:-$(git -C /opt/forge-newserv -c safe.directory=* remote get-url origin 2>/dev/null || true)}"
   [ -n "$REPO_URL" ] || die "REPO_URL introuvable — passe REPO_URL=https://github.com/..."
   mkdir -p "$(dirname "$PREVIEW_DIR")"
   git clone --branch "$PREVIEW_BRANCH" "$REPO_URL" "$PREVIEW_DIR"
@@ -154,7 +154,7 @@ else
   cat > "$UNIT" <<UNITEOF
 [Unit]
 Description=Claude Unchained Forge - backend PREVIEW (port $PREVIEW_PORT)
-After=network.target mongodb.service
+After=network.target mongod.service
 
 [Service]
 Type=simple
@@ -213,7 +213,7 @@ done
 # ---------------------------------------------------------------------------
 c_step "Modele Nginx"
 TEMPLATE="$PREVIEW_DIR/deploy/nginx-forge-preview.conf"
-OUT="/etc/nginx/sites-available/forge-preview"
+OUT="/etc/nginx/conf.d/forge-preview.conf"
 if [ -f "$TEMPLATE" ]; then
   sed -e "s|__PREVIEW_DOMAIN__|$PREVIEW_DOMAIN|g" \
       -e "s|__PREVIEW_DIR__|$PREVIEW_DIR|g" \
@@ -225,10 +225,9 @@ if [ -f "$TEMPLATE" ]; then
     c_warn "config existante conservee — compare : diff -u $OUT $OUT.new"
   else
     mv "$OUT.new" "$OUT"
-    c_ok "config generee : $OUT"
-    c_warn "activation manuelle :"
-    echo "      sudo ln -s $OUT /etc/nginx/sites-enabled/forge-preview"
-    echo "      sudo certbot --nginx -d $PREVIEW_DOMAIN"
+    c_ok "config generee : $OUT (conf.d, auto-inclus)"
+    c_warn "etapes restantes :"
+    echo "      sudo /usr/local/bin/certbot --nginx -d $PREVIEW_DOMAIN"
     echo "      sudo nginx -t && sudo systemctl reload nginx"
   fi
 else

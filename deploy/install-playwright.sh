@@ -23,7 +23,7 @@ VENV_DIR="${VENV_DIR:-$APP_DIR/backend/venv}"
 PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$APP_DIR/.playwright}"
 # Par defaut : le proprietaire du dossier de l'app (= l'utilisateur du service),
 # et non www-data, sinon le cache navigateur est attribue au mauvais compte.
-SERVICE_USER="${SERVICE_USER:-$(stat -c %U "$APP_DIR" 2>/dev/null || echo root)}"
+SERVICE_USER="${SERVICE_USER:-ubuntu}"
 export PLAYWRIGHT_BROWSERS_PATH
 
 log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
@@ -130,7 +130,7 @@ fi
 log "Cache navigateur : $PLAYWRIGHT_BROWSERS_PATH"
 mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
 
-log "Telechargement de Chromium headless (~150 Mo, patience sur Atom)"
+log "Telechargement de Chromium headless (~150 Mo)"
 "$PY" -m playwright install chromium
 
 if id -u "$SERVICE_USER" >/dev/null 2>&1; then
@@ -175,7 +175,7 @@ cat <<EOF
 ------------------------------------------------------------------------
 Installation terminee.
 
-1) Ajoute dans $APP_DIR/backend/.env :
+1) Ajoute dans /etc/forge/backend.env :
 
      ENABLE_SCREENSHOT=true
      PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH

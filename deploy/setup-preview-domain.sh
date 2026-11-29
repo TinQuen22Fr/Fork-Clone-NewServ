@@ -18,12 +18,12 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/forge}"
+ENV_FILE="${ENV_FILE:-/etc/forge/backend.env}"
 PREVIEW_SUFFIX="${PREVIEW_SUFFIX:-preview.quentin-astro.fr}"
 MAP_FILE="${MAP_FILE:-/etc/nginx/forge-preview-ports.map}"
 API_MAP_FILE="${API_MAP_FILE:-/etc/nginx/forge-preview-api-ports.map}"
 API_PORT_OFFSET="${API_PORT_OFFSET:-100}"
-SITE_FILE="${SITE_FILE:-/etc/nginx/sites-available/forge-preview-wildcard}"
-SITE_LINK="/etc/nginx/sites-enabled/forge-preview-wildcard"
+SITE_FILE="${SITE_FILE:-/etc/nginx/conf.d/forge-preview-wildcard.conf}"
 CERT_EMAIL="${CERT_EMAIL:-}"
 DO_SSL=0
 MAP_ONLY=0
@@ -53,7 +53,7 @@ c_step "Table de correspondance projet -> port"
 PY="$APP_DIR/backend/venv/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3)"
 
-"$PY" - "$APP_DIR/backend/.env" "$MAP_FILE" "$API_MAP_FILE" "$API_PORT_OFFSET" <<'PYEOF' || die "generation de la map impossible"
+"$PY" - "$ENV_FILE" "$MAP_FILE" "$API_MAP_FILE" "$API_PORT_OFFSET" <<'PYEOF' || die "generation de la map impossible"
 import os, sys, re
 env_path, map_path, api_map_path, offset = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 
@@ -237,15 +237,14 @@ $SSL_BLOCK
 NGINXEOF
 fi
 
-[ -L "$SITE_LINK" ] || ln -s "$SITE_FILE" "$SITE_LINK"
-c_ok "vhost genere et active"
+c_ok "vhost genere ($SITE_FILE, auto-inclus via conf.d)"
 
 # ---------------------------------------------------------------------------
 # 3. Certificat SSL
 # ---------------------------------------------------------------------------
 if [ "$DO_SSL" -eq 1 ] && [ "$HAS_CERT" -eq 0 ]; then
   c_step "Certificat Let's Encrypt"
-  command -v certbot >/dev/null 2>&1 || die "certbot absent : apt install certbot python3-certbot-nginx"
+  command -v certbot >/dev/null 2>&1 || die "certbot absent (attendu : /usr/local/bin/certbot, installe via pip)"
   EMAIL_ARG=""
   [ -n "$CERT_EMAIL" ] && EMAIL_ARG="-m $CERT_EMAIL"
   c_warn "un certificat wildcard demande une validation DNS-01 :"

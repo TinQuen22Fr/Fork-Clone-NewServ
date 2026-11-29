@@ -10,9 +10,9 @@
 #
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+APP_DIR="${APP_DIR:-/var/www/forge}"
 MODELS_DIR="${MODELS_DIR:-$APP_DIR/backend/models}"
-SERVICE_USER="${SERVICE_USER:-$(stat -c %U "$APP_DIR" 2>/dev/null || echo root)}"
+SERVICE_USER="${SERVICE_USER:-ubuntu}"
 BASE_URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 
 log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
@@ -39,7 +39,7 @@ else
     printf '\033[1;33m/!\\\033[0m %s\n' \
       "kokoro-onnx n'a pas pu etre installe sous Python $PYVER." \
       "La Forge continuera d'utiliser edge-tts (voix neurales gratuites) :" \
-      "aucune perte de service. Mets TTS_ENGINE=edge dans backend/.env." >&2
+      "aucune perte de service. Mets TTS_ENGINE=edge dans /etc/forge/backend.env." >&2
     exit 0
   fi
   if ! "$PY" -c "import kokoro_onnx" >/dev/null 2>&1; then
@@ -77,7 +77,7 @@ cat <<MSG
 ------------------------------------------------------------------------
 Modeles Kokoro installes dans $MODELS_DIR
 
-Dans $APP_DIR/backend/.env :
+Dans /etc/forge/backend.env :
 
     TTS_ENGINE=auto
     KOKORO_MODEL_PATH=$MODELS_DIR/kokoro-v1.0.onnx

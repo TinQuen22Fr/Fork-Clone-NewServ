@@ -15,7 +15,7 @@
 #   2. installe Node/npm s'ils manquent
 #   3. cree les dossiers inscriptibles des previews (systemd ProtectHome/strict)
 #   4. pose la regle sudoers NOPASSWD de regeneration de la map Nginx
-#   5. complete backend/.env avec les nouvelles variables
+#   5. complete /etc/forge/backend.env avec les nouvelles variables
 #   6. corrige l'unite systemd (1 seul worker uvicorn, workspace inscriptible)
 #   7. met a jour les dependances Python et rebuild le frontend
 #   8. redemarre le backend et verifie /api/health
@@ -29,7 +29,9 @@
 #
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+APP_DIR="${APP_DIR:-/var/www/forge}"
+ENV_FILE="${ENV_FILE:-/etc/forge/backend.env}"
+WORKSPACE_DIR="${WORKSPACE_DIR:-/home/ubuntu/vibe-coding/workspace}"
 SERVICE="${SERVICE:-forge-backend}"
 UNIT="/etc/systemd/system/$SERVICE.service"
 VENV_DIR="${VENV_DIR:-$APP_DIR/backend/venv}"
@@ -95,24 +97,20 @@ c_step "Node.js et npm"
 if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
   c_ok "node $(node -v) / npm $(npm -v)"
 else
-  c_warn "node ou npm absent — installation via apt"
-  DEBIAN_FRONTEND=noninteractive apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs npm >/dev/null
-  command -v npm >/dev/null 2>&1 || die "installation de npm echouee"
-  c_ok "node $(node -v) / npm $(npm -v) installes"
+  die "node/npm introuvables dans le PATH. Sur ce serveur Node est compile depuis les sources : NE PAS installer via apt. Verifie le PATH (which node npm)."
 fi
 
 # ---------------------------------------------------------------------------
 # 3. Dossiers inscriptibles des previews
 # ---------------------------------------------------------------------------
 c_step "Dossiers de travail des previews"
-mkdir -p "$APP_DIR/workspace/.forge-preview/home" \
-         "$APP_DIR/workspace/.forge-preview/npm-cache" \
-         "$APP_DIR/workspace/.forge-preview/cache" \
+mkdir -p "$WORKSPACE_DIR/.forge-preview/home" \
+         "$WORKSPACE_DIR/.forge-preview/npm-cache" \
+         "$WORKSPACE_DIR/.forge-preview/cache" \
          "$APP_DIR/.playwright" \
          "$APP_DIR/backend/static/screenshots" \
          /var/log/nginx
-chown -R "$SERVICE_USER":"$SERVICE_USER" "$APP_DIR/workspace" \
+chown -R "$SERVICE_USER":"$SERVICE_USER" "$WORKSPACE_DIR" \
   "$APP_DIR/.playwright" "$APP_DIR/backend/static/screenshots" 2>/dev/null || \
   c_warn "chown partiel (utilisateur $SERVICE_USER inconnu ?)"
 c_ok "workspace/.forge-preview/ pret (HOME + cache npm des projets)"
@@ -137,25 +135,25 @@ fi
 # ---------------------------------------------------------------------------
 # 5. Nouvelles variables .env
 # ---------------------------------------------------------------------------
-c_step "Configuration backend/.env"
-if [ -f backend/.env ]; then
-  cp backend/.env "backend/.env.bak-$STAMP"
+c_step "Configuration $ENV_FILE"
+if [ -f "$ENV_FILE" ]; then
+  cp "$ENV_FILE" "$ENV_FILE.bak-$STAMP"
   MISSING="$(
     LC_ALL=C comm -23 --nocheck-order \
       <(grep -oE '^[A-Z0-9_]+=' backend/env.example | LC_ALL=C sort -u) \
-      <(grep -oE '^[A-Z0-9_]+=' backend/.env        | LC_ALL=C sort -u)
+      <(grep -oE '^[A-Z0-9_]+=' "$ENV_FILE"         | LC_ALL=C sort -u)
   )"
   if [ -n "$MISSING" ]; then
     {
       printf '\n# --- Ajoute par fix-previews.sh le %s ---\n' "$STAMP"
       for key in $MISSING; do grep -m1 "^$key" backend/env.example; done
-    } >> backend/.env
+    } >> "$ENV_FILE"
     echo "$MISSING" | sed 's/=$//' | sed 's/^/  + /'
   else
     c_ok "aucune nouvelle variable"
   fi
   # La commande sudo doit pointer sur CE repertoire d'installation.
-  python3 - "$APP_DIR/backend/.env" "$APP_DIR" <<'PY'
+  python3 - "$ENV_FILE" "$APP_DIR" <<'PY'
 import re, sys
 env, app = sys.argv[1], sys.argv[2]
 want = f"sudo /usr/bin/bash {app}/deploy/setup-preview-domain.sh --map-only"
@@ -170,10 +168,10 @@ else:
 open(env, "w").write(text)
 print(f"  ok PREVIEW_MAP_REFRESH_CMD = {want}")
 PY
-  chown "$SERVICE_USER":"$SERVICE_USER" backend/.env 2>/dev/null || true
-  chmod 600 backend/.env
+  chown "$SERVICE_USER":"$SERVICE_USER" "$ENV_FILE" 2>/dev/null || true
+  chmod 600 "$ENV_FILE"
 else
-  c_warn "backend/.env absent — lance install.sh d'abord"
+  c_warn "$ENV_FILE absent — lance install.sh d'abord"
 fi
 
 # ---------------------------------------------------------------------------
@@ -297,8 +295,8 @@ $(printf '\033[1;36m==>\033[0m \033[1mPreviews reparees\033[0m')
   En ligne de commande (diagnostic) :
     systemctl status $SERVICE
     journalctl -u $SERVICE -n 50 --no-pager
-    tail -f $APP_DIR/workspace/.forge-preview/<projet>.web.log
-    tail -f $APP_DIR/workspace/.forge-preview/<projet>.api.log
+    tail -f $WORKSPACE_DIR/.forge-preview/<projet>.web.log
+    tail -f $WORKSPACE_DIR/.forge-preview/<projet>.api.log
     cat /etc/nginx/forge-preview-ports.map
     cat /etc/nginx/forge-preview-api-ports.map
     ss -ltnp | grep -E '80(9[0-9])|81[0-8][0-9]|82[0-8][0-9]'
