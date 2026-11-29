@@ -262,16 +262,18 @@ Le script :
 - vérifie la présence de `docker` + `docker compose` (sans rien installer) ;
 - crée `/etc/forge/9router.env` (chmod 600, **hors dépôt**) avec `INITIAL_PASSWORD=[mot de passe choisi par l'utilisateur]`,
   un `JWT_SECRET` aléatoire et `REQUIRE_API_KEY=true` ;
-  > Définis le mot de passe hors dépôt : `INITIAL_PASSWORD='[mot de passe choisi par l'utilisateur]' sudo -E bash deploy/docker/install-9router.sh`
+  > Définis le mot de passe hors dépôt (variable **après `sudo`**, pas `sudo -E`) : `sudo INITIAL_PASSWORD='[mot de passe choisi par l'utilisateur]' bash deploy/docker/install-9router.sh`
   > (si non fourni, le script en génère un aléatoire et l'affiche une seule fois).
 - lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU).
 
 **Accès au dashboard** : par défaut le port est **lié à `127.0.0.1`** (la Forge y accède en
-local, rien n'est exposé publiquement). Pour l'atteindre à distance comme sur la Dedibox,
-passe par **Tailscale** :
+local, rien n'est exposé publiquement). Pour l'atteindre à distance, passe par **Tailscale**
+en fournissant ton IP Tailscale **après `sudo`** (ne pas utiliser `sudo -E`, ignoré par la sudoers) :
 ```bash
-BIND_ADDR=<ton-ip-tailscale-100.x> sudo -E bash deploy/docker/install-9router.sh
+sudo BIND_ADDR=100.69.74.121 bash deploy/docker/install-9router.sh
 ```
+Le conteneur est recréé avec le nouveau mapping (`100.69.74.121:20128->20128`) ; dashboard
+accessible sur `http://100.69.74.121:20128` depuis ton réseau Tailscale.
 
 **Relier la Forge à 9Router** — dans `/etc/forge/backend.env` (puis `sudo systemctl restart forge-backend`) :
 ```ini

@@ -6,17 +6,24 @@
 # NE reinstalle RIEN. Il se contente de preparer les secrets et de lancer le
 # conteneur via docker compose.
 #
-# A lancer depuis le clone (sudo si ton utilisateur n'est pas dans le groupe docker) :
+# A lancer depuis le clone (sudo requis : 'ubuntu' n'est pas dans le groupe docker) :
 #   sudo bash /opt/forge-newserv/deploy/docker/install-9router.sh
 #
 # Options :
 #   BIND_ADDR=100.x.y.z     expose le dashboard sur ton IP Tailscale (defaut: 127.0.0.1)
 #   INITIAL_PASSWORD=...    mot de passe initial du dashboard (defaut: genere aleatoirement)
 #
+# IMPORTANT : passe les variables APRES 'sudo' (pas 'sudo -E', ignore par la sudoers) :
+#   sudo BIND_ADDR=100.69.74.121 bash /opt/forge-newserv/deploy/docker/install-9router.sh
+#
 # Aucun secret n'est code en dur ici : fournis INITIAL_PASSWORD via l'environnement
 # ou laisse le script en generer un (affiche une seule fois).
 #
 set -euo pipefail
+
+# BIND_ADDR doit etre visible par le 'docker compose' enfant.
+export BIND_ADDR="${BIND_ADDR:-127.0.0.1}"
+
 
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="$SOURCE_DIR/docker-compose.yml"
@@ -64,8 +71,8 @@ docker compose -f "$COMPOSE_FILE" up -d
 docker compose -f "$COMPOSE_FILE" ps
 
 echo ""
-c_ok "9Router demarre — dashboard sur ${BIND_ADDR:-127.0.0.1}:20128."
-c_info "Dashboard via Tailscale : relance avec BIND_ADDR=<ton-ip-tailscale>."
+c_ok "9Router demarre — dashboard sur ${BIND_ADDR}:20128."
+c_info "Dashboard via Tailscale : sudo BIND_ADDR=<ton-ip-tailscale-100.x> bash deploy/docker/install-9router.sh"
 c_info "Cote Forge, dans /etc/forge/backend.env (REQUIRE_API_KEY=true => cle obligatoire) :"
 c_info "  ROUTER9_API_KEY=<cle creee dans le dashboard 9router>"
 c_info "  ROUTER9_MODEL=<modele expose par 9router>"
