@@ -152,7 +152,7 @@ sudo systemctl restart forge-backend
 
 ## 8. Étape 6 — Vhost Nginx (`conf.d`) + certificat
 
-Crée `/etc/nginx/conf.d/forge.conf` (domaine de recette `forge-newserv.quentin-astro.fr`) :
+Crée `/etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf` (domaine de recette `forge-newserv.quentin-astro.fr`) :
 
 ```nginx
 server {

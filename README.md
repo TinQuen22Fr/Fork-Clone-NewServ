@@ -107,7 +107,7 @@ les vhosts vivent dans **`/etc/nginx/conf.d/`**. `install.sh`/`upgrade.sh` **ne 
 la procédure. Avant d'appliquer quoi que ce soit :
 
 ```bash
-diff deploy/nginx-forge.conf /etc/nginx/conf.d/forge.conf
+diff deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf
 sudo nginx -t && sudo systemctl reload nginx          # seulement si le diff est voulu
 sudo /usr/local/bin/certbot --nginx -d forge-newserv.quentin-astro.fr
 ```

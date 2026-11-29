@@ -395,10 +395,10 @@ fi
 # ---------------------------------------------------------------------------
 # 7. Nginx : signale un ecart, sans rien imposer
 # ---------------------------------------------------------------------------
-if [ -f deploy/nginx-forge.conf ] && [ -f /etc/nginx/conf.d/forge.conf ]; then
-  if ! cmp -s deploy/nginx-forge.conf /etc/nginx/conf.d/forge.conf; then
+if [ -f deploy/nginx-forge.conf ] && [ -f /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf ]; then
+  if ! cmp -s deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf; then
     c_warn "la config Nginx du depot differe de celle installee :"
-    echo "      diff deploy/nginx-forge.conf /etc/nginx/conf.d/forge.conf"
+    echo "      diff deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf"
   fi
 fi
 
