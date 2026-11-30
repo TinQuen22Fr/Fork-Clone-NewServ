@@ -967,3 +967,11 @@ change).
   - **Frontend** (`PreviewButton.jsx`) : logs rafraîchis EN DIRECT pendant install/démarrage si le panneau est ouvert (mode silencieux, sans clignotement) + panneau de logs ouvert et chargé automatiquement en cas d'échec (phase error).
   - Testing agent lancé (review large, FAIL avec nombreux findings). Findings déjà traités dans le fork : FORGE_PREVIEW strict (R-BUG-010) et suppression clonage upgrade.sh (R-BUG-011). Findings laissés en suspens (hors symptôme signalé) : ProjectHub n'écoute pas la fin d'un start (R-BUG-012), routage /api mono-service +100 (R-BUG-005), MongoDB gateway en dogfooding (R-BUG-008), arrêt preview à l'édition de code par l'agent (R-BUG-006).
   - ⚠️ Pour que le fix code 13 prenne effet sur l'OVH : recopier `forge-backend.service` + `daemon-reload` + `restart`, et lancer `install-previews.sh`.
+
+- **Suite (2026-11-30 soir) — Previews : bouton Vider, wildcard IONOS, suffixe OVH + migration URL** :
+  - Bouton "vider" ajouté au panneau de logs preview (`PreviewButton.jsx`, data-testid preview-logs-clear).
+  - Suffixe preview OVH = TEMPORAIRE `preview-ovh.quentin-astro.fr` (la Dedibox garde `preview.quentin-astro.fr`). Appliqué dans env.example, server.py (défaut), setup-preview-domain.sh, fix-previews.sh. À repasser à `preview` à la bascule finale.
+  - DNS géré chez IONOS (pas OVH) : doc section 15 avec wildcard A `*.preview-ovh` TTL 1min + TXT ACME `_acme-challenge.preview-ovh` (piège IONOS : saisir le host SANS le domaine ; 2 valeurs si wildcard+base ; attendre propagation via dig avant Entrée ; alternative = -d wildcard seul).
+  - **Migration suffixe** : `_migrate_preview_domain()` au lifespan, piloté par `PREVIEW_DOMAIN_SUFFIX_PREVIOUS` — réécrit les preview_url stockées (figées depuis la Dedibox) de l'ancien vers le nouveau suffixe (idempotent, custom préservé). C'était la cause du 502 au chargement (URL stockée `.preview` au lieu de `.preview-ovh`).
+  - Commits poussés jusqu'à vibecoding-newserv (dernier avant migration: 48cf943 ; + commit migration).
+  - Validation : py_compile OK, logique de réécriture testée. Tests réels sur OVH par l'utilisateur.
