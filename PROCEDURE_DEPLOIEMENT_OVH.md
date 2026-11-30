@@ -217,7 +217,7 @@ sudo bash /opt/forge-newserv/upgrade.sh          # rsync + deps + build + restar
 
 - **Scripts Python manuels** (`backend/reset_password.py`, etc.) : en modèle compartimenté, ils ne trouvent pas de `.env` dans le runtime. Charge la config avant :
   `set -a && . /etc/forge/backend.env && set +a && /var/www/forge/backend/venv/bin/python backend/reset_password.py`
-- **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés à la main (section 12bis / scripts `deploy/setup-preview*.sh`).
+- **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés à la main (section 15 / scripts `deploy/setup-preview*.sh`).
 - **Partie Docker** (`deploy/docker/`) : 9Router + Headroom (infra prod, section 13) et bac à sable des previews (section 14) — **deux ensembles distincts et découplés**.
 - **Bascule prod** : quand la recette est validée, repointer `forge.quentin-astro.fr` (A/AAAA chez IONOS) vers l'IP OVH et ajuster le `server_name` Nginx. Rien à faire côté OVH DNS.
 
@@ -371,3 +371,60 @@ sudo /usr/local/bin/forge-preview ps --              # conteneurs de preview
 > Le seul cas où une preview doit joindre 9Router (dogfooding d'une preview de la Forge
 > elle-même) se fait comme vers un service externe, via son URL/port d'API, la preview restant
 > isolée dans son propre conteneur. Ne jamais brancher 9Router sur `forge-preview-net`.
+
+---
+
+## 15. Previews — domaine wildcard `*.preview.quentin-astro.fr` & diagnostic 502
+
+Chaque projet obtient un sous-domaine `https://<projet>.preview.quentin-astro.fr` proxifié par
+Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `preview_port+100`).
+
+### Mise en place (une fois)
+
+1. **DNS wildcard** chez le gestionnaire du domaine — faire pointer le wildcard sur l'OVH :
+   ```
+   *.preview.quentin-astro.fr.   A     193.70.34.190
+   *.preview.quentin-astro.fr.   AAAA  <IPv6 OVH si dispo>
+   ```
+2. **Vhost + map Nginx** :
+   ```bash
+   cd /opt/forge-newserv && git pull --ff-only   # puis install.sh/upgrade.sh sync le runtime
+   sudo bash /var/www/forge/deploy/setup-preview-domain.sh        # vhost HTTP + map
+   ```
+   Génère `/etc/nginx/conf.d/forge-preview-wildcard.conf` + les maps
+   `/etc/nginx/forge-preview-ports.map` et `...-api-ports.map`.
+3. **Certificat wildcard** (DNS-01, un seul certificat pour tous les projets) :
+   ```bash
+   sudo certbot certonly --manual --preferred-challenges dns \
+     -d '*.preview.quentin-astro.fr' -d 'preview.quentin-astro.fr'
+   sudo bash /var/www/forge/deploy/setup-preview-domain.sh        # réécrit le vhost avec le bloc TLS
+   ```
+4. La Forge régénère la map automatiquement à chaque preview via
+   `PREVIEW_MAP_REFRESH_CMD` (`setup-preview-domain.sh --map-only`). Manuellement :
+   ```bash
+   sudo bash /var/www/forge/deploy/setup-preview-domain.sh --map-only
+   ```
+
+### Diagnostic « 502 au clic sur Preview »
+
+Le vhost renvoie **503** si le projet est absent de la map (`$forge_preview_port = 0`), et
+**502** si le port est mappé mais que **rien n'écoute** dessus. Checklist dans l'ordre :
+
+1. **La preview est-elle démarrée ?** `PREVIEW_AUTOSTART=0` : l'URL externe ne répond que
+   pendant que le conteneur tourne. Démarrer la preview depuis la Forge d'abord.
+   ```bash
+   sudo /usr/local/bin/forge-preview ps --        # le conteneur du projet doit etre Up
+   ```
+2. **Le port écoute-t-il en loopback ?** (le wrapper publie web=port et api=port+100 sur 127.0.0.1)
+   ```bash
+   ss -ltnp | grep -E ':(<preview_port>|<preview_port+100>)'
+   ```
+3. **Le projet est-il dans la map ?**
+   ```bash
+   sudo cat /etc/nginx/forge-preview-ports.map        # doit lister <projet> <port>;
+   # sinon : sudo bash /var/www/forge/deploy/setup-preview-domain.sh --map-only
+   ```
+4. **Journal Nginx** : `sudo tail -n 50 /var/log/nginx/forge-preview.error.log`
+   (un « connect() failed (111: Connection refused) » = conteneur arrêté ⇒ point 1).
+5. En mode docker, vérifier que le conteneur publie bien sur `127.0.0.1` (et pas seulement
+   dans son namespace) : la colonne PORTS de `forge-preview ps` doit montrer `127.0.0.1:<port>->`.

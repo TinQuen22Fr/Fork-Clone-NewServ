@@ -265,6 +265,15 @@ export const PreviewButton = ({ project, previewUrl, onSaved }) => {
                   {logsLoading ? "…" : "rafraîchir"}
                 </button>
                 <button
+                  onClick={() => setLogs("")}
+                  disabled={logsLoading || !logs}
+                  className="text-[10px] font-mono uppercase text-gray-500 hover:text-[#ff2a6d] disabled:opacity-40"
+                  data-testid="preview-logs-clear"
+                  title="Vider l'affichage du journal (ne supprime rien côté serveur)"
+                >
+                  vider
+                </button>
+                <button
                   onClick={() => setShowLogs(false)}
                   className="text-gray-500 hover:text-[#ff2a6d]"
                   data-testid="preview-logs-close"
