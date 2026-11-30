@@ -381,24 +381,38 @@ Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `pr
 
 ### Mise en place (une fois)
 
-1. **DNS wildcard** chez le gestionnaire du domaine — faire pointer le wildcard sur l'OVH :
-   ```
-   *.preview.quentin-astro.fr.   A     193.70.34.190
-   *.preview.quentin-astro.fr.   AAAA  <IPv6 OVH si dispo>
-   ```
-2. **Vhost + map Nginx** :
+1. **DNS wildcard** — la zone du domaine est gérée chez **IONOS**. Dans l'espace IONOS :
+   *Menu → Domaines & SSL → `quentin-astro.fr` → onglet **DNS** → « Ajouter un enregistrement »*.
+   IONOS ajoute automatiquement `.quentin-astro.fr`, on ne saisit donc que la partie gauche :
+
+   | Type | Nom / Hostname | Valeur / Pointe vers | TTL |
+   |------|----------------|----------------------|-----|
+   | A    | `*.preview`    | `193.70.34.190`      | 1 h |
+   | AAAA | `*.preview`    | `<IPv6 OVH si dispo>` | 1 h |
+
+   > IONOS accepte les enregistrements wildcard (`*`). Si l'UI refuse `*.preview`,
+   > essayer `*.preview.quentin-astro.fr` en nom complet. Vérifier ensuite la propagation :
+   > `dig +short test.preview.quentin-astro.fr` doit renvoyer `193.70.34.190`.
+2. **Vhost + map Nginx** (sur l'OVH) :
    ```bash
    cd /opt/forge-newserv && git pull --ff-only   # puis install.sh/upgrade.sh sync le runtime
    sudo bash /var/www/forge/deploy/setup-preview-domain.sh        # vhost HTTP + map
    ```
    Génère `/etc/nginx/conf.d/forge-preview-wildcard.conf` + les maps
    `/etc/nginx/forge-preview-ports.map` et `...-api-ports.map`.
-3. **Certificat wildcard** (DNS-01, un seul certificat pour tous les projets) :
+3. **Certificat wildcard** (DNS-01, un seul certificat pour tous les projets). certbot
+   affichera une valeur `TXT` à créer **chez IONOS** (zone DNS, même écran qu'à l'étape 1) :
+   enregistrement **TXT**, nom `_acme-challenge.preview`, valeur = le jeton donné par certbot.
+   Attendre la propagation (`dig +short TXT _acme-challenge.preview.quentin-astro.fr`) avant de
+   valider dans certbot.
    ```bash
    sudo certbot certonly --manual --preferred-challenges dns \
      -d '*.preview.quentin-astro.fr' -d 'preview.quentin-astro.fr'
    sudo bash /var/www/forge/deploy/setup-preview-domain.sh        # réécrit le vhost avec le bloc TLS
    ```
+   > Le certificat wildcard n'est **pas** renouvelable automatiquement en DNS-01 manuel : au
+   > renouvellement (~90 j) il faudra recréer le TXT chez IONOS. (Alternative : plugin certbot
+   > IONOS `certbot-dns-ionos` + clé API IONOS pour automatiser — non mis en place ici.)
 4. La Forge régénère la map automatiquement à chaque preview via
    `PREVIEW_MAP_REFRESH_CMD` (`setup-preview-domain.sh --map-only`). Manuellement :
    ```bash
