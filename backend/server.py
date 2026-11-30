@@ -432,9 +432,11 @@ class Settings:
         # Repli mono-projet (dev local) si la racine ci-dessus n'existe pas.
         self.workspace_dir: str = _env("WORKSPACE_DIR", str(ROOT_DIR.parent))
         self.git_author_name: str = _env("GIT_AUTHOR_NAME", "Quentin Unchained Forge")
-        # Preview automatique : wildcard DNS *.preview.<domaine> -> Dedibox.
+        # Preview automatique : wildcard DNS *.<suffixe> -> cette machine.
+        # OVH migration : suffixe temporaire "preview-ovh" (la Dedibox garde
+        # "preview"). A la bascule finale, remettre "preview.quentin-astro.fr".
         self.preview_domain: str = _env(
-            "PREVIEW_DOMAIN_SUFFIX", "preview.quentin-astro.fr"
+            "PREVIEW_DOMAIN_SUFFIX", "preview-ovh.quentin-astro.fr"
         ).strip().strip(".")
         self.preview_port_base: int = int(_env("PREVIEW_PORT_BASE", "8090"))
         self.preview_port_max: int = int(_env("PREVIEW_PORT_MAX", "8189"))

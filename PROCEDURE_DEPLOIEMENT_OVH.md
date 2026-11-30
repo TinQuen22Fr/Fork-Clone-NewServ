@@ -217,7 +217,7 @@ sudo bash /opt/forge-newserv/upgrade.sh          # rsync + deps + build + restar
 
 - **Scripts Python manuels** (`backend/reset_password.py`, etc.) : en modèle compartimenté, ils ne trouvent pas de `.env` dans le runtime. Charge la config avant :
   `set -a && . /etc/forge/backend.env && set +a && /var/www/forge/backend/venv/bin/python backend/reset_password.py`
-- **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés à la main (section 15 / scripts `deploy/setup-preview*.sh`).
+- **Previews** : wildcard DNS `*.preview-ovh.quentin-astro.fr` (suffixe OVH temporaire ; la Dedibox garde `*.preview...`) et map Nginx gérés à la main (section 15 / scripts `deploy/setup-preview*.sh`).
 - **Partie Docker** (`deploy/docker/`) : 9Router + Headroom (infra prod, section 13) et bac à sable des previews (section 14) — **deux ensembles distincts et découplés**.
 - **Bascule prod** : quand la recette est validée, repointer `forge.quentin-astro.fr` (A/AAAA chez IONOS) vers l'IP OVH et ajuster le `server_name` Nginx. Rien à faire côté OVH DNS.
 
@@ -374,9 +374,14 @@ sudo /usr/local/bin/forge-preview ps --              # conteneurs de preview
 
 ---
 
-## 15. Previews — domaine wildcard `*.preview.quentin-astro.fr` & diagnostic 502
+## 15. Previews — domaine wildcard `*.preview-ovh.quentin-astro.fr` & diagnostic 502
 
-Chaque projet obtient un sous-domaine `https://<projet>.preview.quentin-astro.fr` proxifié par
+> **Migration en cours** : l'OVH utilise le suffixe **TEMPORAIRE `preview-ovh`** afin que la
+> Dedibox (prod actuelle) garde `*.preview.quentin-astro.fr` sans interruption. À la **bascule
+> finale** sur l'OVH, remplacer partout `preview-ovh` par `preview` (DNS, `PREVIEW_DOMAIN_SUFFIX`
+> dans `/etc/forge/backend.env`, `PREVIEW_SUFFIX` des scripts, certificat).
+
+Chaque projet obtient un sous-domaine `https://<projet>.preview-ovh.quentin-astro.fr` proxifié par
 Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `preview_port+100`).
 
 ### Mise en place (une fois)
@@ -385,14 +390,14 @@ Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `pr
    *Menu → Domaines & SSL → `quentin-astro.fr` → onglet **DNS** → « Ajouter un enregistrement »*.
    IONOS ajoute automatiquement `.quentin-astro.fr`, on ne saisit donc que la partie gauche :
 
-   | Type | Nom / Hostname | Valeur / Pointe vers | TTL |
-   |------|----------------|----------------------|-----|
-   | A    | `*.preview`    | `193.70.34.190`      | 1 h |
-   | AAAA | `*.preview`    | `<IPv6 OVH si dispo>` | 1 h |
+   | Type | Nom / Hostname  | Valeur / Pointe vers | TTL   |
+   |------|-----------------|----------------------|-------|
+   | A    | `*.preview-ovh` | `193.70.34.190`      | 1 min |
+   | AAAA | `*.preview-ovh` | `<IPv6 OVH si dispo>` | 1 min |
 
-   > IONOS accepte les enregistrements wildcard (`*`). Si l'UI refuse `*.preview`,
-   > essayer `*.preview.quentin-astro.fr` en nom complet. Vérifier ensuite la propagation :
-   > `dig +short test.preview.quentin-astro.fr` doit renvoyer `193.70.34.190`.
+   > TTL **1 min** (propagation rapide pendant la migration). Si l'UI refuse `*.preview-ovh`,
+   > saisir le nom complet `*.preview-ovh.quentin-astro.fr`. Vérifier la propagation :
+   > `dig +short test.preview-ovh.quentin-astro.fr` doit renvoyer `193.70.34.190`.
 2. **Vhost + map Nginx** (sur l'OVH) :
    ```bash
    cd /opt/forge-newserv && git pull --ff-only   # puis install.sh/upgrade.sh sync le runtime
@@ -400,20 +405,24 @@ Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `pr
    ```
    Génère `/etc/nginx/conf.d/forge-preview-wildcard.conf` + les maps
    `/etc/nginx/forge-preview-ports.map` et `...-api-ports.map`.
+   > Le script lit `PREVIEW_SUFFIX` (défaut `preview-ovh.quentin-astro.fr`). Pour forcer :
+   > `sudo PREVIEW_SUFFIX=preview-ovh.quentin-astro.fr bash .../setup-preview-domain.sh`.
 3. **Certificat wildcard** (DNS-01, un seul certificat pour tous les projets). certbot
    affichera une valeur `TXT` à créer **chez IONOS** (zone DNS, même écran qu'à l'étape 1) :
-   enregistrement **TXT**, nom `_acme-challenge.preview`, valeur = le jeton donné par certbot.
-   Attendre la propagation (`dig +short TXT _acme-challenge.preview.quentin-astro.fr`) avant de
-   valider dans certbot.
+   enregistrement **TXT**, nom `_acme-challenge.preview-ovh`, TTL 1 min, valeur = le jeton
+   donné par certbot. Attendre la propagation
+   (`dig +short TXT _acme-challenge.preview-ovh.quentin-astro.fr`) avant de valider dans certbot.
    ```bash
    sudo certbot certonly --manual --preferred-challenges dns \
-     -d '*.preview.quentin-astro.fr' -d 'preview.quentin-astro.fr'
+     -d '*.preview-ovh.quentin-astro.fr' -d 'preview-ovh.quentin-astro.fr'
    sudo bash /var/www/forge/deploy/setup-preview-domain.sh        # réécrit le vhost avec le bloc TLS
    ```
    > Le certificat wildcard n'est **pas** renouvelable automatiquement en DNS-01 manuel : au
    > renouvellement (~90 j) il faudra recréer le TXT chez IONOS. (Alternative : plugin certbot
    > IONOS `certbot-dns-ionos` + clé API IONOS pour automatiser — non mis en place ici.)
-4. La Forge régénère la map automatiquement à chaque preview via
+4. **Suffixe côté Forge** : dans `/etc/forge/backend.env`, s'assurer que
+   `PREVIEW_DOMAIN_SUFFIX=preview-ovh.quentin-astro.fr`, puis `sudo systemctl restart forge-backend`.
+5. La Forge régénère la map automatiquement à chaque preview via
    `PREVIEW_MAP_REFRESH_CMD` (`setup-preview-domain.sh --map-only`). Manuellement :
    ```bash
    sudo bash /var/www/forge/deploy/setup-preview-domain.sh --map-only

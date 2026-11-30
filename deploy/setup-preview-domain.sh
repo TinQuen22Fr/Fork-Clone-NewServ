@@ -4,7 +4,11 @@
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
 # setup-preview-domain.sh — reverse proxy Nginx wildcard pour les previews de
-# projet : https://<projet>.preview.quentin-astro.fr -> 127.0.0.1:<port du projet>
+# projet : https://<projet>.preview-ovh.quentin-astro.fr -> 127.0.0.1:<port du projet>
+#
+# OVH (migration en cours) : suffixe TEMPORAIRE "preview-ovh" (la Dedibox garde
+# "*.preview.quentin-astro.fr"). A la bascule finale, repasser PREVIEW_SUFFIX a
+# "preview.quentin-astro.fr".
 #
 # Le DNS wildcard *.preview.<domaine> pointe deja sur la machine.
 # Les ports sont attribues automatiquement par la Forge (collection Mongo
@@ -19,7 +23,7 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/forge}"
 ENV_FILE="${ENV_FILE:-/etc/forge/backend.env}"
-PREVIEW_SUFFIX="${PREVIEW_SUFFIX:-preview.quentin-astro.fr}"
+PREVIEW_SUFFIX="${PREVIEW_SUFFIX:-preview-ovh.quentin-astro.fr}"
 MAP_FILE="${MAP_FILE:-/etc/nginx/forge-preview-ports.map}"
 API_MAP_FILE="${API_MAP_FILE:-/etc/nginx/forge-preview-api-ports.map}"
 API_PORT_OFFSET="${API_PORT_OFFSET:-100}"
