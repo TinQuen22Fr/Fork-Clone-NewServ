@@ -267,7 +267,9 @@ Le script :
   un `JWT_SECRET` aléatoire et `REQUIRE_API_KEY=true` ;
   > Définis le mot de passe hors dépôt (variable **après `sudo`**, pas `sudo -E`) : `sudo INITIAL_PASSWORD='[mot de passe choisi par l'utilisateur]' bash deploy/docker/install-9router.sh`
   > (si non fourni, le script en génère un aléatoire et l'affiche une seule fois).
-- lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU).
+- lance `decolua/9router:latest` (volume `router9-data`, limites 2 Go / 2 vCPU) **et** le sidecar
+  `ghcr.io/headroomlabs-ai/headroom:latest` (compression de contexte, voir plus bas) ;
+- crée `/etc/forge/headroom.env` (chmod 600, **hors dépôt**, vide par défaut — token facultatif).
 
 **Accès au dashboard** : le port est **toujours lié à `127.0.0.1`** (la Forge, service systemd
 sur l'hôte, y accède via `http://localhost:20128` ; rien n'est exposé publiquement). Pour
@@ -279,6 +281,20 @@ sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/install-9router.sh
 Le conteneur écoute alors sur **les deux** : `127.0.0.1:20128` (Forge) **et** `100.69.74.121:20128`
 (dashboard distant via Tailscale). ⚠️ Ne lie **jamais** le conteneur uniquement à l'IP Tailscale :
 la Forge appelle `localhost` et perdrait l'accès (« All connection attempts failed »).
+
+**Token Saver > Compress context (Headroom)** : le compose démarre un **sidecar** `headroom`
+(image officielle `ghcr.io/headroomlabs-ai/headroom:latest`, endpoint `/v1/compress`) sur le
+réseau Docker partagé. 9Router l'atteint via `http://headroom:8787` (déjà câblé par la variable
+`HEADROOM_URL`). Le sidecar n'expose **aucun port** vers l'extérieur (interne au réseau compose),
+et tourne avec `HEADROOM_COMPRESS_ALLOW_REMOTE=1` (obligatoire hors loopback, sinon 404).
+
+Pour l'activer dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, mettre
+`URL du proxy = http://headroom:8787`, puis **Recheck** (statut détecté via `/health`) et activer
+le toggle. Si le proxy est injoignable, 9Router *fail-open* (requête transmise non compressée).
+
+> Token facultatif : pour protéger `/v1/compress`, ajoute `HEADROOM_PROXY_TOKEN=…` dans
+> `/etc/forge/headroom.env` (**sur l'OVH**, chmod 600, hors dépôt) puis relance le script. Ce
+> secret vit côté serveur, pas dans le dépôt ni dans un coffre externe.
 
 **Relier la Forge à 9Router** — dans `/etc/forge/backend.env` (puis `sudo systemctl restart forge-backend`) :
 ```ini

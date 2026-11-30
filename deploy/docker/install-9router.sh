@@ -76,6 +76,25 @@ else
   c_ok "$ENV_FILE present (non modifie)."
 fi
 
+# --- Headroom (sidecar de compression de contexte) ---------------------------
+# env_file requis par compose : on le cree vide (hors depot). Token optionnel :
+# ajoute HEADROOM_PROXY_TOKEN=... dedans puis relance le script.
+HEADROOM_ENV="/etc/forge/headroom.env"
+if [ ! -f "$HEADROOM_ENV" ]; then
+  ( umask 077; cat > "$HEADROOM_ENV" <<'EOF'
+# Secrets/options Headroom (chmod 600) — NE PAS committer.
+# HEADROOM_COMPRESS_ALLOW_REMOTE est deja force a 1 dans le compose.
+# Token optionnel (decommente et renseigne si tu veux proteger /v1/compress) :
+# HEADROOM_PROXY_TOKEN=
+EOF
+  )
+  chmod 600 "$HEADROOM_ENV"
+  c_ok "$HEADROOM_ENV cree (vide : token Headroom facultatif)."
+else
+  chmod 600 "$HEADROOM_ENV" 2>/dev/null || true
+  c_ok "$HEADROOM_ENV present (non modifie)."
+fi
+
 # --- Lancement ----------------------------------------------------------------
 c_info "Pull + demarrage du conteneur 9router..."
 docker compose "${COMPOSE_ARGS[@]}" pull
@@ -84,11 +103,14 @@ docker compose "${COMPOSE_ARGS[@]}" ps
 
 echo ""
 c_ok "9Router demarre — API locale pour la Forge : http://127.0.0.1:20128."
+c_ok "Headroom (sidecar) demarre — joignable par 9Router sur http://headroom:8787."
 if [ -n "$TAILSCALE_IP" ]; then
   c_ok "Dashboard distant (Tailscale) : http://${TAILSCALE_IP}:20128."
 else
   c_info "Dashboard via Tailscale : sudo TAILSCALE_IP=<ton-ip-tailscale-100.x> bash deploy/docker/install-9router.sh"
 fi
+c_info "Dans le dashboard 9Router > Token Saver > Compress context (Headroom) > Setup :"
+c_info "  URL du proxy = http://headroom:8787  puis active le toggle (statut via /health)."
 c_info "Cote Forge, dans /etc/forge/backend.env (REQUIRE_API_KEY=true => cle obligatoire) :"
 c_info "  ROUTER9_API_KEY=<cle creee dans le dashboard 9router>"
 c_info "  ROUTER9_MODEL=<facultatif : vide => 1er modele decouvert automatiquement>"
