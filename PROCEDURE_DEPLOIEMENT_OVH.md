@@ -292,9 +292,19 @@ compose), et tourne avec `HEADROOM_COMPRESS_ALLOW_REMOTE=1` (requis hors loopbac
 exposé hors Docker). Le health check (`/readyz`) est fourni par l'image.
 
 Pour l'activer dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, mettre
-`URL du proxy = http://headroom:8787`, puis **Recheck** → le statut reste « External » (normal
-pour un sidecar) mais sans message d'erreur, puis active le toggle. Si le proxy est injoignable,
-9Router *fail-open* (requête transmise non compressée).
+`URL du proxy = http://headroom:8787`, puis **Recheck** → statut « En cours d'exécution » / « proxy
+is reachable », puis active le toggle. Si le proxy est injoignable, 9Router *fail-open* (requête
+transmise non compressée).
+
+> **Ouvrir le dashboard Headroom** (« Open Headroom Dashboard ») : 9Router verrouille la route
+> `/api/headroom/proxy/*` au **loopback** (`LOCAL_ONLY_PATHS` / `dashboardGuard.js`, anti-CSRF).
+> Depuis l'IP Tailscale (non-loopback) tu obtiens `{"error":"Local only: CLI token required"}`.
+> La **compression fonctionne quand même** : seule la *vue* dashboard est bloquée à distance.
+> Pour y accéder, ouvre 9Router en loopback via un tunnel SSH (le navigateur passe pour `127.0.0.1`) :
+> ```bash
+> ssh -L 20128:127.0.0.1:20128 ubuntu@193.70.34.190
+> # puis http://localhost:20128 → login → Open Headroom Dashboard
+> ```
 
 > Token facultatif : protéger `/v1/compress` avec `HEADROOM_PROXY_TOKEN=…` dans
 > `/etc/forge/headroom.env` (**sur l'OVH**, chmod 600, hors dépôt) impose aussi que **9Router
