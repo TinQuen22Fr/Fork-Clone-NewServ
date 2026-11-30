@@ -217,8 +217,8 @@ sudo bash /opt/forge-newserv/upgrade.sh          # rsync + deps + build + restar
 
 - **Scripts Python manuels** (`backend/reset_password.py`, etc.) : en modèle compartimenté, ils ne trouvent pas de `.env` dans le runtime. Charge la config avant :
   `set -a && . /etc/forge/backend.env && set +a && /var/www/forge/backend/venv/bin/python backend/reset_password.py`
-- **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés plus tard, à la main.
-- **Partie Docker** (`deploy/docker/`) : hors périmètre pour l'instant, sera réécrite.
+- **Previews** : wildcard DNS `*.preview.quentin-astro.fr` et map Nginx gérés à la main (section 12bis / scripts `deploy/setup-preview*.sh`).
+- **Partie Docker** (`deploy/docker/`) : 9Router + Headroom (infra prod, section 13) et bac à sable des previews (section 14) — **deux ensembles distincts et découplés**.
 - **Bascule prod** : quand la recette est validée, repointer `forge.quentin-astro.fr` (A/AAAA chez IONOS) vers l'IP OVH et ajuster le `server_name` Nginx. Rien à faire côté OVH DNS.
 
 ---
@@ -329,5 +329,45 @@ sudo docker compose -f deploy/docker/docker-compose.yml down      # arret
 ```
 > Mot de passe oublié / instance verrouillée : le hash est dans le volume `router9-data`
 > (`/app/data/db/data.sqlite`). Change le mot de passe dès la 1re connexion.
-> La partie **previews Docker** (`preview-base.Dockerfile`, `forge-preview`, scripts `d1..d14`)
-> sera simplifiée et adaptée dans une passe dédiée ultérieure.
+
+---
+
+## 14. Previews de projet (bac à sable Docker)
+
+Les previews permettent de prévisualiser **n'importe quel projet** du workspace (frontend
+et/ou API) avant déploiement — par ex. Storm Monitor. Chaque preview tourne dans un
+**conteneur jetable** à partir de l'image commune `forge-preview-base:local`, démarré
+**uniquement à la demande** (clic utilisateur, `PREVIEW_AUTOSTART=0`), arrêté automatiquement
+après inactivité (`PREVIEW_IDLE_TIMEOUT=900`) et dès que l'agent modifie le code du projet.
+
+**Isolation (contrat d'exécution du wrapper `forge-preview`) :**
+- `--read-only` + tmpfs `/tmp` et `/run` (le reste est en lecture seule) ;
+- `--cap-drop ALL`, `--security-opt no-new-privileges`, user non-root aligné sur le workspace ;
+- limites `--cpus` / `--memory` / `--pids-limit` ; port publié sur `127.0.0.1` seulement ;
+- réseau dédié **`forge-preview-net`**, **totalement séparé de 9Router/Headroom** ;
+- le backend (`ubuntu`) n'a **aucun** accès Docker direct : uniquement le wrapper borné via
+  `sudo` (`/etc/sudoers.d/forge-preview`), qui valide verbe/projet/port/workspace.
+
+**Installation (un seul script idempotent, remplace les anciens `d1..d14`) :**
+```bash
+cd /opt/forge-newserv && git pull --ff-only
+sudo bash deploy/docker/install-previews.sh
+# (option) sans toucher au moteur Docker : sudo bash ... install-previews.sh --no-daemon-json
+sudo systemctl restart forge-backend        # applique PREVIEW_DRIVER=docker
+```
+Le script : applique les prérequis noyau (sysctl/`br_netfilter`), (option) la conf durcie
+`daemon.json` **avec redémarrage de dockerd uniquement si le fichier change**, installe le
+wrapper + la règle sudoers pour l'utilisateur du service, construit l'image (UID/GID alignés
+sur `ubuntu`), crée le réseau `forge-preview-net`, puis pose le drop-in systemd
+`PREVIEW_DRIVER=docker`.
+
+**Contrôles :**
+```bash
+sudo -n /usr/local/bin/forge-preview health          # version dockerd via le wrapper
+sudo /usr/local/bin/forge-preview ps --              # conteneurs de preview
+```
+
+> **Découplage 9Router** : les previews ne partagent **ni réseau ni conf** avec 9Router/Headroom.
+> Le seul cas où une preview doit joindre 9Router (dogfooding d'une preview de la Forge
+> elle-même) se fait comme vers un service externe, via son URL/port d'API, la preview restant
+> isolée dans son propre conteneur. Ne jamais brancher 9Router sur `forge-preview-net`.

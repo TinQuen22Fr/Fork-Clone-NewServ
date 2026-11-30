@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
-# forge-preview — wrapper STRICT de l'etape D2.
+# forge-preview — wrapper STRICT du bac a sable des previews.
 #   Seul point d'entree privilegie du backend vers Docker.
-#   Installe sous /usr/local/bin/forge-preview, appele via sudoers dedie.
+#   Installe sous /usr/local/bin/forge-preview (par install-previews.sh),
+#   appele via la regle sudoers dediee /etc/sudoers.d/forge-preview.
 #
 #   forge-preview <verbe> <projet> [options bornees]
 #
@@ -27,7 +28,7 @@ PORT_MAX=${PREVIEW_PORT_MAX:-8189}
 PORT_MAX=$(( PORT_MAX + 100 ))
 IMAGE=${FORGE_PREVIEW_IMAGE:-forge-preview-base:local}
 NETWORK=${FORGE_PREVIEW_NETWORK:-forge-preview-net}
-ROOTS=${FORGE_PREVIEW_WORKSPACE_ROOTS:-/var/www/forge/workspace}
+ROOTS=${FORGE_PREVIEW_WORKSPACE_ROOTS:-/home/ubuntu/vibe-coding/workspace}
 
 die() { printf '%s: %s\n' "$PROG" "$*" >&2; exit 64; }
 
@@ -279,7 +280,7 @@ start)
   done
   [ "$SEEN_WS" -eq 1 ] || die "start exige --workspace <dir>"
   [ "$SEEN_PORT" -eq 1 ] || die "start exige --port <p>"
-  dk network inspect "$NETWORK" >/dev/null 2>&1 || die "reseau $NETWORK absent (lancer install-d4.sh)"
+  dk network inspect "$NETWORK" >/dev/null 2>&1 || die "reseau $NETWORK absent (lancer install-previews.sh)"
 
   if dk inspect -f '{{.State.Running}}' "$NAME" >/dev/null 2>&1; then
     if [ "$(dk inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" = "true" ]; then

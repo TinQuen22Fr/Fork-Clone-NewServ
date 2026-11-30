@@ -1,24 +1,24 @@
 #
-# Claude Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
-# preview-base.Dockerfile — Etape D3 : image de base commune des previews.
+# preview-base.Dockerfile — image de base commune des previews.
 #
 # But : une seule image, construite une fois, utilisee par tous les projets.
 # Elle ne contient AUCUN code projet, AUCUN secret, AUCUN .env.
 #
-# Build (voir deploy/docker/build-d3.sh) :
+# Build (fait par deploy/docker/install-previews.sh) :
 #   docker build -f deploy/docker/preview-base.Dockerfile \
-#     -t forge-preview-base:v1 deploy/docker
+#     -t forge-preview-base:local deploy/docker
 #
-# Contraintes imposees par D4 (contrat d'execution) :
+# Contraintes imposees par le wrapper (contrat d'execution) :
 #   --read-only  -> tout ce qui doit s'ecrire est sous /tmp, /run ou /workspace
 #   --cap-drop ALL, no-new-privileges -> aucun besoin de capability
 #   -v <workspace>:/workspace:rw      -> UID/GID alignes sur l'hote
 #
 # Choix d'implementation :
 #   - UID/GID 1000 par defaut, surchargeables au build (ARG) pour rester
-#     alignes sur le proprietaire du workspace monte. Defaut = quentin.
+#     alignes sur le proprietaire du workspace monte (ubuntu = 1000 sur l'OVH).
 #   - /home/preview n'est PAS cree : HOME pointe sur /tmp, qui est le seul
 #     chemin inscriptible garanti sous --read-only (tmpfs 256m monte par le
 #     wrapper). Cela evite les volumes anonymes qui fuiraient a chaque run.
@@ -33,15 +33,15 @@
 # date. Choix assume : on aligne l image sur le host (v26.10.0) pour que les
 # modules natifs compiles dans la preview et sur l hote restent compatibles.
 # Pour exiger strictement "LTS" des aujourd hui, construire avec :
-#   PREVIEW_NODE_VERSION=24 sudo bash deploy/docker/build-d3.sh
-# (build-d3.sh transmet l ARG via --build-arg NODE_VERSION si fourni).
-# Defaut 26 ; build-d3.sh transmet PREVIEW_NODE_VERSION en --build-arg.
+#   PREVIEW_NODE_VERSION=24 sudo bash deploy/docker/install-previews.sh
+# (install-previews.sh transmet l ARG via --build-arg NODE_VERSION).
+# Defaut 26 ; install-previews.sh transmet PREVIEW_NODE_VERSION en --build-arg.
 ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}-bookworm-slim
 
 LABEL org.opencontainers.image.title="forge-preview-base"
 LABEL org.opencontainers.image.description="Base commune des previews de projets Forge (Node LTS + Python 3 + git)"
-LABEL org.opencontainers.image.vendor="Claude Unchained Forge"
+LABEL org.opencontainers.image.vendor="Quentin Unchained Forge"
 LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -123,7 +123,7 @@ WORKDIR /workspace
 USER preview
 
 # Garde-fou : l'image ne doit jamais tourner en root. Le build echoue si la
-# directive est perdue (le controle est aussi refait par verify-d3.sh).
+# directive est perdue (controle fait au build par le RUN test ci-dessous).
 RUN set -eux; \
     test "$(id -u)" = "${PREVIEW_UID}"; \
     test "$(id -u)" != "0"
