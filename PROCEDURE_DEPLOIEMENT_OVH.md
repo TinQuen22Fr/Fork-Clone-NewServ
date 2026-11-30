@@ -422,6 +422,12 @@ Nginx vers le port de preview du projet (frontend = `preview_port`, `/api` = `pr
    > IONOS `certbot-dns-ionos` + clé API IONOS pour automatiser — non mis en place ici.)
 4. **Suffixe côté Forge** : dans `/etc/forge/backend.env`, s'assurer que
    `PREVIEW_DOMAIN_SUFFIX=preview-ovh.quentin-astro.fr`, puis `sudo systemctl restart forge-backend`.
+   > **Migration des URL existantes** (projets repris de la Dedibox avec
+   > `https://<projet>.preview.quentin-astro.fr` figé en base) : ajouter une fois
+   > `PREVIEW_DOMAIN_SUFFIX_PREVIOUS=preview.quentin-astro.fr` dans `backend.env` puis
+   > redémarrer — au boot, toutes les `preview_url` en `.preview...` sont réécrites en
+   > `.preview-ovh...` (idempotent, les URL custom sont préservées). Vider la variable ensuite.
+   > À la bascule finale, inverser (`SUFFIX=preview...`, `PREVIOUS=preview-ovh...`).
 5. La Forge régénère la map automatiquement à chaque preview via
    `PREVIEW_MAP_REFRESH_CMD` (`setup-preview-domain.sh --map-only`). Manuellement :
    ```bash

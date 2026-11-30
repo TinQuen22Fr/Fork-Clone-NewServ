@@ -438,6 +438,12 @@ class Settings:
         self.preview_domain: str = _env(
             "PREVIEW_DOMAIN_SUFFIX", "preview-ovh.quentin-astro.fr"
         ).strip().strip(".")
+        # Ancien suffixe a migrer au demarrage (ex. "preview.quentin-astro.fr"
+        # herite de la Dedibox). Toute preview_url stockee se terminant par cet
+        # ancien suffixe est reecrite avec le suffixe courant. Vide = pas de migration.
+        self.preview_domain_previous: str = _env(
+            "PREVIEW_DOMAIN_SUFFIX_PREVIOUS", ""
+        ).strip().strip(".")
         self.preview_port_base: int = int(_env("PREVIEW_PORT_BASE", "8090"))
         self.preview_port_max: int = int(_env("PREVIEW_PORT_MAX", "8189"))
         # Regeneration automatique de la map Nginx des sous-domaines de preview.
@@ -591,6 +597,15 @@ async def lifespan(app: FastAPI):
         )
         await _seed_admin()
         try:
+            migrated = await _migrate_preview_domain(db)
+            if migrated:
+                logger.warning(
+                    "Migration suffixe preview : %d URL(s) '%s' -> '%s'",
+                    migrated, settings.preview_domain_previous, settings.preview_domain,
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("Migration du suffixe de preview impossible")
+        try:
             reaped = await _reap_orphan_turns(db)
             if reaped:
                 logger.warning("Tours fantomes clos au demarrage : %d", reaped)
@@ -619,6 +634,38 @@ async def lifespan(app: FastAPI):
     if mongo_client is not None:
         mongo_client.close()
         logger.info("Connexion MongoDB fermée.")
+
+
+async def _migrate_preview_domain(db) -> int:
+    """Migre les preview_url stockees de l'ancien suffixe vers le courant.
+
+    Idempotent : ne touche que les URL se terminant par '.<ancien suffixe>'
+    (donc une URL custom pointant ailleurs est preservee). Pilote par
+    PREVIEW_DOMAIN_SUFFIX_PREVIOUS ; no-op si vide ou identique au courant.
+    """
+    prev = settings.preview_domain_previous
+    cur = settings.preview_domain
+    if not prev or not cur or prev == cur or db is None:
+        return 0
+    suffix = "." + prev
+    count = 0
+    cursor = db.projects.find(
+        {"preview_url": {"$exists": True, "$ne": ""}},
+        {"name": 1, "user_id": 1, "preview_url": 1},
+    )
+    async for doc in cursor:
+        old = (doc.get("preview_url") or "").rstrip("/")
+        if not old.endswith(suffix):
+            continue
+        new = old[: -len(prev)] + cur
+        await db.projects.update_one(
+            {"_id": doc["_id"]},
+            {"$set": {"preview_url": new, "updated_at": now_iso()}},
+        )
+        count += 1
+    if count:
+        _schedule_preview_map_refresh()
+    return count
 
 
 async def _seed_admin() -> None:
