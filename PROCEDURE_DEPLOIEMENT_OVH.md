@@ -284,17 +284,23 @@ la Forge appelle `localhost` et perdrait l'accès (« All connection attempts fa
 
 **Token Saver > Compress context (Headroom)** : le compose démarre un **sidecar** `headroom`
 (image officielle `ghcr.io/headroomlabs-ai/headroom:latest`, endpoint `/v1/compress`) sur le
-réseau Docker partagé. 9Router l'atteint via `http://headroom:8787` (déjà câblé par la variable
-`HEADROOM_URL`). Le sidecar n'expose **aucun port** vers l'extérieur (interne au réseau compose),
-et tourne avec `HEADROOM_COMPRESS_ALLOW_REMOTE=1` (obligatoire hors loopback, sinon 404).
+réseau Docker partagé. Le proxy écoute sur `0.0.0.0:8787` **dans son conteneur** (`command:
+--host 0.0.0.0 --port 8787`) pour que 9Router l'atteigne via `http://headroom:8787` (déjà câblé
+par `HEADROOM_URL`). Le sidecar n'expose **aucun port** vers l'extérieur (interne au réseau
+compose), et tourne avec `HEADROOM_COMPRESS_ALLOW_REMOTE=1` (requis hors loopback, sinon 404) et
+`HEADROOM_ALLOW_UNAUTHENTICATED_BIND=1` (autorise le bind `0.0.0.0` sans token — sûr ici car non
+exposé hors Docker). Le health check (`/readyz`) est fourni par l'image.
 
 Pour l'activer dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, mettre
-`URL du proxy = http://headroom:8787`, puis **Recheck** (statut détecté via `/health`) et activer
-le toggle. Si le proxy est injoignable, 9Router *fail-open* (requête transmise non compressée).
+`URL du proxy = http://headroom:8787`, puis **Recheck** → le statut reste « External » (normal
+pour un sidecar) mais sans message d'erreur, puis active le toggle. Si le proxy est injoignable,
+9Router *fail-open* (requête transmise non compressée).
 
-> Token facultatif : pour protéger `/v1/compress`, ajoute `HEADROOM_PROXY_TOKEN=…` dans
-> `/etc/forge/headroom.env` (**sur l'OVH**, chmod 600, hors dépôt) puis relance le script. Ce
-> secret vit côté serveur, pas dans le dépôt ni dans un coffre externe.
+> Token facultatif : protéger `/v1/compress` avec `HEADROOM_PROXY_TOKEN=…` dans
+> `/etc/forge/headroom.env` (**sur l'OVH**, chmod 600, hors dépôt) impose aussi que **9Router
+> envoie ce token** (en-tête `Authorization: Bearer`) — config supplémentaire. Par défaut on
+> reste sur un sidecar privé sans token (non joignable hors réseau Docker). Ce secret vit côté
+> serveur, jamais dans le dépôt ni dans un coffre externe.
 
 **Relier la Forge à 9Router** — dans `/etc/forge/backend.env` (puis `sudo systemctl restart forge-backend`) :
 ```ini
