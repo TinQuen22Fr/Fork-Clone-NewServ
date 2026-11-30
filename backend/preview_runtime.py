@@ -365,10 +365,11 @@ class PreviewManager:
             return out
         return out
 
-    # Base MongoDB clonee a chaque upgrade.sh (voir PREVIEW_BDD_CLONE.md).
-    # Les conteneurs preview n'accedent jamais a la base de prod :
+    # Base MongoDB de preview : STRICTEMENT separee de la prod, JAMAIS clonee.
+    # Les conteneurs de preview n'accedent jamais a la base de prod `forge` :
     # - MONGO_URL pointe sur la gateway Docker (hote vu depuis le conteneur) ;
-    # - DB_NAME est force a "forge_preview".
+    # - DB_NAME est force a "forge_preview" (base vierge, alimentee par les
+    #   seules previews ; aucune copie de donnees de prod n'y est faite).
     # Ces deux cles overridant toute valeur venant du .env du projet.
     _PREVIEW_MONGO_URL = "mongodb://172.31.0.1:27017"
     _PREVIEW_DB_NAME = "forge_preview"

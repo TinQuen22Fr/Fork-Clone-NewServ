@@ -464,6 +464,22 @@ class Settings:
             "GIT_AUTHOR_EMAIL", "forge@localhost"
         )
 
+        # --- Mode PREVIEW strict (dogfooding : preview de la Forge elle-meme) ---
+        # FORGE_PREVIEW=1 impose une isolation TOTALE, SANS EXCEPTION, en ecrasant
+        # toute valeur heritee de l'environnement (DB_NAME / WORKSPACE_ROOT /
+        # WORKSPACE_DIR). Objectif : qu'aucune donnee ni aucun projet de PROD ne
+        # puisse remonter dans le Hub d'une preview.
+        #   - base MongoDB forcee a "forge_preview" (jamais la prod "forge") ;
+        #   - workspace force sous /tmp (jamais /home/ubuntu/vibe-coding/workspace).
+        # Chemin workspace volontairement NON surchargeable, pour garantir qu'il
+        # ne puisse jamais pointer vers le workspace de prod.
+        self.forge_preview: bool = _env_bool("FORGE_PREVIEW", False)
+        if self.forge_preview:
+            self.db_name = "forge_preview"
+            _preview_ws = "/tmp/forge-preview-workspace"
+            self.workspace_root = _preview_ws
+            self.workspace_dir = _preview_ws
+
     def validate(self) -> list[str]:
         """Retourne la liste des problèmes bloquants (vide si tout va bien)."""
         problems: list[str] = []
@@ -501,6 +517,23 @@ if not settings.jwt_secret:
     logger.warning(
         "JWT_SECRET absent — une clé éphémère a été générée. Les sessions "
         "seront perdues à chaque redémarrage. Définissez JWT_SECRET dans .env."
+    )
+
+# Mode preview strict : on prepare le workspace isole et on trace l'isolation,
+# pour qu'un operateur voie immediatement dans les logs qu'aucune donnee de prod
+# n'est accessible depuis cette instance.
+if settings.forge_preview:
+    try:
+        os.makedirs(settings.workspace_root, exist_ok=True)
+    except OSError as exc:
+        logger.error(
+            "FORGE_PREVIEW: impossible de créer le workspace isolé %s : %s",
+            settings.workspace_root, exc,
+        )
+    logger.warning(
+        "FORGE_PREVIEW=1 actif — isolation stricte : base='%s', workspace='%s' "
+        "(aucune donnée ni projet de production accessible).",
+        settings.db_name, settings.workspace_root,
     )
 
 
