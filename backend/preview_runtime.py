@@ -1630,17 +1630,21 @@ class PreviewManager:
         # du conteneur). On lit donc d'abord le fichier — c'est là que se trouve
         # le journal d'install, cause du « journal vide » historique — puis on y
         # ajoute `docker logs` pour la sortie runtime de l'application.
-        candidates = (
-            [self.log_path(project, target)]
-            if target
-            else [self.log_path(project, t) for t in ("web", "app", "api")]
-        )
-        file_part = ""
-        for p in candidates:
-            chunk = self._read_log_file(p, max_bytes)
-            if chunk:
-                file_part = chunk
-                break
+        if target:
+            file_part = self._read_log_file(self.log_path(project, target), max_bytes)
+        else:
+            # Pas de cible precise : on CONCATENE les journaux de TOUTES les
+            # cibles (web + api/app), chacun sous un en-tete clair. Auparavant on
+            # renvoyait seulement le PREMIER fichier non vide (web), ce qui
+            # masquait completement l'echec d'installation de l'API (ex. code 13 :
+            # "api: installation echouee — voir les logs" sans aucun log visible).
+            per_target = max(2000, max_bytes // 2)
+            sections = []
+            for t in ("web", "app", "api"):
+                chunk = self._read_log_file(self.log_path(project, t), per_target)
+                if chunk.strip():
+                    sections.append(f"========== {t} ==========\n{chunk.rstrip()}")
+            file_part = "\n\n".join(sections)
 
         if self.driver != "docker":
             return redact_secrets(file_part)

@@ -66,13 +66,23 @@ export const PreviewButton = ({ project, previewUrl, onSaved }) => {
     if (phase !== "installing" && phase !== "starting") return undefined;
     const t = setInterval(async () => {
       const s = await refresh();
+      // Journal EN DIRECT pendant l'install/demarrage si le panneau est ouvert
+      // (rafraichi en mode silencieux pour ne pas faire clignoter l'affichage).
+      if (showLogs) loadLogs(logTarget, { silent: true });
       if (s?.phase === "running" && openWhenReady.current) {
         openWhenReady.current = false;
         window.open(s.preview_url || previewUrl, "_blank", "noreferrer");
       }
+      // Echec : on OUVRE et on charge le journal pour montrer la cause
+      // (ex. "api: installation echouee (code 13)") au lieu d'une fenetre vide.
+      if (s?.phase === "error") {
+        openWhenReady.current = false;
+        setShowLogs(true);
+        loadLogs(logTarget);
+      }
     }, 2000);
     return () => clearInterval(t);
-  }, [phase, refresh, previewUrl]);
+  }, [phase, refresh, previewUrl, showLogs, logTarget]);
 
   const call = async (action) => {
     setBusy(true);
@@ -112,15 +122,19 @@ export const PreviewButton = ({ project, previewUrl, onSaved }) => {
     }
   };
 
-  const loadLogs = async (rawTarget) => {
+  const loadLogs = async (rawTarget, opts = {}) => {
     // On n'accepte qu'une cible texte : un onClick peut passer un Event ici,
     // on le filtre pour eviter d'envoyer ?target=[object Object] au backend.
     const target =
       typeof rawTarget === "string" ? rawTarget : logTarget || "";
+    const silent = opts && opts.silent === true;
     setLogTarget(target);
-    // Vider immediatement : l'utilisateur doit voir l'effet du bouton.
-    setLogs("");
-    setLogsLoading(true);
+    // Rafraichissement silencieux (sondage) : on ne vide pas et on n'affiche
+    // pas le spinner, pour un journal qui defile sans clignoter.
+    if (!silent) {
+      setLogs("");
+      setLogsLoading(true);
+    }
     try {
       const { data } = await api.get(
         `/workspace/projects/${project}/preview/logs`,
@@ -128,9 +142,9 @@ export const PreviewButton = ({ project, previewUrl, onSaved }) => {
       );
       setLogs(data.logs || "");
     } catch (e) {
-      setLogs(formatApiError(e));
+      if (!silent) setLogs(formatApiError(e));
     } finally {
-      setLogsLoading(false);
+      if (!silent) setLogsLoading(false);
     }
   };
 

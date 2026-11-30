@@ -32,7 +32,7 @@
 set -euo pipefail
 
 # Chemins systeme indispensables (identiques pour toutes les installations).
-SYSTEM_RWPATHS=(/dev/shm /etc/nginx /run /var/log/nginx)
+SYSTEM_RWPATHS=(/var/lib/forge-preview /dev/shm /etc/nginx /run /var/log/nginx)
 # Chemins relatifs a l'installation.
 APP_RWPATHS=(.playwright backend/static/screenshots)
 # Workspace/sandboxes : hors de l'app, sous le home de l'utilisateur ubuntu.

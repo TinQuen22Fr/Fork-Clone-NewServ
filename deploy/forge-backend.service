@@ -43,8 +43,14 @@ PrivateTmp=yes
 # Sans /etc/nginx, /run et /var/log/nginx, cette regeneration echoue
 # silencieusement -> aucun projet dans la map -> PREVIEW en 503.
 # Voir deploy/KNOWN_ISSUE_preview_map_readonly.md
+#
+# /var/lib/forge-preview : etat des previews docker (venv, caches). Le wrapper
+# forge-preview (lance via sudo, DONC dans ce meme namespace mount RO) doit y
+# faire mkdir + chown -R avant de bind-monter /forge-state :rw dans le conteneur.
+# Sans ce chemin inscriptible, le wrapper echoue et l'install API retourne
+# "code 13" (/forge-state non inscriptible) -> preview qui ne demarre jamais.
 # ---------------------------------------------------------------------------
-ReadWritePaths=/home/ubuntu/vibe-coding/workspace /var/www/forge/.playwright /var/www/forge/backend/static/screenshots /dev/shm /etc/nginx /run /var/log/nginx
+ReadWritePaths=/home/ubuntu/vibe-coding/workspace /var/www/forge/.playwright /var/www/forge/backend/static/screenshots /var/lib/forge-preview /dev/shm /etc/nginx /run /var/log/nginx
 
 # Chemins en lecture seule indispensables
 ReadOnlyPaths=/var/www/forge
