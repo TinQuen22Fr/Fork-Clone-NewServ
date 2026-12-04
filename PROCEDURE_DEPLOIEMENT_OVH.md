@@ -296,15 +296,40 @@ Pour l'activer dans le dashboard : **Token Saver → Compress context (Headroom)
 is reachable », puis active le toggle. Si le proxy est injoignable, 9Router *fail-open* (requête
 transmise non compressée).
 
-> **Ouvrir le dashboard Headroom** (« Open Headroom Dashboard ») : 9Router verrouille la route
-> `/api/headroom/proxy/*` au **loopback** (`LOCAL_ONLY_PATHS` / `dashboardGuard.js`, anti-CSRF).
-> Depuis l'IP Tailscale (non-loopback) tu obtiens `{"error":"Local only: CLI token required"}`.
-> La **compression fonctionne quand même** : seule la *vue* dashboard est bloquée à distance.
-> Pour y accéder, ouvre 9Router en loopback via un tunnel SSH (le navigateur passe pour `127.0.0.1`) :
-> ```bash
-> ssh -L 20128:127.0.0.1:20128 ubuntu@193.70.34.190
-> # puis http://localhost:20128 → login → Open Headroom Dashboard
-> ```
+#### Dashboard Headroom accessible à distance (contournement de 9router#2916)
+
+« Open Headroom Dashboard » (et les boutons Start/Stop) renvoient
+`{"error":"Local only: CLI token required"}` dès qu'on ouvre 9Router **hors loopback** (IP
+Tailscale). Cause documentée dans l'issue amont
+[decolua/9router#2916](https://github.com/decolua/9router/issues/2916) : le middleware autorise
+`/api/headroom/*` si **clé API** *ou* (**requête locale** *et* mot de passe désactivé) ; le test
+« local » s'appuie sur l'en-tête `x-9r-real-ip` / `host`, qui ne correspond pas depuis Tailscale.
+
+La Forge applique les deux branches du correctif **côté proxy** (sans patcher l'image 9Router) :
+un vhost Nginx d'entrée qui présente la requête comme **loopback** et injecte la **clé API**
+uniquement sur `/api/headroom/`.
+
+```bash
+cd /opt/forge-newserv
+sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/setup-headroom-dashboard.sh
+# -> dashboard : http://100.69.74.121:20129  (Headroom s'ouvre, plus de 403)
+```
+
+Le script :
+- lit `ROUTER9_API_KEY` dans `/etc/forge/backend.env` (ou en variable **après `sudo`**) et écrit
+  `/etc/forge/9router-headroom-key.conf` (chmod 600, **hors dépôt**, inclus par Nginx) ;
+- crée `/etc/nginx/conf.d/9router-headroom-dashboard.conf` : écoute `<IP Tailscale>:20129`
+  (variable `SHIM_PORT`), proxy vers `127.0.0.1:20128`, en-têtes `Host: localhost:20128` +
+  `x-9r-real-ip: 127.0.0.1`, WebSocket supporté ;
+- vérifie `nginx -t`, recharge Nginx et teste `/api/headroom/proxy/`.
+
+> ⚠️ Ce port doit rester **privé (Tailscale uniquement)** : la clé API y est injectée. Le script
+> refuse de tourner si l'IP Tailscale n'est pas portée par la machine (sinon Nginx ne démarrerait
+> plus). Le port **20128** reste inchangé (loopback pour la Forge + Tailscale si activé) ;
+> l'ancienne solution de repli reste valable : `ssh -L 20128:127.0.0.1:20128 ubuntu@193.70.34.190`
+> puis `http://localhost:20128`. Côté CLI, l'équivalent du *workaround* de l'issue est
+> `curl -H "Authorization: Bearer <clé>" -X POST http://localhost:20128/api/headroom/start`.
+> Quand l'issue sera corrigée en amont, le vhost pourra simplement être supprimé.
 
 > Token facultatif : protéger `/v1/compress` avec `HEADROOM_PROXY_TOKEN=…` dans
 > `/etc/forge/headroom.env` (**sur l'OVH**, chmod 600, hors dépôt) impose aussi que **9Router
