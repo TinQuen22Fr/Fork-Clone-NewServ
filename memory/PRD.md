@@ -975,3 +975,10 @@ change).
   - **Migration suffixe** : `_migrate_preview_domain()` au lifespan, piloté par `PREVIEW_DOMAIN_SUFFIX_PREVIOUS` — réécrit les preview_url stockées (figées depuis la Dedibox) de l'ancien vers le nouveau suffixe (idempotent, custom préservé). C'était la cause du 502 au chargement (URL stockée `.preview` au lieu de `.preview-ovh`).
   - Commits poussés jusqu'à vibecoding-newserv (dernier avant migration: 48cf943 ; + commit migration).
   - Validation : py_compile OK, logique de réécriture testée. Tests réels sur OVH par l'utilisateur.
+
+- **Suite (2026-12) — Dashboard Headroom accessible à distance (issue 9router#2916)** (commit `18ce45b`) :
+  - Cause amont confirmée (issue decolua/9router#2916) : middleware 9Router autorise `/api/headroom/*` si **clé API** OU (**requête locale** ET mot de passe désactivé) ; le test "local" lit `x-9r-real-ip`/`host`, qui ne matche pas depuis l'IP Tailscale → 403 "Local only: CLI token required".
+  - Adaptation Forge (les 2 branches du fix, côté proxy, sans patcher l'image) : nouveau `deploy/docker/setup-headroom-dashboard.sh` → vhost `/etc/nginx/conf.d/9router-headroom-dashboard.conf` écoutant `<IP Tailscale>:20129` (SHIM_PORT), proxy vers `127.0.0.1:20128`, en-têtes `Host: localhost:20128` + `x-9r-real-ip: 127.0.0.1` (WebSocket OK) et **injection de la clé API uniquement sur `/api/headroom/`** via `/etc/forge/9router-headroom-key.conf` (chmod 600, hors dépôt, clé lue dans `/etc/forge/backend.env`).
+  - Garde-fous : refus de s'exécuter si l'IP Tailscale n'est pas portée par la machine (sinon Nginx ne démarre plus), `nginx -t` avant reload, test `/api/headroom/proxy/` en fin de script. Port à garder privé (Tailscale) car la clé y est injectée. Port 20128 inchangé ; tunnel SSH reste le repli.
+  - Doc : section Headroom de `PROCEDURE_DEPLOIEMENT_OVH.md` réécrite ("Dashboard Headroom accessible à distance (contournement de 9router#2916)").
+  - Validation : `bash -n` + `nginx -t` sur le vhost généré (OK). Exécution réelle sur l'OVH = à faire par l'utilisateur : `sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/setup-headroom-dashboard.sh`.
