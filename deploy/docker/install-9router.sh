@@ -83,7 +83,8 @@ HEADROOM_ENV="/etc/forge/headroom.env"
 if [ ! -f "$HEADROOM_ENV" ]; then
   ( umask 077; cat > "$HEADROOM_ENV" <<'EOF'
 # Secrets/options Headroom (chmod 600) — NE PAS committer.
-# HEADROOM_COMPRESS_ALLOW_REMOTE est deja force a 1 dans le compose.
+# Headroom tourne dans l'espace reseau de 9Router et ecoute sur 127.0.0.1:8787 :
+# aucune option "allow remote" n'est necessaire.
 # Token optionnel (decommente et renseigne si tu veux proteger /v1/compress) :
 # HEADROOM_PROXY_TOKEN=
 EOF
@@ -103,14 +104,15 @@ docker compose "${COMPOSE_ARGS[@]}" ps
 
 echo ""
 c_ok "9Router demarre — API locale pour la Forge : http://127.0.0.1:20128."
-c_ok "Headroom (sidecar) demarre — joignable par 9Router sur http://headroom:8787."
+c_ok "Headroom (sidecar) demarre — dans l'espace reseau de 9Router (http://localhost:8787)."
 if [ -n "$TAILSCALE_IP" ]; then
   c_ok "Dashboard distant (Tailscale) : http://${TAILSCALE_IP}:20128."
 else
   c_info "Dashboard via Tailscale : sudo TAILSCALE_IP=<ton-ip-tailscale-100.x> bash deploy/docker/install-9router.sh"
 fi
 c_info "Dans le dashboard 9Router > Token Saver > Compress context (Headroom) > Setup :"
-c_info "  URL du proxy = http://headroom:8787  puis active le toggle (statut via /health)."
+c_info "  URL du proxy = http://localhost:8787  (valeur stockee en base : a corriger"
+c_info "  une fois dans l'interface si elle vaut encore http://headroom:8787), puis Recheck."
 c_info "Cote Forge, dans /etc/forge/backend.env (REQUIRE_API_KEY=true => cle obligatoire) :"
 c_info "  ROUTER9_API_KEY=<cle creee dans le dashboard 9router>"
 c_info "  ROUTER9_MODEL=<facultatif : vide => 1er modele decouvert automatiquement>"

@@ -10,8 +10,8 @@ services:
     image: decolua/9router:latest
     container_name: 9router
     restart: unless-stopped
-    depends_on:
-      - headroom
+    # Pas de depends_on ici : c'est 'headroom' qui depend de 9router (il partage
+    # son espace reseau, voir plus bas) — l'inverse creerait un cycle.
     # Loopback TOUJOURS expose : la Forge (systemd, sur l'hote) appelle
     # http://localhost:20128. Pour le dashboard a distance via Tailscale, le
     # script ajoute docker-compose.tailscale.yml (mapping additionnel), sans
@@ -23,8 +23,12 @@ services:
     environment:
       DATA_DIR: /app/data
       NODE_ENV: production
-      # Token Saver > Compress context : 9Router appelle le sidecar Headroom.
-      HEADROOM_URL: http://headroom:8787
+      # Token Saver > Compress context : Headroom partage l'espace reseau de ce
+      # conteneur (network_mode: service:router9), donc il est vu en LOOPBACK.
+      # C'est ce qui debloque /api/headroom/* et le dashboard Headroom
+      # (9router#1871 / PR#1948 : les routes headroom sont loopback-only, et le
+      # proxy supprime les en-tetes vers une cible non-loopback).
+      HEADROOM_URL: http://localhost:8787
     volumes:
       - router9-data:/app/data
     # Garde-fous ressources (Xeon E-2274G 4c/8t, 32 Go ECC) :
@@ -32,27 +36,31 @@ services:
     cpus: "2.0"
     pids_limit: 512
 
-  # Headroom : proxy de compression de contexte (endpoint /v1/compress).
-  # Image officielle Headroom Labs. Entrypoint = ["headroom","proxy"] ; on force
-  # l'ecoute sur 0.0.0.0 pour que 9Router (autre conteneur) puisse l'atteindre.
-  # - HEADROOM_COMPRESS_ALLOW_REMOTE=1 : requis hors loopback (sinon 404).
-  # - HEADROOM_ALLOW_UNAUTHENTICATED_BIND=1 : autorise le bind 0.0.0.0 sans token.
-  #   C'est sans danger ici : AUCUN port n'est publie vers l'hote, le service
-  #   n'est joignable que par 9Router sur le reseau compose interne.
-  # Token optionnel : voir /etc/forge/headroom.env (necessite aussi que 9Router l'envoie).
-  # Healthcheck : fourni par l'image elle-meme (endpoint /readyz).
+  # Headroom : proxy de compression de contexte (/v1/compress + /dashboard).
+  # Image officielle Headroom Labs. L'image 9Router n'embarque NI Python NI
+  # headroom-ai (Python n'existe que dans l'etage builder) : le mode Docker
+  # recommande en amont est donc ce conteneur separe (9router#1871).
+  #
+  # IMPORTANT : `network_mode: service:router9` -> Headroom tourne dans l'espace
+  # reseau de 9Router. Il ecoute donc sur 127.0.0.1:8787 *vu par 9Router*, ce qui
+  # satisfait a la fois les gardes loopback de 9Router (/api/headroom/status,
+  # /api/headroom/proxy/*) et celles de Headroom lui-meme — plus besoin de
+  # HEADROOM_COMPRESS_ALLOW_REMOTE ni de HEADROOM_ALLOW_UNAUTHENTICATED_BIND.
+  # Consequence d'exploitation : si 9Router est recree, recreer Headroom aussi
+  # (`docker compose up -d` s'en charge).
+  # Start/Stop depuis le dashboard reste indisponible (pas de CLI headroom dans
+  # le conteneur 9Router) : le cycle de vie est gere par Docker.
+  # Token optionnel : voir /etc/forge/headroom.env.
   headroom:
     image: ghcr.io/headroomlabs-ai/headroom:latest
     container_name: headroom
     restart: unless-stopped
-    command: ["--host", "0.0.0.0", "--port", "8787"]
+    depends_on:
+      - router9
+    network_mode: "service:router9"
+    command: ["--host", "127.0.0.1", "--port", "8787"]
     env_file:
       - /etc/forge/headroom.env
-    environment:
-      HEADROOM_COMPRESS_ALLOW_REMOTE: "1"
-      HEADROOM_ALLOW_UNAUTHENTICATED_BIND: "1"
-    expose:
-      - "8787"
     mem_limit: 2g
     cpus: "1.5"
     pids_limit: 256

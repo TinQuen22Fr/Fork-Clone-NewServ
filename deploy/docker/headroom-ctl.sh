@@ -3,47 +3,54 @@
 # Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
 # Logiciel libre sous GNU GPL v3 — voir LICENSE.
 #
-# headroom-ctl.sh — Start/Stop/Status de Headroom dans 9Router en ligne de
-# commande, en passant la cle API (workaround officiel de l'issue
-# decolua/9router#2916 : /api/headroom/* refuse les requetes non-loopback,
-# sauf si une cle API est fournie).
+# headroom-ctl.sh — etat / cycle de vie de Headroom (conteneur sidecar).
 #
-#   sudo bash deploy/docker/headroom-ctl.sh status|start|stop|dashboard
+# Rappel de la config Forge (9Router ET Headroom en Docker) :
+#   - l'image 9Router n'embarque ni Python ni le CLI headroom (9router#1871),
+#     donc les boutons Start/Stop du dashboard ne peuvent PAS piloter Headroom :
+#     son cycle de vie appartient a Docker ;
+#   - Headroom partage l'espace reseau de 9Router (network_mode: service:router9)
+#     et ecoute sur 127.0.0.1:8787 -> vu comme loopback par 9Router, ce qui
+#     debloque /api/headroom/status et le dashboard (PR 9router#1948).
 #
-# La cle est lue (dans l'ordre) :
-#   1. variable ROUTER9_API_KEY passee APRES sudo ;
-#   2. /etc/forge/backend.env (ROUTER9_API_KEY) ;
-#   3. base sqlite de 9Router dans le volume Docker (equivalent du
-#      "sqlite3 ~/.9router/db/data.sqlite \"SELECT key FROM apiKeys LIMIT 1\"").
-# Elle n'est jamais affichee.
+#   sudo bash deploy/docker/headroom-ctl.sh status|health|start|stop|restart
+#
+# "status" interroge 9Router (/api/headroom/status) avec la cle API — c'est le
+# workaround de l'issue 9router#2916 pour les routes verrouillees. La cle est lue
+# dans /etc/forge/backend.env, sinon dans la base sqlite du volume router9-data,
+# et n'est jamais affichee.
 #
 set -euo pipefail
 
 ACTION="${1:-status}"
 BASE_URL="${ROUTER9_BASE_URL:-http://localhost:20128}"
 BACKEND_ENV="${BACKEND_ENV:-/etc/forge/backend.env}"
+COMPOSE_FILE="${COMPOSE_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/docker-compose.yml}"
 
 die() { printf '\033[1;31mERREUR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-if [ -z "${ROUTER9_API_KEY:-}" ] && [ -r "$BACKEND_ENV" ]; then
-  ROUTER9_API_KEY="$(sed -n 's/^ROUTER9_API_KEY=//p' "$BACKEND_ENV" | tail -n1 | tr -d "\"' \r")"
-fi
-if [ -z "${ROUTER9_API_KEY:-}" ] && command -v sqlite3 >/dev/null 2>&1; then
-  VOL="$(docker volume inspect -f '{{ .Mountpoint }}' docker_router9-data 2>/dev/null || true)"
-  if [ -n "$VOL" ] && [ -r "$VOL/db/data.sqlite" ]; then
-    ROUTER9_API_KEY="$(sqlite3 "$VOL/db/data.sqlite" 'SELECT key FROM apiKeys LIMIT 1' || true)"
+api_key() {
+  local key="${ROUTER9_API_KEY:-}"
+  if [ -z "$key" ] && [ -r "$BACKEND_ENV" ]; then
+    key="$(sed -n 's/^ROUTER9_API_KEY=//p' "$BACKEND_ENV" | tail -n1 | tr -d "\"' \r")"
   fi
-fi
-[ -n "${ROUTER9_API_KEY:-}" ] || die "cle API 9Router introuvable (cree-la dans le dashboard, puis ROUTER9_API_KEY dans $BACKEND_ENV)"
+  if [ -z "$key" ] && command -v sqlite3 >/dev/null 2>&1; then
+    local vol
+    vol="$(docker volume inspect -f '{{ .Mountpoint }}' docker_router9-data 2>/dev/null || true)"
+    [ -n "$vol" ] && [ -r "$vol/db/data.sqlite" ] && \
+      key="$(sqlite3 "$vol/db/data.sqlite" 'SELECT key FROM apiKeys LIMIT 1' || true)"
+  fi
+  [ -n "$key" ] || die "cle API 9Router introuvable (cree-la dans le dashboard, puis ROUTER9_API_KEY dans $BACKEND_ENV)"
+  printf '%s' "$key"
+}
 
 case "$ACTION" in
-  start|stop)
-    curl -sS -X POST -H "Authorization: Bearer $ROUTER9_API_KEY" \
-      "$BASE_URL/api/headroom/$ACTION"; echo ;;
   status)
-    curl -sS -H "Authorization: Bearer $ROUTER9_API_KEY" \
-      "$BASE_URL/api/headroom/proxy/health"; echo ;;
-  dashboard)
-    echo "$BASE_URL/api/headroom/proxy/dashboard (loopback uniquement : utilise le vhost Tailscale, voir setup-headroom-dashboard.sh)" ;;
-  *) die "usage : $0 status|start|stop|dashboard" ;;
+    curl -sS -H "Authorization: Bearer $(api_key)" "$BASE_URL/api/headroom/status"; echo ;;
+  health)
+    # /health de Headroom vu a travers le proxy 9Router (loopback cote conteneur).
+    curl -sS -H "Authorization: Bearer $(api_key)" "$BASE_URL/api/headroom/proxy/health"; echo ;;
+  start|stop|restart)
+    docker compose -f "$COMPOSE_FILE" "$ACTION" headroom ;;
+  *) die "usage : $0 status|health|start|stop|restart" ;;
 esac

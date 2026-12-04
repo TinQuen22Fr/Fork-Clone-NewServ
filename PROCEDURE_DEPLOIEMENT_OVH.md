@@ -282,25 +282,40 @@ Le conteneur écoute alors sur **les deux** : `127.0.0.1:20128` (Forge) **et** `
 (dashboard distant via Tailscale). ⚠️ Ne lie **jamais** le conteneur uniquement à l'IP Tailscale :
 la Forge appelle `localhost` et perdrait l'accès (« All connection attempts failed »).
 
-**Token Saver > Compress context (Headroom)** : le compose démarre un **sidecar** `headroom`
-(image officielle `ghcr.io/headroomlabs-ai/headroom:latest`, endpoint `/v1/compress`) sur le
-réseau Docker partagé. Le proxy écoute sur `0.0.0.0:8787` **dans son conteneur** (`command:
---host 0.0.0.0 --port 8787`) pour que 9Router l'atteigne via `http://headroom:8787` (déjà câblé
-par `HEADROOM_URL`). Le sidecar n'expose **aucun port** vers l'extérieur (interne au réseau
-compose), et tourne avec `HEADROOM_COMPRESS_ALLOW_REMOTE=1` (requis hors loopback, sinon 404) et
-`HEADROOM_ALLOW_UNAUTHENTICATED_BIND=1` (autorise le bind `0.0.0.0` sans token — sûr ici car non
-exposé hors Docker). Le health check (`/readyz`) est fourni par l'image.
+**Token Saver > Compress context (Headroom)** — **tout est en Docker ici : 9Router *et* Headroom.**
+C'est le modèle recommandé en amont ([#1871](https://github.com/decolua/9router/issues/1871),
+[PR #1948](https://github.com/decolua/9router/pull/1948)) : l'image `decolua/9router` **n'embarque
+ni Python ni `headroom-ai`** (Python n'existe que dans l'étage *builder*), donc on ne bricole pas
+l'intérieur de l'image — on fait tourner Headroom dans **son propre conteneur**
+(`ghcr.io/headroomlabs-ai/headroom:latest`, endpoints `/v1/compress`, `/health`, `/dashboard`).
 
-Pour l'activer dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, mettre
-`URL du proxy = http://headroom:8787`, puis **Recheck** → statut « En cours d'exécution » / « proxy
-is reachable », puis active le toggle. Si le proxy est injoignable, 9Router *fail-open* (requête
-transmise non compressée).
+Conséquence directe de ce choix (documentée en amont) : **les boutons Start/Stop du dashboard ne
+pilotent pas Headroom** (`/api/headroom/start` répond `EXTERNAL_PROXY` pour une URL non-loopback) —
+le cycle de vie appartient à Docker. Depuis la PR #1948, le statut passe quand même à
+« Running » dès que `/health` de l'URL configurée répond, même sans CLI local.
+
+**Point clé de notre compose** : le conteneur Headroom partage l'**espace réseau** de 9Router
+(`network_mode: "service:router9"`) et écoute sur **`127.0.0.1:8787`**. 9Router le voit donc en
+**loopback** via `HEADROOM_URL=http://localhost:8787`. C'est ce qui débloque d'un coup :
+- `/api/headroom/status` et `/api/headroom/proxy/*`, verrouillés au loopback ;
+- le **dashboard Headroom**, que 9Router ne sert correctement qu'avec une cible loopback (vers une
+  cible distante, il supprime les en-têtes `cookie`/`authorization`) ;
+- les protections internes de Headroom : plus besoin de `HEADROOM_COMPRESS_ALLOW_REMOTE` ni de
+  `HEADROOM_ALLOW_UNAUTHENTICATED_BIND`, retirés du compose.
+
+Aucun port n'est publié pour Headroom (il n'existe que dans l'espace réseau de 9Router).
+⚠️ Exploitation : si 9Router est **recréé**, Headroom doit l'être aussi → utiliser
+`sudo docker compose -f deploy/docker/docker-compose.yml up -d` (et non un simple `restart`).
+
+Dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, mettre
+`URL du proxy = http://localhost:8787` (⚠️ la valeur est **stockée en base** : si elle vaut encore
+`http://headroom:8787`, corrige-la une fois ici), puis **Recheck** → « Running », puis active le
+toggle. Si le proxy est injoignable, 9Router *fail-open* (requête transmise non compressée).
 
 #### Dashboard Headroom accessible à distance (contournement de 9router#2916)
 
-« Open Headroom Dashboard » (et les boutons Start/Stop) renvoient
-`{"error":"Local only: CLI token required"}` dès qu'on ouvre 9Router **hors loopback** (IP
-Tailscale). Cause documentée dans l'issue amont
+« Open Headroom Dashboard » renvoie `{"error":"Local only: CLI token required"}` dès qu'on ouvre
+9Router **hors loopback** (IP Tailscale). Cause documentée dans l'issue amont
 [decolua/9router#2916](https://github.com/decolua/9router/issues/2916) : le middleware autorise
 `/api/headroom/*` si **clé API** *ou* (**requête locale** *et* mot de passe désactivé) ; le test
 « local » s'appuie sur l'en-tête `x-9r-real-ip` / `host`, qui ne correspond pas depuis Tailscale.
@@ -330,10 +345,11 @@ Le script :
   `x-9r-real-ip: 127.0.0.1`, WebSocket supporté ;
 - vérifie `nginx -t`, recharge Nginx et teste `/api/headroom/proxy/dashboard`.
 
-En ligne de commande (workaround de l'issue, clé API jamais affichée) :
+En ligne de commande (clé API jamais affichée) :
 ```bash
-sudo bash deploy/docker/headroom-ctl.sh status   # /api/headroom/proxy/health
-sudo bash deploy/docker/headroom-ctl.sh start    # ou stop
+sudo bash deploy/docker/headroom-ctl.sh status    # /api/headroom/status (vu par 9Router)
+sudo bash deploy/docker/headroom-ctl.sh health    # /health de Headroom via le proxy 9Router
+sudo bash deploy/docker/headroom-ctl.sh restart   # cycle de vie = Docker (start|stop|restart)
 ```
 (la clé est lue dans `/etc/forge/backend.env`, sinon dans la base sqlite du volume `router9-data`
 — équivalent du `sqlite3 ~/.9router/db/data.sqlite "SELECT key FROM apiKeys LIMIT 1"` de l'issue.)
