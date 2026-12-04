@@ -312,8 +312,15 @@ uniquement sur `/api/headroom/`.
 ```bash
 cd /opt/forge-newserv
 sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/setup-headroom-dashboard.sh
-# -> dashboard : http://100.69.74.121:20129  (Headroom s'ouvre, plus de 403)
+# dashboard Headroom : http://100.69.74.121:20129/api/headroom/proxy/dashboard
+#            (raccourci : http://100.69.74.121:20129/headroom)
+# dashboard 9Router  : http://100.69.74.121:20129
 ```
+
+> Le dashboard Headroom n'est **pas** la page d'accueil de 9Router : il est servi par 9Router sous
+> `/api/headroom/proxy/dashboard` (PR amont 9router#2372, qui réécrit `/stats`, `/health`,
+> `/stats-history`, `/transformations/feed` vers le même préfixe). Le vhost ajoute donc le
+> raccourci `/headroom` qui redirige vers cette page.
 
 Le script :
 - lit `ROUTER9_API_KEY` dans `/etc/forge/backend.env` (ou en variable **après `sudo`**) et écrit
@@ -321,7 +328,15 @@ Le script :
 - crée `/etc/nginx/conf.d/9router-headroom-dashboard.conf` : écoute `<IP Tailscale>:20129`
   (variable `SHIM_PORT`), proxy vers `127.0.0.1:20128`, en-têtes `Host: localhost:20128` +
   `x-9r-real-ip: 127.0.0.1`, WebSocket supporté ;
-- vérifie `nginx -t`, recharge Nginx et teste `/api/headroom/proxy/`.
+- vérifie `nginx -t`, recharge Nginx et teste `/api/headroom/proxy/dashboard`.
+
+En ligne de commande (workaround de l'issue, clé API jamais affichée) :
+```bash
+sudo bash deploy/docker/headroom-ctl.sh status   # /api/headroom/proxy/health
+sudo bash deploy/docker/headroom-ctl.sh start    # ou stop
+```
+(la clé est lue dans `/etc/forge/backend.env`, sinon dans la base sqlite du volume `router9-data`
+— équivalent du `sqlite3 ~/.9router/db/data.sqlite "SELECT key FROM apiKeys LIMIT 1"` de l'issue.)
 
 > ⚠️ Ce port doit rester **privé (Tailscale uniquement)** : la clé API y est injectée. Le script
 > refuse de tourner si l'IP Tailscale n'est pas portée par la machine (sinon Nginx ne démarrerait

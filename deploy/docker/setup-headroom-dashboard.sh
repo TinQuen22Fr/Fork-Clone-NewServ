@@ -96,6 +96,12 @@ server {
         proxy_send_timeout 600s;
     }
 
+    # Raccourci : le dashboard Headroom est servi par 9Router sous
+    # /api/headroom/proxy/dashboard (PR 9router#2372).
+    location = /headroom {
+        return 302 /api/headroom/proxy/dashboard;
+    }
+
     # Routes verrouillees par 9Router : on ajoute la cle API (Workaround #2916).
     # Les proxy_set_header d'un bloc remplacent ceux herites : tout est redeclare.
     location ^~ /api/headroom/ {
@@ -123,13 +129,21 @@ c_ok "nginx recharge"
 
 # --- Verification ------------------------------------------------------------
 c_step "Verification"
-code="$(curl -s -o /dev/null -w '%{http_code}' "http://${TAILSCALE_IP}:${SHIM_PORT}/api/headroom/proxy/" || echo 000)"
+URL_DASH="http://${TAILSCALE_IP}:${SHIM_PORT}/api/headroom/proxy/dashboard"
+body="$(curl -s -w '\n%{http_code}' "$URL_DASH" || true)"
+code="$(printf '%s' "$body" | tail -n1)"
 case "$code" in
-  403) c_warn "toujours 403 sur /api/headroom/proxy/ : verifie que la cle API est valide (dashboard 9Router > API keys)" ;;
-  000) c_warn "pas de reponse : 9Router tourne-t-il ? (sudo docker compose -f deploy/docker/docker-compose.yml ps)" ;;
-  *)   c_ok "/api/headroom/proxy/ repond $code (plus de 'Local only: CLI token required')" ;;
+  403) c_warn "toujours 403 : la cle API est-elle valide ? (dashboard 9Router > API keys, puis ROUTER9_API_KEY dans $BACKEND_ENV)" ;;
+  200) c_ok  "dashboard Headroom accessible (HTTP 200)" ;;
+  502|504) c_warn "9Router repond mais Headroom est injoignable : verifie le sidecar (docker compose ps) et HEADROOM_URL" ;;
+  '')  c_warn "pas de reponse : 9Router tourne-t-il ? (sudo docker compose -f deploy/docker/docker-compose.yml ps)" ;;
+  *)   c_warn "reponse HTTP $code sur $URL_DASH" ;;
 esac
+printf '%s' "$body" | head -n -1 | grep -qi 'Local only' \
+  && c_warn "message 'Local only' encore present dans la reponse" || true
 
 echo ""
-c_ok "Dashboard 9Router (avec Headroom fonctionnel) : http://${TAILSCALE_IP}:${SHIM_PORT}"
+c_ok "Dashboard Headroom (direct)  : $URL_DASH"
+c_ok "Raccourci                    : http://${TAILSCALE_IP}:${SHIM_PORT}/headroom"
+c_ok "Dashboard 9Router            : http://${TAILSCALE_IP}:${SHIM_PORT}"
 c_warn "Garde l'acces limite a Tailscale : n'ouvre jamais ce port au public (la cle API y est injectee)."
