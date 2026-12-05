@@ -314,15 +314,23 @@ toggle. Si le proxy est injoignable, 9Router *fail-open* (requête transmise non
 
 #### Dashboard Headroom accessible à distance (contournement de 9router#2916)
 
-« Open Headroom Dashboard » renvoie `{"error":"Local only: CLI token required"}` dès qu'on ouvre
-9Router **hors loopback** (IP Tailscale). Cause documentée dans l'issue amont
-[decolua/9router#2916](https://github.com/decolua/9router/issues/2916) : le middleware autorise
-`/api/headroom/*` si **clé API** *ou* (**requête locale** *et* mot de passe désactivé) ; le test
-« local » s'appuie sur l'en-tête `x-9r-real-ip` / `host`, qui ne correspond pas depuis Tailscale.
+« Open Headroom Dashboard » renvoie `{"error":"Local only: CLI token required"}` dès qu'on passe
+par autre chose que le navigateur de l'hôte. Après lecture du code amont
+(`src/dashboardGuard.js` + `custom-server.js`), voici la **vraie** mécanique :
 
-La Forge applique les deux branches du correctif **côté proxy** (sans patcher l'image 9Router) :
-un vhost Nginx d'entrée qui présente la requête comme **loopback** et injecte la **clé API**
-uniquement sur `/api/headroom/`.
+- `/api/headroom/start|stop|proxy` sont dans `LOCAL_ONLY_PATHS` ; l'accès exige
+  **`x-9r-cli-token` valide** *ou* (**requête locale** *et* authentifiée) ;
+- la « requête locale » est **inatteignable derrière un reverse proxy** : `custom-server.js`
+  **écrase** `x-9r-real-ip` / `x-forwarded-for` avec l'adresse réelle du socket et ajoute
+  `x-9r-via-proxy=1`, ce qui annule `isLocalRequest()` — inutile donc de falsifier ces en-têtes ;
+- **en Docker**, le socket vu par 9Router est de toute façon la passerelle Docker (jamais
+  `127.0.0.1`), donc ces routes sont refusées *même en local* ;
+- la **clé API n'est plus acceptée** sur ces routes : le *workaround* de l'issue #2916
+  (`NINEROUTER_API_KEY=... curl ...`) vise une version antérieure — inutile de recréer une clé.
+
+Le seul levier (et 9Router le teste en premier) est le **CLI token**, dérivé du volume de données :
+`sha256(/app/data/machine-id + "9r-cli-auth" + /app/data/auth/cli-secret)[0:16]`.
+`deploy/docker/9r-cli-token.sh` le calcule ; le vhost Nginx l'injecte sur `/api/headroom/`.
 
 ```bash
 cd /opt/forge-newserv
@@ -338,21 +346,23 @@ sudo TAILSCALE_IP=100.69.74.121 bash deploy/docker/setup-headroom-dashboard.sh
 > raccourci `/headroom` qui redirige vers cette page.
 
 Le script :
-- lit `ROUTER9_API_KEY` dans `/etc/forge/backend.env` (ou en variable **après `sudo`**) et écrit
-  `/etc/forge/9router-headroom-key.conf` (chmod 600, **hors dépôt**, inclus par Nginx) ;
+- calcule le CLI token via `deploy/docker/9r-cli-token.sh` (lit le volume monté sur `/app/data` du
+  conteneur `9router`) et l'écrit dans `/etc/forge/9router-headroom-token.conf`
+  (chmod 600, **hors dépôt**, inclus par Nginx) ;
 - crée `/etc/nginx/conf.d/9router-headroom-dashboard.conf` : écoute `<IP Tailscale>:20129`
-  (variable `SHIM_PORT`), proxy vers `127.0.0.1:20128`, en-têtes `Host: localhost:20128` +
-  `x-9r-real-ip: 127.0.0.1`, WebSocket supporté ;
+  (variable `SHIM_PORT`), proxy vers `127.0.0.1:20128`, WebSocket supporté, raccourci `/headroom` ;
 - vérifie `nginx -t`, recharge Nginx et teste `/api/headroom/proxy/dashboard`.
 
-En ligne de commande (clé API jamais affichée) :
+> Si `/app/data/auth/cli-secret` n'existe pas encore, il est créé par 9Router au premier appel
+> d'une route verrouillée — le script provoque cet appel puis relit le secret. **Relance le script**
+> si tu réinitialises le volume `router9-data` (le token change).
+
+En ligne de commande :
 ```bash
-sudo bash deploy/docker/headroom-ctl.sh status    # /api/headroom/status (vu par 9Router)
+sudo bash deploy/docker/headroom-ctl.sh status    # /api/headroom/status
 sudo bash deploy/docker/headroom-ctl.sh health    # /health de Headroom via le proxy 9Router
 sudo bash deploy/docker/headroom-ctl.sh restart   # cycle de vie = Docker (start|stop|restart)
 ```
-(la clé est lue dans `/etc/forge/backend.env`, sinon dans la base sqlite du volume `router9-data`
-— équivalent du `sqlite3 ~/.9router/db/data.sqlite "SELECT key FROM apiKeys LIMIT 1"` de l'issue.)
 
 > ⚠️ Ce port doit rester **privé (Tailscale uniquement)** : la clé API y est injectée. Le script
 > refuse de tourner si l'IP Tailscale n'est pas portée par la machine (sinon Nginx ne démarrerait
