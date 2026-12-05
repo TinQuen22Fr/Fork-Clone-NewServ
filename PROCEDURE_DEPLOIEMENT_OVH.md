@@ -251,6 +251,12 @@ bash deploy/sync-workspace-from-dedibox.sh --full
 
 ## 13. 9Router (conteneur Docker)
 
+> 🧪 **Décembre 2026 — test en cours d'une autre approche** : voir l'**Annexe A** (9Router et
+> Headroom installés *officiellement* sur l'hôte, sans Docker ni script maison). En mode
+> conteneur, les boutons du dashboard qui installent/pilotent des outils de l'hôte
+> (*Install Tailscale*, Start/Stop Headroom, MCP…) ne peuvent pas fonctionner : routes
+> `LOCAL_ONLY` + binaires absents du conteneur.
+
 9Router est une passerelle LLM OpenAI-compatible (dashboard + API) que la Forge consomme
 comme provider `9router` sur le **port 20128**. Docker est déjà installé officiellement
 (apt) sur l'OVH — **on ne réinstalle rien**, on lance juste le conteneur via `docker compose`.
@@ -312,7 +318,7 @@ Dans le dashboard : **Token Saver → Compress context (Headroom) → Setup**, m
 `http://headroom:8787`, corrige-la une fois ici), puis **Recheck** → « Running », puis active le
 toggle. Si le proxy est injoignable, 9Router *fail-open* (requête transmise non compressée).
 
-#### Dashboard Headroom accessible à distance (contournement de 9router#2916)
+#### Dashboard Headroom accessible à distance (contournement de 9router#2916) — *mode Docker uniquement*
 
 « Open Headroom Dashboard » renvoie `{"error":"Local only: CLI token required"}` dès qu'on passe
 par autre chose que le navigateur de l'hôte. Après lecture du code amont
@@ -523,3 +529,170 @@ Le vhost renvoie **503** si le projet est absent de la map (`$forge_preview_port
    (un « connect() failed (111: Connection refused) » = conteneur arrêté ⇒ point 1).
 5. En mode docker, vérifier que le conteneur publie bien sur `127.0.0.1` (et pas seulement
    dans son namespace) : la colonne PORTS de `forge-preview ps` doit montrer `127.0.0.1:<port>->`.
+
+---
+
+## Annexe A — 9Router & Headroom en installation **officielle locale** (méthode de test, déc. 2026)
+
+> **Statut : annexe temporaire de test.** La section 13 (pile Docker) reste en place et reste
+> valable ; cette annexe décrit une approche **repartant de zéro, sans script maison**, pour
+> vérifier l'hypothèse suivante : la plupart des blocages (boutons *Install Tailscale*,
+> *Start/Stop Headroom*, *Open Headroom Dashboard*) viennent de l'exécution **en conteneur**.
+
+### A.0 Pourquoi cette approche
+
+Côté code amont (`src/dashboardGuard.js`, `custom-server.js`), les routes sensibles
+(`/api/headroom/*`, `/api/tunnel/tailscale-*`, `/api/mcp/`, `/api/cli-tools/*`) sont
+**`LOCAL_ONLY`** : elles exigent que la requête vienne réellement du **loopback** (socket TCP),
+sans en-têtes de reverse proxy, avec une `Origin` loopback. En Docker :
+
+- le socket vu par 9Router est la **passerelle Docker**, jamais `127.0.0.1` → ces routes sont
+  refusées même « en local » ;
+- le conteneur n'a **ni `tailscale`, ni Python, ni les CLI de l'hôte** → d'où
+  « Tailscale is not installed » (capture) et l'impossibilité d'installer quoi que ce soit depuis
+  le dashboard ;
+- tout ce qui précède a été contourné à coups d'en-têtes/vhost : ça marche « plus ou moins »,
+  mais ce n'est pas le chemin officiel.
+
+En **installation CLI sur l'hôte**, 9Router tourne en tant qu'`ubuntu`, écoute `localhost:20128`,
+voit les binaires de l'hôte (dont `tailscale`) et reçoit de vraies requêtes loopback via un
+**tunnel SSH** → tous ces boutons redeviennent fonctionnels, sans bidouille.
+
+### A.1 Libérer le port et garder la config existante
+
+```bash
+# Arrêt de la pile Docker (les volumes sont CONSERVÉS → retour arrière possible)
+sudo docker compose -f /opt/forge-newserv/deploy/docker/docker-compose.yml down
+
+# Reprendre la configuration déjà faite (providers, clés, réglages) :
+SRC=$(sudo docker volume inspect -f '{{ .Mountpoint }}' docker_router9-data)
+mkdir -p /home/ubuntu/.9router
+sudo cp -a "$SRC/." /home/ubuntu/.9router/
+sudo chown -R ubuntu:ubuntu /home/ubuntu/.9router
+```
+
+### A.2 Installer 9Router (méthode officielle npm)
+
+```bash
+node -v            # doit être >= 20.18.1 (exigé par le paquet 9router)
+sudo npm install -g 9router
+9router            # démarre et écoute sur http://localhost:20128 (données : ~/.9router)
+```
+
+Laisse-le tourner dans un terminal pour les tests (`Ctrl+C` pour arrêter). Pour le rendre
+permanent, voir A.5.
+
+### A.3 Atteindre le dashboard depuis chez toi — tunnel SSH
+
+**Depuis ton poste** (pas sur le serveur) :
+
+```bash
+ssh -N -L 20128:127.0.0.1:20128 ubuntu@193.70.34.190
+```
+
+Puis ouvre **http://localhost:20128** dans le navigateur : pour 9Router, la requête est
+*réellement* loopback (socket `127.0.0.1`, `Origin: http://localhost:20128`) → toutes les routes
+`LOCAL_ONLY` sont autorisées, sans clé API ni CLI token.
+
+Dans cet état :
+
+1. **Settings → mot de passe** : définis le mot de passe du dashboard (ou lance la première fois
+   avec `INITIAL_PASSWORD="…" 9router`). Indispensable avant toute exposition réseau.
+2. **Point final (Endpoint) → Tailscale → Activer** : c'est maintenant que ça doit marcher,
+   `tailscale` étant installé sur l'hôte. Si 9Router affiche encore « Tailscale is not installed »,
+   vérifie `which tailscale` en tant qu'`ubuntu`.
+3. Pour que 9Router pilote Tailscale **sans `sudo`** (commandes `tailscale serve`/`funnel`) :
+   ```bash
+   sudo tailscale set --operator=ubuntu
+   ```
+4. Une fois Tailscale activé depuis le dashboard, tu peux fermer le tunnel SSH et utiliser l'URL
+   Tailscale. ⚠️ Les boutons `LOCAL_ONLY` (Headroom, Tailscale, MCP…) resteront, eux, accessibles
+   **uniquement via le tunnel SSH** : c'est le comportement voulu en amont.
+
+### A.4 Headroom (méthode officielle, sur l'hôte)
+
+```bash
+sudo apt install -y pipx || true
+pipx install "headroom-ai[proxy]"      # ou : python3 -m venv ~/headroom && ~/headroom/bin/pip install "headroom-ai[proxy]"
+headroom proxy --port 8787             # écoute en local
+```
+
+Dans le dashboard (via le tunnel SSH) : **Token Saver → Compress context (Headroom) → Setup →
+`http://localhost:8787`** → *Recheck*. Ici Headroom est un **vrai service local** : les boutons
+Start/Stop et « Open Headroom Dashboard »
+(`http://localhost:20128/api/headroom/proxy/dashboard` via le tunnel) fonctionnent **sans**
+`x-9r-cli-token` ni vhost Nginx.
+
+### A.5 Rendre les deux services permanents (systemd, écrit à la main)
+
+`/etc/systemd/system/9router.service` :
+
+```ini
+[Unit]
+Description=9Router (installation npm locale)
+After=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=DATA_DIR=/home/ubuntu/.9router
+Environment=PORT=20128
+Environment=HOSTNAME=127.0.0.1
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/9router
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/systemd/system/headroom.service` :
+
+```ini
+[Unit]
+Description=Headroom proxy (compression de contexte)
+After=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+ExecStart=/home/ubuntu/.local/bin/headroom proxy --port 8787
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now 9router headroom
+systemctl status 9router headroom --no-pager
+```
+
+> `HOSTNAME=127.0.0.1` garde l'écoute en loopback : l'exposition passe par Tailscale
+> (`tailscale serve`), piloté depuis le dashboard. Ne mets `0.0.0.0` que si tu sais pourquoi.
+
+### A.6 Côté Forge : rien à changer
+
+La Forge appelle déjà `http://localhost:20128` (`ROUTER9_BASE_URL` dans `/etc/forge/backend.env`) :
+l'installation CLI écoute au même endroit, donc providers et catalogue de modèles continuent de
+fonctionner à l'identique. Le vhost Nginx du contournement
+(`/etc/nginx/conf.d/9router-headroom-dashboard.conf`) devient **inutile** dans ce mode :
+
+```bash
+sudo rm -f /etc/nginx/conf.d/9router-headroom-dashboard.conf /etc/forge/9router-headroom-token.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### A.7 Retour arrière vers la pile Docker
+
+```bash
+sudo systemctl disable --now 9router headroom
+sudo docker compose -f /opt/forge-newserv/deploy/docker/docker-compose.yml up -d
+```
+
+(les volumes Docker n'ont pas été touchés ; si tu as modifié la config pendant les tests CLI,
+recopie `~/.9router/.` vers le volume avant de redémarrer la pile.)
+
