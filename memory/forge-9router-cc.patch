@@ -1,0 +1,55 @@
+diff --git a/backend/server.py b/backend/server.py
+index bb4060f..1d26c91 100644
+--- a/backend/server.py
++++ b/backend/server.py
+@@ -6975,6 +6975,34 @@ async def set_feedback(
+ # =========================================================================
+ # Sante
+ # =========================================================================
++async def _claude_live_model_ids() -> list[str]:
++    """Modeles Claude reellement visibles par le compte OAuth (GET /v1/models).
++
++    Aucune liste en dur : en cas d'echec (pas de jeton, reseau, jeton expire),
++    renvoie une liste vide.
++    """
++    if not settings.claude_token:
++        return []
++    try:
++        async with httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=5.0)) as http:
++            resp = await http.get(
++                "https://api.anthropic.com/v1/models",
++                headers={
++                    "authorization": f"Bearer {settings.claude_token}",
++                    "anthropic-version": "2023-06-01",
++                    "anthropic-beta": "oauth-2025-04-20,claude-code-20250219",
++                    "user-agent": CLAUDE_CLI_UA,
++                    "x-app": "cli",
++                },
++                params={"limit": 100},
++            )
++            resp.raise_for_status()
++            return [m["id"] for m in resp.json().get("data", []) if m.get("id")]
++    except Exception as e:  # noqa: BLE001
++        logger.warning("Catalogue Claude en direct indisponible: %s", str(e)[:150])
++        return []
++
++
+ async def _fetch_catalog(pid: str) -> list[str]:
+     """Liste des modeles disponibles chez un provider distant (cache 10 min)."""
+     cached = _CATALOG_CACHE.get(pid)
+@@ -7081,6 +7109,15 @@ async def _fetch_catalog(pid: str) -> list[str]:
+                 body = resp.json()
+                 raw = body.get("data") if isinstance(body, dict) else body
+                 ids = [m["id"] for m in (raw or []) if m.get("id")]
++                if pid == "9router" and any(i.startswith("cc/") for i in ids):
++                    # 9Router ne publie dans /v1/models qu'une liste figee pour
++                    # Claude Code (cc/), alors que le compte connecte en voit
++                    # davantage (son dashboard les affiche). On complete avec
++                    # les modeles detectes en direct chez Anthropic.
++                    for mid in await _claude_live_model_ids():
++                        full = f"cc/{mid}"
++                        if full not in ids:
++                            ids.append(full)
+                 if pid == "openrouter" and settings.openrouter_free_only:
+                     # Ne garder que les modeles gratuits.
+                     ids = [i for i in ids if ":free" in i]

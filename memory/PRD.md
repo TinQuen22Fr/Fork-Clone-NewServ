@@ -1003,3 +1003,27 @@ change).
   - **Catalogue de modèles 9Router** : ajout de `GET /api/models?refresh=1` (vide `_CATALOG_CACHE`) + bouton ↻ dans le sélecteur (`data-testid="model-catalog-refresh"`) + log du nombre de modèles découverts. Causes possibles côté 9Router documentées pour l'utilisateur : `enabledModels` de la connexion, modèles « disabled », clé API en mode RESTRICTED (`filterModelsListForKey`).
   - À vérifier sur OVH après `git pull` + `systemctl restart forge-backend`.
   - **Demande ouverte de l'utilisateur** : revoir complètement les agents (passer de fichiers `.md` à des « agent skills ») — à cadrer.
+
+- **2026-12 — Modèles 9Router Claude Code + refonte agents en skills + bwrap** (commits `833ad28`, `3007e3c`, `5ab260f`, `5436ba1`, branche `vibecoding-newserv`) :
+  - **Modèles cc/ (patch utilisateur intégré tel quel)** : `GET /v1/models` de 9Router renvoie une liste figée de 8 modèles `cc/` pour Claude Code alors que le compte OAuth en voit bien plus (Opus 4.8/4.7/4.6, Haiku 4.5). Ajout de `_claude_live_model_ids()` (GET `api.anthropic.com/v1/models` avec le jeton OAuth, liste vide si échec) et branche 9router dans `_fetch_catalog()` qui complète la liste par les IDs détectés en direct, préfixés `cc/`. **Pas de liste en dur, pas de réécriture du patch.** Validation réelle sur OVH (pas en sandbox).
+  - **Confinement système du bash (bwrap)** : nouveau module `backend/agent_sandbox.py`. bwrap bind-mount `/usr`, `/lib`, `/etc` en lecture seule ; `/home`, `/var`, `/root`, `/opt`, `/mnt` masqués par tmpfs (invisibles même en lecture) ; seule la zone de travail (projet actif ou `<workspace>/.scratch`) est en RW. Isolation user/ipc/pid/uts, die-with-parent, réseau partagé par défaut pour git/npm/pip. Variables : `FORGE_AGENT_SANDBOX_MODE` (bwrap|auto|none), `FORGE_AGENT_SANDBOX_SHARE_NET`, `FORGE_AGENT_SANDBOX_RO_BINDS`, `FORGE_AGENT_SANDBOX_RW_BINDS`. **Défaut OVH = `bwrap` strict** : refuse si bwrap n'est pas installé, aucun fallback silencieux. Le filtre textuel sur `AGENT_FORBIDDEN_PATHS` reste comme pré-filtre informatif mais n'est plus la vraie barrière.
+  - **Garde-fou visible dans le chat** :
+    - `GET /api/agent/scope?project=&agent=` expose la zone de travail réelle, l'état sandbox (engine=bwrap|unconfined|refused), le mode du skill et ses outils autorisés.
+    - Composant `AgentScopeBadge` (`frontend/src/components/chat/AgentScopeBadge.jsx`) dans `ChatHeader`, montre `<agent> · <mode> · <zone courte>`. Couleur selon l'engine effectif : vert bwrap, ambre non confiné, rouge bloqué.
+    - `<Toaster richColors>` (sonner) monté dans `App.jsx` ; à chaque event SSE `tool` avec `denied=true`, toast rouge "Action refusée (outil) — raison lisible". Le backend marque `denied` à la fois sur le step SSE et sur le bloc `tool_output` persisté (détection préfixe "Refusé" sur la sortie).
+  - **Refonte des agents en skills** (format standard Agent Skills) :
+    - Loader `backend/skills_loader.py` : parse `skills/<nom>/SKILL.md` = front-matter YAML (`name`, `description`, `mode`, `allowed-tools`, `perimeter`) + corps Markdown (prompt système). Cache 2s. Éditable sans redéploiement.
+    - Modes : `read` (lecture seule, bash refusé en dur) / `write` (accès complet au projet) / `plan` (écriture limitée à `<projet>/plans/`).
+    - Périmètres : `project` (racine projet, fallback scratch) / `scratch` (toujours `.scratch`) / `plans` (`<projet>/plans/`, créé à la volée).
+    - Filtrage par `allowed-tools` dans `_run_tool_raw` AVANT résolution → message `Refusé:` explicite déclenchant le toast rouge.
+    - Skills livrés : `skills/vibe-coder` (write/project), `skills/vibe-reviewer` (read/project, bash refusé), `skills/vibe-planner` (plan/plans). `agents/*.md` conservés en fallback (compatibilité).
+    - `GET /api/agents` liste dédupliquée skills ∪ agents legacy.
+    - `env.example` : nouvelles variables `FORGE_AGENT_SANDBOX_*` documentées.
+  - Tests : 7 sandbox + 6 skills verts (bwrap/filtrage/mode read/plans). 110 tests unitaires sans régression.
+  - Commits poussés sur `vibecoding-newserv` : `833ad28` (modèles cc/), `3007e3c` (bwrap), `5ab260f` (garde-fou), `5436ba1` (skills).
+  - **À faire côté OVH** :
+    1. `sudo apt-get install -y bubblewrap` (sinon `FORGE_AGENT_SANDBOX_MODE=auto` en transition).
+    2. `git pull` sur `/opt/forge-newserv`, sync vers `/var/www/forge`, `systemctl restart forge-backend`.
+    3. Vérifier le badge en-tête : `agent · mode · zone`, couleur verte = bwrap actif.
+    4. Tester un refus : skill `vibe-reviewer` + commande bash → toast rouge attendu.
+    5. Vérifier qu'Opus 4.8/4.7/4.6 et Haiku 4.5 apparaissent bien dans le sélecteur (bouton ↻ catalogue si besoin).
