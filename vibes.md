@@ -179,3 +179,8 @@
 - **Intention** : cloner `Fork-Clone` branche `claude-ai` dans workspace vide, se poser sur `acb9815` comme base.
 - **Friction** : clone direct refusé (dossier non vide : `.forge-context`) ; `git checkout -b` refusé (fichier local non suivi) ; contourné par `git init` + `fetch` + `reset --hard` + `branch -m master claude-ai` + upstream.
 - **Suite** : `git pull` de contrôle fait (`Already up to date`), arbre propre — prêt pour corrections serveur.
+
+## 2026-12-08 — screenshot_url renvoie l'image au modèle
+- **Intention** : joindre le PNG de `screenshot_url` au résultat d'outil pour tous les providers (Anthropic `tool_result` image, OpenAI/OpenCode message user `image_url`/`input_image`, Ollama `images`, Gemini `inline_data`).
+- **Friction** : fastapi/pytest/google-genai absents en local, `server.py` non importable ; vérif = `py_compile` + helpers exécutés isolément. Pas testé contre un vrai provider. Modèles non vision : refus possible de l'image.
+- **Suite** : lancer `pytest backend/tests/test_screenshot_image.py` sur le serveur, puis audit visuel `/login` via vibe-tester.

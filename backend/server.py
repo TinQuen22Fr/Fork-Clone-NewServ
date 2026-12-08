@@ -971,8 +971,9 @@ TOOLS = [
         "name": "screenshot_url",
         "description": (
             "Ouvre une URL dans un navigateur sans interface et capture le "
-            "rendu visuel de la page. Renvoie le chemin de l'image, a inserer "
-            "dans la reponse sous forme ![capture](chemin) pour l'afficher. "
+            "rendu visuel de la page. L'image est renvoyee au modele pour "
+            "analyse visuelle, avec son chemin a inserer dans la reponse sous "
+            "forme ![capture](chemin) pour l'afficher. "
             "A n'utiliser que si l'aspect VISUEL importe : le texte seul "
             "s'obtient avec fetch_url, bien plus econome."
         ),
@@ -2307,6 +2308,65 @@ def _tool_screenshot_url(url: str, full_page: bool = False) -> str:
         f"Insere-la dans ta reponse avec : ![capture]({public})"
     )
 
+_SHOT_RE = re.compile(r"/api/screenshots/([0-9a-f]{32}\.png)")
+# ponytail: image > ~3,75 Mo (full_page geant) non transmise (limite 5 Mo base64
+# des APIs vision) ; upgrade : reduire/convertir en JPEG avec Pillow.
+SCREENSHOT_MAX_BYTES = 3_750_000
+
+def _tool_image(output: str) -> Optional[str]:
+    """Base64 de la capture produite par screenshot_url, sinon None."""
+    if not (output or "").startswith("Capture reussie de "):
+        return None
+    m = _SHOT_RE.search(output)
+    if not m:
+        return None
+    try:
+        data = (SCREENSHOT_DIR / m.group(1)).read_bytes()
+    except OSError:
+        return None
+    if len(data) > SCREENSHOT_MAX_BYTES:
+        return None
+    return base64.b64encode(data).decode()
+
+def _anthropic_tool_content(output: str):
+    """Contenu d'un tool_result Anthropic : texte + image eventuelle."""
+    b64 = _tool_image(output)
+    if not b64:
+        return output or "(vide)"
+    return [
+        {"type": "text", "text": output},
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}},
+    ]
+
+def _image_followup(outputs: list[str], responses: bool = False) -> list[dict]:
+    """Message user portant les captures (le role `tool` OpenAI n'accepte que
+    du texte). A ajouter APRES tous les messages tool du tour."""
+    imgs = [b for b in map(_tool_image, outputs) if b]
+    if not imgs:
+        return []
+    url = "data:image/png;base64,"
+    if responses:
+        parts = [{"type": "input_text", "text": "Capture(s) renvoyee(s) par screenshot_url :"}]
+        parts += [{"type": "input_image", "image_url": url + b} for b in imgs]
+    else:
+        parts = [{"type": "text", "text": "Capture(s) renvoyee(s) par screenshot_url :"}]
+        parts += [{"type": "image_url", "image_url": {"url": url + b}} for b in imgs]
+    return [{"role": "user", "content": parts}]
+
+def _ollama_tool_msg(name: str, output: str) -> dict:
+    """Message tool Ollama, avec la capture dans `images` si presente."""
+    msg = {"role": "tool", "content": output or "(vide)", "tool_name": name}
+    b64 = _tool_image(output)
+    if b64:
+        msg["images"] = [b64]
+    return msg
+
+def _gemini_image_parts(gtypes, output: str) -> list:
+    b64 = _tool_image(output)
+    if not b64:
+        return []
+    return [gtypes.Part(inline_data=gtypes.Blob(mime_type="image/png", data=base64.b64decode(b64)))]
+
 
 SECRET_PATTERNS = [
     # Prefixes de jetons connus
@@ -2529,9 +2589,7 @@ async def _generate_ollama(history: list[dict], text: str) -> tuple[str, list[di
                     args = args or {}
                     output = await asyncio.to_thread(_run_tool, name, args)
                     tool_steps.append({"tool": name, "input": args, "output": output[:4000]})
-                    messages.append({
-                        "role": "tool", "content": output or "(vide)", "tool_name": name,
-                    })
+                    messages.append(_ollama_tool_msg(name, output))
                 continue
 
             answer = (msg.get("content") or "").strip()
@@ -2593,7 +2651,7 @@ async def _generate_claude(
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": tool_id,
-                    "content": output or "(vide)",
+                    "content": _anthropic_tool_content(output),
                 })
             messages.append({"role": "user", "content": tool_results})
             continue
@@ -2840,6 +2898,7 @@ async def _generate_openai_compat(
                         "tool_call_id": tc.get("id", ""),
                         "content": output or "(vide)",
                     })
+                    messages.extend(_image_followup([output]))
                 continue
 
             answer = (msg.get("content") or "").strip()
@@ -2966,6 +3025,7 @@ async def _stream_openai_compat(
                     for i, tc in enumerate(final["tool_calls"])
                 ],
             })
+            shots = []
             for i, tc in enumerate(final["tool_calls"]):
                 try:
                     tinput = json.loads(tc["arguments"] or "{}")
@@ -2973,11 +3033,13 @@ async def _stream_openai_compat(
                     tinput = {}
                 output = await asyncio.to_thread(_run_tool, tc["name"], tinput)
                 yield {"tool": {"tool": tc["name"], "input": tinput, "output": output}}
+                shots.append(output)
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc["id"] or f"call_{i}",
                     "content": output,
                 })
+            messages.extend(_image_followup(shots))
 
 
 def _estimate_tokens(messages: list[dict]) -> int:
@@ -3483,6 +3545,7 @@ async def _gemini_tool_loop(client, model_name: str, contents: list, config) -> 
                         name=fc.name, response={"result": output}
                     )
                 )
+                response_parts += _gemini_image_parts(gtypes, output)
             contents.append(gtypes.Content(role="user", parts=response_parts))
             continue
         answer = (getattr(resp, "text", None) or "").strip()
@@ -3903,9 +3966,7 @@ async def _generate_ollama_cloud(
                         args = args or {}
                         output = await asyncio.to_thread(_run_tool, name, args)
                         tool_steps.append({"tool": name, "input": args, "output": output[:4000]})
-                        messages.append({
-                            "role": "tool", "content": output or "(vide)", "tool_name": name,
-                        })
+                        messages.append(_ollama_tool_msg(name, output))
                     continue
 
                 answer = (msg.get("content") or "").strip()
@@ -4258,7 +4319,7 @@ async def _generate_opencode(
                             messages.append({
                                 "role": "user",
                                 "content": [
-                                    {"type": "tool_result", "tool_use_id": tc["id"], "content": out}
+                                    {"type": "tool_result", "tool_use_id": tc["id"], "content": _anthropic_tool_content(out)}
                                     for tc, out in zip(turn["tool_calls"], outputs)
                                 ],
                             })
@@ -4266,7 +4327,7 @@ async def _generate_opencode(
                             tool_outputs = [
                                 {"type": "function_call_output", "call_id": tc["id"], "output": out}
                                 for tc, out in zip(turn["tool_calls"], outputs)
-                            ]
+                            ] + _image_followup(outputs, responses=True)
                             if resume_session and prev_response_id:
                                 # Reprise : le provider connait deja le tour
                                 # precedent, on ne renvoie que les sorties d'outils.
@@ -4285,6 +4346,7 @@ async def _generate_opencode(
                                 messages.append({
                                     "role": "tool", "tool_call_id": tc["id"], "content": out,
                                 })
+                            messages.extend(_image_followup(outputs))
                         continue
 
                     answer = turn["text"]
@@ -4540,7 +4602,7 @@ async def _stream_claude(
                 results.append({
                     "type": "tool_result",
                     "tool_use_id": b.get("id"),
-                    "content": output,
+                    "content": _anthropic_tool_content(output),
                 })
             messages.append({"role": "user", "content": results})
 
@@ -4605,6 +4667,7 @@ async def _stream_gemini(
             parts.append(
                 gtypes.Part.from_function_response(name=fc.name, response={"result": output})
             )
+            parts += _gemini_image_parts(gtypes, output)
         contents.append(gtypes.Content(role="user", parts=parts))
 
 
@@ -4704,7 +4767,7 @@ async def _stream_ollama(
             args = args or {}
             output = await asyncio.to_thread(_run_tool, name, args)
             yield {"tool": {"tool": name, "input": args, "output": output}}
-            messages.append({"role": "tool", "content": output or "(vide)", "tool_name": name})
+            messages.append(_ollama_tool_msg(name, output))
 
 
 async def _stream_ollama_cloud(
@@ -4782,7 +4845,7 @@ async def _stream_ollama_cloud(
                     output = await asyncio.to_thread(_run_tool, name, args)
                     produced = True
                     yield {"tool": {"tool": name, "input": args, "output": output}}
-                    messages.append({"role": "tool", "content": output or "(vide)", "tool_name": name})
+                    messages.append(_ollama_tool_msg(name, output))
             return
         except asyncio.CancelledError:
             raise
@@ -4901,7 +4964,7 @@ async def _stream_opencode(
                     )
                     yield {"tool": {"tool": b.get("name"), "input": b.get("input") or {}, "output": output}}
                     results.append({
-                        "type": "tool_result", "tool_use_id": b.get("id"), "content": output,
+                        "type": "tool_result", "tool_use_id": b.get("id"), "content": _anthropic_tool_content(output),
                     })
                 messages.append({"role": "user", "content": results})
             return
@@ -4954,6 +5017,9 @@ async def _stream_opencode(
                 messages.append({
                     "role": "tool", "tool_call_id": tc["id"] or f"call_{i}", "content": output,
                 })
+            messages.extend(_image_followup([
+                m["content"] for m in messages[-len(final["tool_calls"]):]
+            ]))
 
 
 async def _stream_provider_raw(

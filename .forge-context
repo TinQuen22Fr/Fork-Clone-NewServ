@@ -1,9 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-08T01:32:27.106877+00:00
+# Dernière mise à jour : 2026-12-08T02:39:13.751158+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
+- Git : branche vibecoding-newserv, dernier commit e9325ac Fix .gitignore.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -16,6 +17,11 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .emergent/markers/.restore-complete
   .emergent/emergent.yml
   .emergent/system_deps.txt
+  .npm/
+  .npm/_logs/
+  .npm/_logs/2026-12-08T01_33_02_321Z-debug-0.log
+  .npm/_logs/2026-12-08T01_34_41_973Z-debug-0.log
+  .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
   PROJETS_AMELIORATIONS/En cours/.gitkeep
@@ -60,18 +66,29 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/preview_runtime.py
   backend/reality_checks.py
   backend/requirements-kokoro.txt
-  backend/requirements.txt
-  backend/reset_password.py
-  backend/server.py
-  backend/skills_loader.py
-  backend/test_rollback.txt
 - Faits memorises (les plus importants d'abord) :
   [architecture] Projet : copie du depot de la Forge.
-  [variable] Avec un chemin de projet long (ex : .../workspace/storm-monitor-20km-Version_With_Detector), le groupe de droite devient trop large : "// ACTIVE SESSION" est ecrase sur plusieurs lignes sous le badge et le titre de la conversation disparait.
-  [variable] C'est pire quand le menu lateral est ouvert.
-  [variable] Ce que je veux : 1.
-  [variable] Contraintes : ne modifie QUE frontend/src/components/chat/ChatHeader.jsx et frontend/src/components/chat/AgentScopeBadge.jsx.
+  [variable] Capture reussie de https://forge-newserv.quentin-astro.fr/login (titre : Quentin Unchained Forge).
+  [variable] Chemin de l'image : /api/screenshots/396c430586344cd29f35b7a03dbc145f.png
+  [variable] Contenu de https://forge-newserv.quentin-astro.fr/login :
+  [variable] Insere-la dans ta reponse avec : ![capture](/api/screenshots/396c430586344cd29f35b7a03dbc145f.png)
+  [variable] Décris la mise en page : la page occupe-t-elle toute la hauteur de l’écran ?
+  [variable] Le bloc image a gauche et le formulaire a droite sont-ils complets, rien de coupe ni décrasse ?
+  [variable] Fais un rapport court : ce qui est correct, ce qui ne l'est pas.
+  [variable] Fais une capture (screenshot_url) de https://forge-newserv.quentin-astro.fr/login 2.
+  [variable] title="Ouvrir la barre latérale"
+  [variable] <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+  [variable] statusTurns = [],
+  [variable] sidebarCollapsed = false,
+  [variable] runningTurns = [],
+  [variable] onClick={() => onOpenSidebar(true)}
+  [variable] className={`${sidebarCollapsed ? "" : "lg:hidden"} btn-ghost flex-shrink-0`}
+  [variable] <header className="border-b-2 border-white/10 px-3 sm:px-4 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
   [variable] Le badge peut retrecir : retire flex-shrink-0 la ou il empeche le retrecissement, ajoute min-w-0 et truncate.
+  [variable] Contraintes : ne modifie QUE frontend/src/components/chat/ChatHeader.jsx et frontend/src/components/chat/AgentScopeBadge.jsx.
   [variable] Probleme constate : dans frontend/src/components/chat/ChatHeader.jsx, le badge AgentScopeBadge est place dans le groupe de droite qui a "flex-shrink-0", et le badge lui-meme est en "whitespace-nowrap".
+  [variable] Ce que je veux : 1.
+  [variable] C'est pire quand le menu lateral est ouvert.
+  [variable] Avec un chemin de projet long (ex : .../workspace/storm-monitor-20km-Version_With_Detector), le groupe de droite devient trop large : "// ACTIVE SESSION" est ecrase sur plusieurs lignes sous le badge et le titre de la conversation disparait.
   [variable] Tache unique : corriger la mise en page du bandeau du chat.
   [readme] Extrait README Fork-Clone-NewServ-vibecoding-newserv : # Quentin Unchained Forge — V2 (serveur OVH) Application de chat auto-hébergée et agentique : **FastAPI + MongoDB** côté backend, **React (Vite)** côté frontend. Multi-providers LLM (Claude, Gemini, Groq, Cerebras, SambaNova, Ollama, OpenCode, OpenRouter…), tool-calling, authentification JWT, conversations persistées, upload d'image, previews 
