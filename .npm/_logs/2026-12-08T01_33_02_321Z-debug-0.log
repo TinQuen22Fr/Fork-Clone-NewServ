@@ -1,0 +1,38 @@
+0 verbose cli /usr/bin/node /usr/lib/node_modules/npm/bin/npm-cli.js
+1 info using npm@11.21.3
+2 info using node@v26.14.0
+3 silly config load:file:/usr/lib/node_modules/npm/npmrc
+4 silly config load:file:/home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/frontend/.npmrc
+5 silly config load:file:/home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/.npmrc
+6 silly config load:file:/usr/etc/npmrc
+7 verbose title npm exec eslint src/components/chat/ChatHeader.jsx src/components/chat/AgentScopeBadge.jsx
+8 verbose argv "exec" "--" "eslint" "src/components/chat/ChatHeader.jsx" "src/components/chat/AgentScopeBadge.jsx"
+9 verbose logfile logs-max:10 dir:/home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/.npm/_logs/2026-12-08T01_33_02_321Z-
+10 verbose logfile /home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/.npm/_logs/2026-12-08T01_33_02_321Z-debug-0.log
+11 silly logfile done cleaning log files
+12 http fetch GET https://registry.npmjs.org/npm attempt 1 failed with EAI_AGAIN
+13 silly packumentCache heap:4395630592 maxSize:1098907648 maxEntrySize:549453824
+14 http fetch GET https://registry.npmjs.org/eslint attempt 1 failed with EAI_AGAIN
+15 http fetch GET https://registry.npmjs.org/npm attempt 2 failed with EAI_AGAIN
+16 http fetch GET https://registry.npmjs.org/eslint attempt 2 failed with EAI_AGAIN
+17 http fetch GET https://registry.npmjs.org/npm attempt 3 failed with EAI_AGAIN
+18 http fetch GET https://registry.npmjs.org/eslint attempt 3 failed with EAI_AGAIN
+19 verbose type system
+20 verbose stack FetchError: request to https://registry.npmjs.org/eslint failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+20 verbose stack     at ClientRequest.<anonymous> (/usr/lib/node_modules/npm/node_modules/minipass-fetch/lib/index.js:130:14)
+20 verbose stack     at ClientRequest.emit (node:events:514:20)
+20 verbose stack     at emitErrorEvent (node:internal/http/client:115:11)
+20 verbose stack     at _destroy (node:internal/http/client:1198:9)
+20 verbose stack     at onSocketNT (node:internal/http/client:1219:5)
+20 verbose stack     at process.processTicksAndRejections (node:internal/process/task_queues:91:21)
+21 error code EAI_AGAIN
+22 error syscall getaddrinfo
+23 error errno EAI_AGAIN
+24 error request to https://registry.npmjs.org/eslint failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+25 verbose cwd /home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/frontend
+26 verbose os Linux 7.0.0-44-generic
+27 verbose node v26.14.0
+28 verbose npm  v11.21.3
+29 verbose exit 1
+30 verbose code 1
+31 error A complete log of this run can be found in: /home/ubuntu/vibe-coding/workspace/Fork-Clone-NewServ-vibecoding-newserv/.npm/_logs/2026-12-08T01_33_02_321Z-debug-0.log

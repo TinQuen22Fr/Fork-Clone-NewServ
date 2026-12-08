@@ -1,0 +1,67 @@
+[Unit]
+Description=Quentin Unchained Forge - backend FastAPI
+After=network.target mongod.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/var/www/forge/backend
+
+# Environnement et binaires systeme
+Environment="PATH=/var/www/forge/backend/venv/bin:/usr/local/bin:/usr/bin:/bin"
+# Config compartimentee : le .env vit dans /etc/forge (chmod 600), pas dans le
+# runtime. systemd injecte les variables ; server.py (load_dotenv) reste un
+# no-op inoffensif puisque les variables sont deja dans l'environnement.
+EnvironmentFile=/etc/forge/backend.env
+# PLACE APRES EnvironmentFile A DESSEIN : la derniere definition d'une variable
+# gagne. Ce chemin Chromium correct s'impose donc meme si /etc/forge/backend.env
+# traine une vieille valeur (ex. /root/.cache/ms-playwright herite de l'ancien
+# serveur). Evite le conflit de doublon PLAYWRIGHT_BROWSERS_PATH.
+Environment="PLAYWRIGHT_BROWSERS_PATH=/var/www/forge/.playwright"
+
+# UN SEUL worker : plusieurs workers = plusieurs gestionnaires de preview
+# concurrents (ports en double, start/stop qui ne trouvent pas leur process).
+ExecStart=/var/www/forge/backend/venv/bin/uvicorn server:app --host 127.0.0.1 --port 8001 --workers 1 --proxy-headers
+
+# Isolation du systeme
+ProtectSystem=strict
+# Le workspace vit dans /home/ubuntu/vibe-coding/workspace : ProtectHome doit
+# rester desactive, sinon systemd masque /home pour le service ET ses enfants
+# (le workspace deviendrait invisible/illisible -> previews et outils casses).
+ProtectHome=no
+PrivateTmp=yes
+
+# ---------------------------------------------------------------------------
+# Chemins autorises en ecriture — LISTE MINIMALE, NE RIEN RETIRER.
+#
+# Avec ProtectSystem=strict, tout le systeme est monte en lecture seule pour
+# CE service ET TOUS SES ENFANTS (y compris ceux lances via sudo : le namespace
+# mount est herite). La regeneration de la map des previews
+# (deploy/setup-preview-domain.sh --map-only) ecrit /etc/nginx/forge-preview-ports.map,
+# lance `nginx -t` (qui ecrit dans /var/log/nginx) et recharge nginx (/run).
+# Sans /etc/nginx, /run et /var/log/nginx, cette regeneration echoue
+# silencieusement -> aucun projet dans la map -> PREVIEW en 503.
+# Voir deploy/KNOWN_ISSUE_preview_map_readonly.md
+#
+# /var/lib/forge-preview : etat des previews docker (venv, caches). Le wrapper
+# forge-preview (lance via sudo, DONC dans ce meme namespace mount RO) doit y
+# faire mkdir + chown -R avant de bind-monter /forge-state :rw dans le conteneur.
+# Sans ce chemin inscriptible, le wrapper echoue et l'install API retourne
+# "code 13" (/forge-state non inscriptible) -> preview qui ne demarre jamais.
+# ---------------------------------------------------------------------------
+ReadWritePaths=/home/ubuntu/vibe-coding/workspace /var/www/forge/.playwright /var/www/forge/backend/static/screenshots /var/lib/forge-preview /dev/shm /etc/nginx /run /var/log/nginx
+
+# Chemins en lecture seule indispensables
+ReadOnlyPaths=/var/www/forge
+
+# Les serveurs de dev des previews sont des process enfants : ils doivent
+# mourir avec le service, sinon ils gardent leurs ports occupes.
+KillMode=control-group
+TimeoutStopSec=20
+
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

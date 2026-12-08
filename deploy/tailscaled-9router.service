@@ -1,0 +1,17 @@
+[Unit]
+# Quentin Unchained Forge — demon Tailscale userspace utilise par 9Router.
+# 9Router (0.5.128) ne sait pas detecter de maniere fiable son propre tailscaled
+# (son pgrep se trouve lui-meme via /bin/sh = dash) : on le fournit nous-memes.
+# Ne PAS modifier ExecStart : 9Router reconnait le demon au chemin de la socket
+# et a --tun=userspace-networking, et le reutilise tel quel.
+Description=Tailscale userspace pour 9Router
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+ExecStart=/usr/sbin/tailscaled --socket=/home/ubuntu/.9router/tailscale/tailscaled.sock --statedir=/home/ubuntu/.9router/tailscale --tun=userspace-networking
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

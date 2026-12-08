@@ -1,0 +1,526 @@
+#!/usr/bin/env bash
+#
+# Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
+# Logiciel libre sous GNU GPL v3 — voir LICENSE.
+#
+# upgrade.sh — mise a jour d'une installation existante (modele compartimente).
+#   install.sh  = premiere installation        (SOURCE /opt -> RUNTIME /var/www/forge)
+#   upgrade.sh  = correctifs, nouveautes, deps  (idem, SANS git pull)
+#
+# AUCUN `git pull` ici : tu mets a jour le clone toi-meme avant de lancer :
+#     cd /opt/forge-newserv && git pull --ff-only
+#     sudo bash /opt/forge-newserv/upgrade.sh
+#
+# Usage :
+#     sudo bash upgrade.sh                 # rsync + deps + build + restart
+#     sudo bash upgrade.sh --no-sync       # ne recopie pas le code (runtime deja a jour)
+#     sudo bash upgrade.sh --backend-only  # saute le build frontend
+#     sudo bash upgrade.sh --frontend-only # saute pip + service
+#
+set -euo pipefail
+
+# Modele compartimente : SOURCE (clone git, pull MANUEL) -> RUNTIME (execution).
+SOURCE_DIR="${SOURCE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+RUNTIME_DIR="${RUNTIME_DIR:-/var/www/forge}"
+APP_DIR="$RUNTIME_DIR"
+ENV_DIR="${ENV_DIR:-/etc/forge}"
+ENV_FILE="${ENV_FILE:-$ENV_DIR/backend.env}"
+FRONTEND_ENV_FILE="${FRONTEND_ENV_FILE:-$ENV_DIR/frontend.env}"
+VENV_DIR="${VENV_DIR:-$APP_DIR/backend/venv}"
+SERVICE="${SERVICE:-forge-backend}"
+LITELLM_VENV="${LITELLM_VENV:-/var/www/forge/litellm-venv}"
+LITELLM_SERVICE="${LITELLM_SERVICE:-litellm}"
+SERVICE_USER="${SERVICE_USER:-ubuntu}"
+WORKSPACE_DIR="${WORKSPACE_DIR:-/home/ubuntu/vibe-coding/workspace}"
+DO_SYNC=1
+DO_BACKEND=1
+DO_FRONTEND=1
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-sync|--no-pull) DO_SYNC=0 ;;
+    --backend-only)  DO_FRONTEND=0 ;;
+    --frontend-only) DO_BACKEND=0 ;;
+    -h|--help)       sed -n '1,22p' "$0"; exit 0 ;;
+    *) echo "Option inconnue : $1"; exit 1 ;;
+  esac
+  shift
+done
+
+c_ok()   { printf '\033[1;32m  ok\033[0m %s\n' "$*"; }
+c_step() { printf '\n\033[1;36m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
+c_warn() { printf '\033[1;33m  /!\\\033[0m %s\n' "$*"; }
+die()    { printf '\033[1;31mERREUR:\033[0m %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "a lancer en root : sudo bash upgrade.sh"
+[ -f "$SOURCE_DIR/backend/server.py" ] || die "$SOURCE_DIR ne ressemble pas au clone de la Forge"
+command -v rsync >/dev/null || die "rsync introuvable"
+
+# ---------------------------------------------------------------------------
+# 1. Sauvegarde du .env (le seul fichier irremplacable)
+# ---------------------------------------------------------------------------
+c_step "Sauvegarde de la configuration"
+STAMP="$(date +%F-%H%M%S)"
+if [ -f "$ENV_FILE" ]; then
+  cp "$ENV_FILE" "$ENV_FILE.bak-$STAMP"
+  c_ok "$ENV_FILE -> $ENV_FILE.bak-$STAMP"
+else
+  c_warn "$ENV_FILE absent — lance install.sh d'abord ?"
+fi
+
+# ---------------------------------------------------------------------------
+# 2. Synchronisation du code  SOURCE (clone) -> RUNTIME (execution)
+#    Aucun `git pull` ici : tu mets a jour /opt/forge-newserv a la main.
+# ---------------------------------------------------------------------------
+if [ "$DO_SYNC" -eq 1 ]; then
+  c_step "Synchronisation  $SOURCE_DIR -> $RUNTIME_DIR"
+  mkdir -p "$RUNTIME_DIR"
+  rsync -a --delete \
+    --exclude='.git/' \
+    --exclude='backend/venv/' \
+    --exclude='litellm-venv/' \
+    --exclude='frontend/node_modules/' \
+    --exclude='frontend/build/' \
+    --exclude='.playwright/' \
+    --exclude='backend/static/screenshots/' \
+    --exclude='backend/.env' \
+    --exclude='*.bak-*' \
+    --exclude='.upgrade-*.sha' \
+    --exclude='.forge-preview-db-clone' \
+    "$SOURCE_DIR"/ "$RUNTIME_DIR"/
+  c_ok "code synchronise (sans .git, venv, node_modules, build, .env)"
+else
+  c_step "Synchronisation ignoree (--no-sync)"
+fi
+[ -f "$APP_DIR/backend/server.py" ] || die "$APP_DIR incomplet — relance sans --no-sync"
+cd "$APP_DIR"
+
+# ---------------------------------------------------------------------------
+# 3. Nouvelles cles .env : ajoutees a la fin, sans ecraser l'existant
+# ---------------------------------------------------------------------------
+if [ -f "$ENV_FILE" ] && [ -f "$APP_DIR/backend/env.example" ]; then
+  c_step "Nouvelles variables de configuration"
+  MISSING="$(
+    LC_ALL=C comm -23 --nocheck-order \
+      <(grep -oE '^[A-Z0-9_]+=' "$APP_DIR/backend/env.example" | LC_ALL=C sort -u) \
+      <(grep -oE '^[A-Z0-9_]+=' "$ENV_FILE"                    | LC_ALL=C sort -u)
+  )"
+  if [ -n "$MISSING" ]; then
+    {
+      printf '\n# --- Ajoute par upgrade.sh le %s ---\n' "$STAMP"
+      for key in $MISSING; do
+        grep -m1 "^$key" "$APP_DIR/backend/env.example"
+      done
+    } >> "$ENV_FILE"
+    echo "$MISSING" | sed 's/=$/ ajoutee/' | sed 's/^/  + /'
+    c_warn "verifie les valeurs : nano $ENV_FILE"
+  else
+    c_ok "aucune nouvelle variable"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 4. Dependances backend (uniquement si requirements.txt a bouge)
+# ---------------------------------------------------------------------------
+if [ "$DO_BACKEND" -eq 1 ]; then
+  c_step "Dependances Python"
+  [ -x "$VENV_DIR/bin/python" ] || die "venv introuvable ($VENV_DIR) — lance install.sh"
+  HASH_FILE="$APP_DIR/.upgrade-requirements.sha"
+  NEW_HASH="$(sha256sum backend/requirements.txt | cut -d' ' -f1)"
+  NEEDS_INSTALL=0
+  if [ "$(cat "$HASH_FILE" 2>/dev/null)" != "$NEW_HASH" ]; then
+    NEEDS_INSTALL=1
+  fi
+  # Filet de securite : le hash du fichier ne prouve pas que le venv est a jour
+  # (venv desynchronise, install pip interrompue, paquet ajoute apres coup...).
+  # On verifie l'importabilite reelle des paquets critiques : si l'un manque,
+  # on force l'installation meme si requirements.txt est inchange.
+  # On derive la liste des paquets a verifier directement de requirements.txt
+  # (plutot qu'une liste figee a la main, qu'on oublie de completer -> c'est
+  # exactement ce qui a provoque la disparition silencieuse d'edge-tts).
+  CHECK_RESULT="$("$VENV_DIR/bin/python" - backend/requirements.txt <<'PYEOF'
+import re, sys
+import importlib.metadata as m
+
+missing = []
+with open(sys.argv[1]) as f:
+    for line in f:
+        line = line.strip()
+        if not line or line.startswith(("#", "-")):
+            continue
+        name = re.split(r"[<>=!~\[; ]", line, maxsplit=1)[0].strip()
+        if not name:
+            continue
+        try:
+            m.version(name)
+        except m.PackageNotFoundError:
+            missing.append(name)
+
+print(",".join(missing))
+PYEOF
+)"
+  if [ -n "$CHECK_RESULT" ]; then
+    c_warn "modules manquants dans le venv : $CHECK_RESULT -> installation forcee"
+    NEEDS_INSTALL=1
+  fi
+  if [ "$NEEDS_INSTALL" -eq 0 ]; then
+    c_ok "requirements.txt inchange et dependances critiques presentes, installation sautee"
+  else
+    "$VENV_DIR/bin/pip" install --upgrade pip >/dev/null
+    "$VENV_DIR/bin/pip" install --upgrade-strategy only-if-needed \
+      -r backend/requirements.txt
+    echo "$NEW_HASH" > "$HASH_FILE"
+    c_ok "dependances a jour"
+  fi
+  # Kokoro est optionnel (requirements-kokoro.txt) : jamais bloquant ici.
+  if "$VENV_DIR/bin/python" -c "import kokoro_onnx" >/dev/null 2>&1; then
+    c_ok "moteur TTS local Kokoro present"
+  else
+    c_ok "Kokoro absent — TTS assure par edge-tts (sudo bash deploy/install-kokoro.sh pour l'ajouter)"
+  fi
+
+  # -------------------------------------------------------------------------
+  # Chromium (Playwright) : le paquet pip ne suffit pas, le navigateur et ses
+  # libs systeme s'installent a part. Si le binaire manque, on lance
+  # deploy/install-playwright.sh (idempotent, ne recree pas le venv).
+  # Jamais bloquant pour la mise a jour.
+  # -------------------------------------------------------------------------
+  c_step "Navigateur Chromium (Playwright)"
+  export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$APP_DIR/.playwright}"
+  if ! "$VENV_DIR/bin/python" -c "import playwright" >/dev/null 2>&1; then
+    c_warn "module playwright absent du venv — il devrait venir de requirements.txt"
+  else
+    CHROMIUM_OK="$("$VENV_DIR/bin/python" - <<'PYCHROME' 2>/dev/null || echo 0
+import os
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    print(1 if os.path.exists(pw.chromium.executable_path) else 0)
+PYCHROME
+)"
+    CHROMIUM_FOUND=""
+    # Emplacement du cache navigateur reellement utilise par le binaire trouve.
+    # Sert a reparer le .env quand Chromium vit ailleurs que le chemin attendu
+    # (ex. installation historique dans ~/.cache/ms-playwright au lieu de
+    # $APP_DIR/.playwright). Sans cette reparation, le service redemarre avec
+    # un PLAYWRIGHT_BROWSERS_PATH pointant sur un dossier vide et Playwright
+    # casse au premier usage apres chaque upgrade.
+    CHROMIUM_CACHE=""
+    if [ "$CHROMIUM_OK" = "1" ]; then
+      CHROMIUM_FOUND="$PLAYWRIGHT_BROWSERS_PATH"
+      CHROMIUM_CACHE="$PLAYWRIGHT_BROWSERS_PATH"
+    else
+      # On balaie tous les emplacements plausibles (cache applicatif, cache
+      # utilisateur du compte de service, cache root) et on retient le PREMIER
+      # qui contient reellement un binaire Chromium exploitable.
+      for _cdir in \
+        "$APP_DIR/.playwright" \
+        "$HOME/.cache/ms-playwright" \
+        "$(getent passwd "$SERVICE_USER" 2>/dev/null | cut -d: -f6)/.cache/ms-playwright" \
+        "/root/.cache/ms-playwright"; do
+        [ -n "$_cdir" ] || continue
+        if [ -d "$_cdir" ] && find "$_cdir" -maxdepth 4 -type f \( -name chrome -o -name headless_shell -o -name chromium \) 2>/dev/null | grep -q .; then
+          CHROMIUM_FOUND="$_cdir"
+          CHROMIUM_CACHE="$_cdir"
+          export PLAYWRIGHT_BROWSERS_PATH="$_cdir"
+          break
+        fi
+      done
+      if [ -z "$CHROMIUM_FOUND" ]; then
+        if command -v chromium >/dev/null 2>&1; then
+          CHROMIUM_FOUND="$(command -v chromium)"
+        elif command -v google-chrome >/dev/null 2>&1; then
+          CHROMIUM_FOUND="$(command -v google-chrome)"
+        fi
+      fi
+    fi
+    # Reparation idempotente du .env : si un cache navigateur valable a ete
+    # localise et qu'il differe de la valeur enregistree, on met PLAYWRIGHT_
+    # BROWSERS_PATH a jour (sans jamais dupliquer la cle) pour que le service
+    # redemarre sur le bon dossier. C'est ce qui garantit que Playwright
+    # SURVIT a chaque upgrade.sh, meme apres un pull du code sandbox.
+    if [ -n "$CHROMIUM_CACHE" ] && [ -d "$CHROMIUM_CACHE" ] && [ -f "$ENV_FILE" ]; then
+      CURRENT_ENV_PATH="$(grep -oE '^PLAYWRIGHT_BROWSERS_PATH=.*' "$ENV_FILE" | head -n1 | cut -d= -f2-)"
+      if [ "$CURRENT_ENV_PATH" != "$CHROMIUM_CACHE" ]; then
+        if grep -q '^PLAYWRIGHT_BROWSERS_PATH=' "$ENV_FILE"; then
+          sed -i "s|^PLAYWRIGHT_BROWSERS_PATH=.*|PLAYWRIGHT_BROWSERS_PATH=$CHROMIUM_CACHE|" "$ENV_FILE"
+        else
+          printf '\nPLAYWRIGHT_BROWSERS_PATH=%s\n' "$CHROMIUM_CACHE" >> "$ENV_FILE"
+        fi
+        c_ok "PLAYWRIGHT_BROWSERS_PATH recale sur $CHROMIUM_CACHE (le service retrouvera Chromium)"
+      fi
+    fi
+    if [ -n "$CHROMIUM_FOUND" ]; then
+      c_ok "Chromium present ($CHROMIUM_FOUND) — installation ignoree"
+    elif [ ! -f deploy/install-playwright.sh ]; then
+      c_warn "Chromium absent et deploy/install-playwright.sh introuvable"
+    else
+      c_warn "Chromium absent -> installation automatique (~150 Mo, quelques minutes)"
+      if APP_DIR="$APP_DIR" VENV_DIR="$VENV_DIR" SERVICE_USER="$SERVICE_USER" \
+         PLAYWRIGHT_BROWSERS_PATH="$PLAYWRIGHT_BROWSERS_PATH" \
+         bash deploy/install-playwright.sh; then
+        c_ok "Chromium installe et verifie"
+      else
+        c_warn "installation de Chromium echouee — la mise a jour continue."
+        echo "      Relance a la main : sudo bash deploy/install-playwright.sh"
+      fi
+    fi
+  fi
+
+  # Tous les modules importes au demarrage, pas seulement server.py :
+  # preview_runtime.py est charge au boot, une erreur de syntaxe y donnerait
+  # un service qui meurt apres le pull, sans rien avoir signale avant.
+  for _mod in backend/server.py backend/preview_runtime.py; do
+    [ -f "$_mod" ] || die "$_mod absent du depot"
+    "$VENV_DIR/bin/python" -m py_compile "$_mod" \
+      || die "$_mod ne compile pas — mise a jour interrompue"
+  done
+  c_ok "backend compile (server.py, preview_runtime.py)"
+
+  # -------------------------------------------------------------------------
+  # Proxy LiteLLM (opt-in) : mise a jour du venv dedie.
+  # Si le venv n'existe pas encore (machine pas (re)installee avec install.sh),
+  # on signale sans bloquer la mise a jour.
+  # -------------------------------------------------------------------------
+  c_step "Proxy LiteLLM"
+  if [ -x "$LITELLM_VENV/bin/pip" ]; then
+    "$LITELLM_VENV/bin/pip" install --upgrade 'litellm[proxy]'
+    c_ok "litellm[proxy] a jour dans $LITELLM_VENV"
+  else
+    c_warn "venv LiteLLM introuvable ($LITELLM_VENV) — lance install.sh pour l'installer"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 5. Frontend : build seulement si les sources ont change
+# ---------------------------------------------------------------------------
+if [ "$DO_FRONTEND" -eq 1 ] && [ -d frontend ]; then
+  c_step "Build frontend"
+  cd frontend
+  if [ -f "$FRONTEND_ENV_FILE" ]; then
+    install -m 0644 "$FRONTEND_ENV_FILE" .env
+    c_ok "frontend/.env depuis $FRONTEND_ENV_FILE"
+  fi
+  PKG_HASH_FILE="$APP_DIR/.upgrade-package.sha"
+  PKG_HASH="$(sha256sum package.json | cut -d' ' -f1)"
+  if [ "$(cat "$PKG_HASH_FILE" 2>/dev/null)" = "$PKG_HASH" ] && [ -d node_modules ]; then
+    c_ok "package.json inchange, npm install saute"
+  else
+    npm install --no-audit --no-fund
+    echo "$PKG_HASH" > "$PKG_HASH_FILE"
+  fi
+  npm run build
+  [ -f build/index.html ] || die "build frontend echoue (build/index.html absent)"
+  c_ok "build/ regenere"
+  cd "$APP_DIR"
+fi
+
+# ---------------------------------------------------------------------------
+# 6. Unite systemd : mise a jour si le modele du depot a change
+# ---------------------------------------------------------------------------
+if [ "$DO_BACKEND" -eq 1 ] && [ -f deploy/forge-backend.service ]; then
+  c_step "Service systemd"
+  UNIT="/etc/systemd/system/$SERVICE.service"
+  if [ -f "$UNIT" ]; then
+    # JAMAIS d'ecrasement : l'unite en place peut contenir du durcissement
+    # (ProtectSystem, ReadWritePaths, namespaces Playwright...) absent du modele.
+    c_ok "unite existante conservee intacte ($UNIT)"
+    if ! cmp -s deploy/forge-backend.service "$UNIT"; then
+      c_warn "le modele du depot differe de ton unite — rien n'a ete touche."
+      echo "      Compare si tu veux recuperer une nouveaute :"
+      echo "      diff -u $UNIT deploy/forge-backend.service"
+    fi
+  else
+    cp deploy/forge-backend.service "$UNIT"
+    systemctl daemon-reload
+    systemctl enable "$SERVICE" >/dev/null 2>&1 || true
+    c_ok "unite installee depuis le modele (aucune n'existait)"
+  fi
+  # Complete la liste ReadWritePaths sans jamais retirer un chemin existant :
+  # /etc/nginx /run /var/log/nginx sont requis par la map des previews
+  # (ProtectSystem=strict). Voir deploy/KNOWN_ISSUE_preview_map_readonly.md
+  if [ -f "$UNIT" ]; then
+    WORKSPACE_DIR="$WORKSPACE_DIR" bash deploy/ensure-rwpaths.sh "$UNIT" "$APP_DIR" && systemctl daemon-reload
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 6bis. Wrapper Docker des previews : recopier SYSTEMATIQUEMENT la version du
+# depot (detection du chemin reel, pose si absent). Le wrapper porte la logique
+# de montage (volume d'etat /forge-state, chown -R du STATEDIR, --user aligne) ;
+# sans recopie, le backend est a jour mais le conteneur reste sur l'ancien
+# montage/chown -> venv impossible (EACCES sur /forge-state).
+# ---------------------------------------------------------------------------
+if [ "$DO_BACKEND" -eq 1 ] && [ -f deploy/docker/forge-preview ]; then
+  c_step "Wrapper Docker des previews"
+  # Le wrapper installe vit HORS du depot. On le cherche d'abord a son
+  # emplacement canonique, puis via le PATH (command -v) et le sudoers, car
+  # une install plus ancienne a pu le poser ailleurs. Sans cette detection,
+  # upgrade.sh recopiait le backend mais laissait un wrapper obsolete en
+  # place -> montages /forge-state et chown absents -> venv impossible.
+  WRAPPER_DST="/usr/local/bin/forge-preview"
+  if [ ! -e "$WRAPPER_DST" ]; then
+    _found="$(command -v forge-preview 2>/dev/null || true)"
+    if [ -z "$_found" ]; then
+      _found="$(grep -rhoE '/[^ ]*/forge-preview' /etc/sudoers.d 2>/dev/null | head -n1 || true)"
+    fi
+    [ -n "$_found" ] && WRAPPER_DST="$_found"
+  fi
+  # Garde-fou AVANT toute copie : jamais de socket Docker. Un depot
+  # compromis est refuse avant d'ecraser le binaire systeme.
+  if grep -q 'docker\.sock' deploy/docker/forge-preview; then
+    die "le wrapper Docker reference docker.sock — installation refusee"
+  fi
+  if [ -e "$WRAPPER_DST" ]; then
+    if ! cmp -s deploy/docker/forge-preview "$WRAPPER_DST"; then
+      install -o root -g root -m 0755 deploy/docker/forge-preview "$WRAPPER_DST"
+      c_ok "wrapper mis a jour : $WRAPPER_DST"
+    else
+      c_ok "wrapper deja a jour : $WRAPPER_DST"
+    fi
+  else
+    # Introuvable : on NE saute PAS en silence. On le pose a l'emplacement
+    # canonique et on avertit clairement (le sudoers doit pointer dessus).
+    install -o root -g root -m 0755 deploy/docker/forge-preview /usr/local/bin/forge-preview
+    c_warn "wrapper introuvable sur le systeme — installe dans /usr/local/bin/forge-preview"
+    c_warn "verifie que /etc/sudoers.d/ autorise bien ce chemin exact"
+  fi
+  # Etat des previews : creer le dossier ET reparer la propriete des
+  # sous-dossiers residuels (un ancien wrapper les creait en root:root,
+  # ce qui bloque le venv du conteneur non-root -> EACCES sur /forge-state).
+  install -o root -g root -m 0755 -d /var/lib/forge-preview
+  chown -R "$SERVICE_USER":"$SERVICE_USER" /var/lib/forge-preview/* 2>/dev/null || true
+  c_ok "etat des previews : /var/lib/forge-preview (proprietaire $SERVICE_USER)"
+fi
+
+# ---------------------------------------------------------------------------
+# 7. Nginx : signale un ecart, sans rien imposer
+# ---------------------------------------------------------------------------
+if [ -f deploy/nginx-forge.conf ] && [ -f /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf ]; then
+  if ! cmp -s deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf; then
+    c_warn "la config Nginx du depot differe de celle installee :"
+    echo "      diff deploy/nginx-forge.conf /etc/nginx/conf.d/forge-newserv.quentin-astro.fr.conf"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 8. Redemarrage + verification
+# ---------------------------------------------------------------------------
+if [ "$DO_BACKEND" -eq 1 ]; then
+  c_step "Chemins inscriptibles exiges par systemd (ReadWritePaths)"
+  # Si un chemin de ReadWritePaths n'existe pas, systemd echoue avec
+  # status=226/NAMESPACE des le restart.
+  mkdir -p "$WORKSPACE_DIR" "$APP_DIR/.playwright" \
+           "$APP_DIR/backend/static/screenshots"
+  chown -R "$SERVICE_USER":"$SERVICE_USER" \
+    "$WORKSPACE_DIR" "$APP_DIR/.playwright" \
+    "$APP_DIR/backend/static/screenshots" 2>/dev/null \
+    || c_warn "chown impossible (utilisateur $SERVICE_USER inconnu ?)"
+  c_ok "workspace/, .playwright/, backend/static/screenshots/ prets"
+
+  c_step "Redemarrage de $SERVICE"
+  systemctl restart "$SERVICE"
+  systemctl is-active --quiet "$SERVICE" || sleep 3
+  systemctl is-active --quiet "$SERVICE" || {
+    journalctl -u "$SERVICE" -n 40 --no-pager
+    die "$SERVICE ne demarre pas (journal ci-dessus)"
+  }
+  c_ok "service actif"
+
+  PORT="$(grep -m1 -oE '^PORT=[0-9]+' "$ENV_FILE" 2>/dev/null | cut -d= -f2 || true)"
+  URL="http://127.0.0.1:${PORT:-8001}/api/health"
+  CODE=000
+  for _ in $(seq 1 10); do
+    CODE="$(curl -s -o /dev/null -w '%{http_code}' -X GET "$URL" || echo 000)"
+    [ "$CODE" = "200" ] && break
+    sleep 1
+  done
+  if [ "$CODE" = "200" ]; then
+    c_ok "API /api/health repond 200"
+  else
+    c_warn "API /api/health repond $CODE — inspecte : journalctl -u $SERVICE -n 50"
+  fi
+
+  #--------------------------------------------------------------------------
+  # Version reellement servie : /api/health a 200 ne prouve rien sur les
+  # fonctionnalites. On verifie les marqueurs du code deploye et du bundle.
+  # C'est le seul controle qui aurait detecte un code plus ancien que le depot.
+  c_step "Controle de la version reellement servie"
+  _srv="$APP_DIR/backend/server.py"
+  _absent=""
+  for _m in 'chat/stream/{conversation_id}' '_sse_from_event' '_STREAM_MARKERS'; do
+    grep -qF "$_m" "$_srv" 2>/dev/null || _absent="$_absent $_m"
+  done
+  if [ -n "$_absent" ]; then
+    c_warn "server.py deploye sans :$_absent"
+    echo "      -> reprise SSE inactive. Commit attendu : git -C $APP_DIR log --oneline -1"
+  else
+    c_ok "server.py : route de reprise, _sse_from_event et filtre de flux presents"
+  fi
+  if [ -d "$APP_DIR/frontend/build/assets" ]; then
+    # On cherche des litteraux qui SURVIVENT a la minification de Vite.
+    # "resumeSSE" est un nom de fonction locale : il disparait du bundle, donc
+    # le chercher produisait un faux negatif. L'URL "chat/stream/" et le nom de
+    # parametre "after_seq" sont, eux, preserves.
+    # || true : sous pipefail, un grep sans resultat ferait echouer le script
+    # au lieu d'afficher l'avertissement.
+    _rs="$( { grep -ho 'chat/stream/' "$APP_DIR"/frontend/build/assets/*.js 2>/dev/null || true; } | wc -l)"
+    _as="$( { grep -ho 'after_seq' "$APP_DIR"/frontend/build/assets/*.js 2>/dev/null || true; } | wc -l)"
+    if [ "$_rs" -ge 1 ] && [ "$_as" -ge 1 ]; then
+      c_ok "bundle frontend : reprise SSE servie (chat/stream/ + after_seq)"
+    else
+      c_warn "bundle frontend sans reprise (chat/stream/=$_rs, after_seq=$_as)"
+      echo "      -> builds perimes ? ls -la $APP_DIR/frontend/build/assets"
+    fi
+  fi
+
+  #--------------------------------------------------------------------------
+  # Proxy LiteLLM : synchroniser la config depuis le depot puis redemarrer.
+  LITELLM_SRC_CONFIG="$APP_DIR/litellm_config.yaml"
+  LITELLM_CONFIG="${LITELLM_CONFIG:-/var/www/forge/litellm_config.yaml}"
+  if [ -f "$LITELLM_SRC_CONFIG" ]; then
+    # Quant APP_DIR == /var/www/forge, source et cible sont le MEME fichier et
+    # install renvoie 1 ("are the same file") : sous set -e, le script mourrait
+    # avant d'afficher la fin de mise a jour et la procedure de rollback.
+    if [ "$(readlink -f "$LITELLM_SRC_CONFIG")" = "$(readlink -f "$LITELLM_CONFIG")" ]; then
+      c_ok "litellm_config.yaml deja en place (source == cible, rien a copier)"
+    else
+      install -m 0644 "$LITELLM_SRC_CONFIG" "$LITELLM_CONFIG"
+      c_ok "litellm_config.yaml mis a jour dans $LITELLM_CONFIG"
+    fi
+  else
+    c_warn "litellm_config.yaml absent du depot — config LiteLLM non synchronisee"
+  fi
+  # Proxy LiteLLM : redemarrage propre si le service est installe
+  #--------------------------------------------------------------------------
+  if [ -f "/etc/systemd/system/$LITELLM_SERVICE.service" ]; then
+    c_step "Redemarrage de $LITELLM_SERVICE"
+    systemctl restart "$LITELLM_SERVICE"
+    systemctl is-active --quiet "$LITELLM_SERVICE" || {
+      journalctl -u "$LITELLM_SERVICE" -n 40 --no-pager
+      die "$LITELLM_SERVICE ne demarre pas (journal ci-dessus)"
+    }
+    c_ok "service LiteLLM actif"
+  else
+    c_warn "service $LITELLM_SERVICE absent — rien a redemarrer"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# N. Base de preview (forge_preview) — SEPARATION STRICTE, AUCUN CLONAGE
+#    forge_preview doit rester strictement separee de la prod `forge` et
+#    VIERGE de toute donnee de production. On ne copie donc RIEN depuis `forge`.
+#    Une instance de preview (FORGE_PREVIEW=1) bascule d'elle-meme sur
+#    forge_preview + un workspace isole /tmp (voir backend/server.py) : elle
+#    cree ses propres donnees de test, sans jamais toucher a la prod.
+# ---------------------------------------------------------------------------
+c_step "Base de preview (forge_preview) : separation stricte, aucun clonage prod"
+c_ok "forge_preview laissee intacte (pas de dump/restore depuis forge)"
+
+c_step "Mise a jour terminee"
+cat <<EOF
+  Journal en direct   : journalctl -u $SERVICE -f
+  Nouvelles variables : nano $ENV_FILE
+  Mise a jour du clone: cd $SOURCE_DIR && git pull --ff-only   (manuel)
+  Retour arriere      : cd $SOURCE_DIR && git checkout <sha> && sudo bash $SOURCE_DIR/upgrade.sh
+  Sauvegarde .env     : $ENV_FILE.bak-$STAMP
+EOF

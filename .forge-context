@@ -1,0 +1,77 @@
+# Mémoire de contexte — généré automatiquement par The Forge
+# Ce fichier est un miroir lisible de la mémoire du Fetcher.
+# Dernière mise à jour : 2026-12-08T01:32:27.106877+00:00
+
+MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
+- Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
+- Arborescence (extrait) :
+  .emergent/
+  .emergent/cron/
+  .emergent/cron/applied.hash
+  .emergent/cron/dispatch_webhook.sh
+  .emergent/cron/watch_crons.sh
+  .emergent/cron/webhook-crons
+  .emergent/cron/webhook_crond.sh
+  .emergent/markers/
+  .emergent/markers/.restore-complete
+  .emergent/emergent.yml
+  .emergent/system_deps.txt
+  PROJETS_AMELIORATIONS/
+  PROJETS_AMELIORATIONS/En cours/
+  PROJETS_AMELIORATIONS/En cours/.gitkeep
+  PROJETS_AMELIORATIONS/En prévision/
+  PROJETS_AMELIORATIONS/En prévision/module-gestion-tickets-chantiers/
+  PROJETS_AMELIORATIONS/En prévision/.gitkeep
+  PROJETS_AMELIORATIONS/En prévision/evolutions-futures-possibles.md
+  PROJETS_AMELIORATIONS/Finis/
+  PROJETS_AMELIORATIONS/Finis/forge-core/
+  PROJETS_AMELIORATIONS/Finis/integration-provider-9router/
+  PROJETS_AMELIORATIONS/Finis/rendu-blocs-style-emergent/
+  PROJETS_AMELIORATIONS/Finis/.gitkeep
+  backend/
+  backend/tests/
+  backend/tests/backend_test.py
+  backend/tests/mock_openai_provider.py
+  backend/tests/test_9router_provider.py
+  backend/tests/test_action_chain.py
+  backend/tests/test_agent_sandbox.py
+  backend/tests/test_commit_message.py
+  backend/tests/test_deps_regression.py
+  backend/tests/test_kokoro_optional.py
+  backend/tests/test_models_parallel.py
+  backend/tests/test_ordered_blocks.py
+  backend/tests/test_reality_checks.py
+  backend/tests/test_regression.py
+  backend/tests/test_session_resume.py
+  backend/tests/test_skills.py
+  backend/tests/test_sse_finish.py
+  backend/tests/test_sse_replay.py
+  backend/tests/test_terminal_status.py
+  backend/tests/test_tool_lifecycle.py
+  backend/tests/test_tool_loop.py
+  backend/tests/test_tts_bugs.py
+  backend/tools/
+  backend/tools/web_search.py
+  backend/agent_sandbox.py
+  backend/capture_ui.py
+  backend/env.example
+  backend/patch_backend.py
+  backend/patch_push.py
+  backend/preview_runtime.py
+  backend/reality_checks.py
+  backend/requirements-kokoro.txt
+  backend/requirements.txt
+  backend/reset_password.py
+  backend/server.py
+  backend/skills_loader.py
+  backend/test_rollback.txt
+- Faits memorises (les plus importants d'abord) :
+  [architecture] Projet : copie du depot de la Forge.
+  [variable] Avec un chemin de projet long (ex : .../workspace/storm-monitor-20km-Version_With_Detector), le groupe de droite devient trop large : "// ACTIVE SESSION" est ecrase sur plusieurs lignes sous le badge et le titre de la conversation disparait.
+  [variable] C'est pire quand le menu lateral est ouvert.
+  [variable] Ce que je veux : 1.
+  [variable] Contraintes : ne modifie QUE frontend/src/components/chat/ChatHeader.jsx et frontend/src/components/chat/AgentScopeBadge.jsx.
+  [variable] Le badge peut retrecir : retire flex-shrink-0 la ou il empeche le retrecissement, ajoute min-w-0 et truncate.
+  [variable] Probleme constate : dans frontend/src/components/chat/ChatHeader.jsx, le badge AgentScopeBadge est place dans le groupe de droite qui a "flex-shrink-0", et le badge lui-meme est en "whitespace-nowrap".
+  [variable] Tache unique : corriger la mise en page du bandeau du chat.
+  [readme] Extrait README Fork-Clone-NewServ-vibecoding-newserv : # Quentin Unchained Forge — V2 (serveur OVH) Application de chat auto-hébergée et agentique : **FastAPI + MongoDB** côté backend, **React (Vite)** côté frontend. Multi-providers LLM (Claude, Gemini, Groq, Cerebras, SambaNova, Ollama, OpenCode, OpenRouter…), tool-calling, authentification JWT, conversations persistées, upload d'image, previews 
