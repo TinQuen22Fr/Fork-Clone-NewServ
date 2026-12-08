@@ -1,0 +1,34 @@
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index 96f19e5..2b0bd32 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -76,16 +76,20 @@ function AppRoutes() {
+ 
+ function App() {
+   return (
+-    <div className="App">
+-      <BrowserRouter>
+-        <AuthProvider>
+-          <ErrorBoundary>
+-            <AppRoutes />
+-          </ErrorBoundary>
+-        </AuthProvider>
+-      </BrowserRouter>
++    <>
++      <div className="App">
++        <BrowserRouter>
++          <AuthProvider>
++            <ErrorBoundary>
++              <AppRoutes />
++            </ErrorBoundary>
++          </AuthProvider>
++        </BrowserRouter>
++      </div>
++      {/* Hors de .App : la regle CSS `.App > * { flex: 1 }` donnerait sinon la
++          moitie de la hauteur au conteneur des toasts et casserait toutes les pages. */}
+       <Toaster richColors position="top-right" closeButton />
+-    </div>
++    </>
+   );
+ }
+ 
