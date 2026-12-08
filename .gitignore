@@ -96,3 +96,4 @@ backend/models/
 
 # Captures Playwright/Chromium — ne jamais commiter ni relancer depuis le backend prod
 .captures/
+.npm/
