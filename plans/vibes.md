@@ -13,3 +13,8 @@
 - Intention : forge-theme.css (variables + effets), @fontsource déclarés, import dans main.jsx, familles qf dans tailwind.
 - Friction : pas de réseau npm et node_modules absent → @fontsource non installés, `yarn build` non exécuté. Les @import du thème casseront le build tant que les paquets manquent. fond-hub.png absent → --qf-hero-image sur un dégradé de secours.
 - Suite : étape 3 du plan — endpoint GET /api/atelier/status.
+
+## 2026-12-10 — étape 3 : état de l'atelier
+- **Intention** : copier fond-hub.png, rétablir `--qf-hero-image`, installer les polices, build, puis `GET /api/atelier/status`.
+- **Friction** : `yarn` absent de la sandbox (npm utilisé) ; venv backend reconstruit à la main (requirements.txt non installable en une passe, timeout 30 s).
+- **Suite** : étape 4 du plan — header du hub (`HubHeader`, panneau Atelier branché sur `/api/atelier/status`).
