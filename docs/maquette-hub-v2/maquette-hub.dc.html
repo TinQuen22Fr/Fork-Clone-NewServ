@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Forge V2 - Hub</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=Doto:wght@800&family=Orbitron:wght@900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05030c}
+a{color:#27d5f6}a:hover{color:#94c5f6}
+.qf-mark{background:url(/_blob/638f9d6b587ca38578c379100e3ec296) no-repeat;background-size:137px auto;background-position:-44px 3px}
+.qf-hero{background:url(/_blob/e0b860737d9074df4e6d13128d1c0760) center top/cover no-repeat}
+@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.qf-ring{background:conic-gradient(from var(--qa),#f800e3,#27d5f6 22%,rgba(39,213,246,0) 42%,rgba(248,0,227,0) 68%,#f800e3);animation:qfspin 6s linear infinite}
+@keyframes qfspin{to{--qa:360deg}}
+.qf-glass{backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+.qf-led{animation:qfpulse 2.4s ease-in-out infinite}
+@keyframes qfpulse{50%{opacity:.4}}
+.qf-spark{position:absolute;bottom:0;border-radius:50%;opacity:0;animation:qfrise linear infinite}
+@keyframes qfrise{0%{transform:translate(0,0);opacity:0}12%{opacity:1}100%{transform:translate(36px,-560px);opacity:0}}
+.qf-card{transition:transform .18s ease-out,box-shadow .25s,border-color .25s}
+.qf-glow{transition:opacity .25s}
+.wB{display:inline-block;font-family:Orbitron,sans-serif;font-weight:900;font-size:14px;letter-spacing:.01em;transform:skewX(-10deg);white-space:nowrap}
+.wB .m{color:#ffd6fb;text-shadow:0 0 .06em #fff,0 0 .2em #f800e3,0 0 .55em #f800e3,0 0 1.1em rgba(248,0,227,.6)}
+.wB .c{color:#d4f8ff;text-shadow:0 0 .06em #fff,0 0 .2em #27d5f6,0 0 .55em #27d5f6,0 0 1.1em rgba(39,213,246,.6)}
+textarea::placeholder,input::placeholder{color:#7a77a0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #05030c; color: #e8e6f5; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+
+<header class="qf-glass" style="position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; background: rgba(10,23,71,.5); border-bottom: 1px solid rgba(42,47,110,.8)">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 12px; background: rgba(5,3,12,.6); border: 1px solid #2a2f6e">
+    <div class="qf-mark" role="img" aria-label="Logo de la forge" style="width: 40px; height: 40px; border-radius: 9px; border: 1px solid #f800e3; box-shadow: 0 0 12px rgba(248,0,227,.45)"></div>
+    <span class="wB" style="padding-left: 2px"><span class="m">QUENTIN</span> <span class="c">PROJECT</span></span>
+  </div>
+  <nav aria-label="Onglets" style="display: flex; align-items: center; gap: 6px; flex: 1 1 400px; min-width: 0; flex-wrap: wrap">
+    <a href="#saisie" style="display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; background: #e8e6f5; color: #05030c; text-decoration: none; font-weight: 600">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Accueil</a>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; max-width: 200px; padding: 9px 12px; border-radius: 10px; background: rgba(5,3,12,.6); border: 1px solid #2a2f6e; color: #e8e6f5; font: inherit; cursor: pointer">
+      <span class="qf-led" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2ee87a; box-shadow: 0 0 8px #2ee87a; flex-shrink: 0"></span>
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">storm-monitor-20km-Version_With_Detector</span></button>
+    <button type="button" style="display: flex; align-items: center; gap: 8px; max-width: 200px; padding: 9px 12px; border-radius: 10px; background: rgba(5,3,12,.6); border: 1px solid #2a2f6e; color: #e8e6f5; font: inherit; cursor: pointer">
+      <span class="qf-led" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2ee87a; box-shadow: 0 0 8px #2ee87a; flex-shrink: 0"></span>
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Fork-Clone-NewServ-vibecoding-newserv</span></button>
+    <button type="button" aria-label="Nouveau projet" style="width: 38px; height: 38px; border-radius: 10px; background: transparent; border: 1px dashed #2a2f6e; color: #27d5f6; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </nav>
+  <div onMouseEnter="{{enter}}" onMouseLeave="{{leave}}" style="position: relative">
+    <button type="button" onClick="{{toggle}}" aria-expanded="{{openStr}}" style="display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-radius: 999px; background: rgba(5,3,12,.6); border: 1px solid #2ee87a; color: #e8e6f5; font: 500 12px 'JetBrains Mono', monospace; cursor: pointer; box-shadow: 0 0 12px rgba(46,232,122,.2)">
+      <span class="qf-led" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2ee87a; box-shadow: 0 0 8px #2ee87a"></span>Atelier
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <div class="qf-glass" role="region" aria-label="État de l'atelier" style="position: absolute; top: calc(100% + 10px); right: 0; z-index: 20; width: 300px; box-sizing: border-box; padding: 16px 18px; border-radius: 16px; background: rgba(10,23,71,.82); border: 1px solid rgba(39,213,246,.35); box-shadow: 0 20px 50px -16px rgba(0,0,0,.8), 0 0 30px -10px rgba(39,213,246,.4); font: 13px 'JetBrains Mono', monospace">
+        <div style="display: flex; justify-content: space-between; color: #b9b6d6; font-size: 11px; letter-spacing: .12em; margin-bottom: 12px"><span>ÉTAT DE L'ATELIER</span><span>[heure]</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{services}}" as="v" hint-placeholder-count="4">
+            <div style="padding: 9px 10px; border-radius: 10px; background: rgba(5,3,12,.55); border: 1px solid rgba(42,47,110,.9)">
+              <div style="display: flex; align-items: center; gap: 7px"><span class="qf-led" style="width: 8px; height: 8px; border-radius: 50%; background: #2ee87a; box-shadow: 0 0 10px #2ee87a"></span><span>{{v.name}}</span></div>
+              <div style="color: #b9b6d6; font-size: 11px; margin-top: 4px">{{v.detail}}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(42,47,110,.9); color: #b9b6d6"><span>modèle actif</span><span style="color: #f800e3">[modèle]</span></div>
+        <div style="margin-top: 10px; color: #7a77a0; font-size: 11px">Se referme seul après 8 s sans la souris dessus.</div>
+      </div>
+    </sc-if>
+  </div>
+  <button type="button" aria-label="Quotas" style="display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 999px; background: rgba(5,3,12,.6); border: 1px solid #27d5f6; color: #9a97b8; font: 500 11px 'JetBrains Mono', monospace; cursor: pointer; box-shadow: 0 0 12px rgba(39,213,246,.2)">
+    <span>5H <span style="display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: #1d2160; vertical-align: middle"><span style="display: block; width: 40%; height: 4px; border-radius: 2px; background: #27d5f6"></span></span></span>
+    <span>SEM <span style="display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: #1d2160; vertical-align: middle"><span style="display: block; width: 65%; height: 4px; border-radius: 2px; background: #f800e3"></span></span></span>
+    <span>MOIS <span style="display: inline-block; width: 28px; height: 4px; border-radius: 2px; background: #1d2160; vertical-align: middle"><span style="display: block; width: 25%; height: 4px; border-radius: 2px; background: #27d5f6"></span></span></span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button type="button" aria-label="Menu du compte" style="width: 42px; height: 42px; border-radius: 50%; border: 2px solid #f800e3; background: #141547; color: #e8e6f5; font: 700 16px 'Chakra Petch', sans-serif; cursor: pointer; box-shadow: 0 0 14px rgba(248,0,227,.45)">Q</button>
+</header>
+
+<section class="qf-hero" id="saisie" style="position: relative; overflow: hidden">
+  <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,3,12,.15) 0%, rgba(5,3,12,.2) 40%, rgba(5,3,12,.8) 68%, #05030c 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+    <sc-for list="{{sparks}}" as="s" hint-placeholder-count="16"><span class="qf-spark" style="{{s.css}}"></span></sc-for>
+  </div>
+
+  <div style="position: relative; max-width: 960px; margin: 0 auto; padding: 400px 20px 44px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+    <h1 style="margin: 0; font-family: 'Chakra Petch', sans-serif; font-size: 44px; line-height: 1.1; text-align: center; font-weight: 700; text-shadow: 0 2px 12px rgba(5,3,12,.9)">Qu'est-ce qu'on <span style="color: #f800e3; text-shadow: 0 0 22px rgba(248,0,227,.7)">forge</span> aujourd'hui ?</h1>
+    <div aria-hidden="true" style="width: 100%; height: 2px; background: linear-gradient(90deg, transparent, #f800e3 25%, #27d5f6 75%, transparent); box-shadow: 0 0 14px rgba(248,0,227,.6), 0 0 28px rgba(39,213,246,.35)"></div>
+
+    <div style="width: 100%">
+      <div role="tablist" aria-label="Type de projet" style="display: flex; flex-wrap: wrap; gap: 6px; padding-left: 14px; margin-bottom: 10px">
+        <sc-for list="{{types}}" as="t" hint-placeholder-count="5">
+          <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.css}}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{t.icss}}"><path d="{{t.d}}"/></svg>{{t.label}}</button>
+        </sc-for>
+      </div>
+      <div class="qf-ring" style="padding: 1.5px; border-radius: 18px; box-shadow: 0 0 40px -6px rgba(248,0,227,.55), 0 30px 80px -30px rgba(39,213,246,.45)">
+        <div class="qf-glass" style="background: rgba(10,23,71,.82); border-radius: 17px; overflow: hidden">
+          <label for="prompt" style="position: absolute; left: -9999px">Décris ton projet</label>
+          <textarea id="prompt" rows="4" placeholder="Décris ton projet : « Un tableau de bord des impacts de foudre en temps réel »…" style="display: block; width: 100%; box-sizing: border-box; border: none; resize: none; padding: 20px 22px; background: transparent; color: #e8e6f5; font: 16px Inter, sans-serif; outline: none"></textarea>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid rgba(42,47,110,.9); background: rgba(5,3,12,.35)">
+            <button type="button" aria-label="Joindre un fichier" style="width: 38px; height: 38px; border-radius: 10px; border: 1px solid #2a2f6e; background: transparent; color: #e8e6f5; cursor: pointer; display: flex; align-items: center; justify-content: center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <span style="padding: 7px 12px; border-radius: 999px; background: rgba(39,213,246,.12); color: #27d5f6; font-size: 13px">Base : FastAPI + React</span>
+            <span style="flex: 1 1 auto"></span>
+            <button type="button" aria-label="Dictée vocale" style="width: 38px; height: 38px; border-radius: 10px; border: 1px solid #2a2f6e; background: transparent; color: #e8e6f5; cursor: pointer; display: flex; align-items: center; justify-content: center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button type="button" style="display: flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px; border: none; background: #f800e3; color: #05030c; font: 700 14px 'Chakra Petch', sans-serif; letter-spacing: .08em; cursor: pointer; box-shadow: 0 0 22px rgba(248,0,227,.6)">CRÉER
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px">
+      <button type="button" class="qf-glass" style="padding: 9px 14px; border-radius: 10px; border: 1px solid #2a2f6e; background: rgba(10,23,71,.45); color: #e8e6f5; font: 500 14px Inter, sans-serif; cursor: pointer">Importer un .zip</button>
+      <button type="button" class="qf-glass" style="padding: 9px 14px; border-radius: 10px; border: 1px solid #2a2f6e; background: rgba(10,23,71,.45); color: #e8e6f5; font: 500 14px Inter, sans-serif; cursor: pointer">Nouveau projet vide</button>
+      <button type="button" class="qf-glass" style="padding: 9px 14px; border-radius: 10px; border: 1px solid #2a2f6e; background: rgba(10,23,71,.45); color: #e8e6f5; font: 500 14px Inter, sans-serif; cursor: pointer">Reprendre le dernier projet</button>
+    </div>
+  </div>
+</section>
+
+<section aria-label="Mes projets" style="max-width: 1200px; margin: 0 auto; padding: 32px 20px 24px">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px">
+    <div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #0a1747; border: 1px solid #2a2f6e">
+      <button type="button" style="padding: 8px 14px; border-radius: 9px; border: none; background: #e8e6f5; color: #05030c; font: 600 14px Inter, sans-serif">Tous</button>
+      <button type="button" style="padding: 8px 14px; border-radius: 9px; border: none; background: transparent; color: #9a97b8; font: 500 14px Inter, sans-serif">Apps</button>
+      <button type="button" style="padding: 8px 14px; border-radius: 9px; border: none; background: transparent; color: #9a97b8; font: 500 14px Inter, sans-serif">Sites</button>
+      <button type="button" style="padding: 8px 14px; border-radius: 9px; border: none; background: transparent; color: #9a97b8; font: 500 14px Inter, sans-serif">Électronique</button>
+    </div>
+    <label style="display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; background: #0a1747; border: 1px solid #2a2f6e; color: #9a97b8; font-size: 14px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" placeholder="Rechercher" style="width: 140px; border: none; background: transparent; color: #e8e6f5; font: inherit; outline: none">
+      <span style="padding: 2px 6px; border-radius: 5px; border: 1px solid #2a2f6e; font-size: 12px">Ctrl K</span></label>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px">
+    <sc-for list="{{projects}}" as="p" hint-placeholder-count="3">
+      <article class="qf-card" onMouseMove="{{p.move}}" onMouseLeave="{{p.leave}}" style="{{p.css}}">
+        <div class="qf-glow" aria-hidden="true" style="{{p.glow}}"></div>
+        <div style="position: relative; aspect-ratio: 16 / 9; background-color: #0d1040; background-image: linear-gradient(rgba(39,213,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(39,213,246,.07) 1px, transparent 1px); background-size: 20px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #9a97b8; font-size: 12px; border-bottom: 1px solid #2a2f6e">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#27d5f6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter: drop-shadow(0 0 8px rgba(39,213,246,.7))"><path d="{{p.d}}"/></svg>
+          <span>Miniature (capture de la preview)</span>
+          <span style="position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(5,3,12,.7); border: 1px solid #2a2f6e; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .08em; color: #b9b6d6">{{p.type}}</span>
+        </div>
+        <div style="position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px">
+          <div style="flex: 1; min-width: 0">
+            <h3 style="margin: 0 0 4px; font: 600 16px 'Chakra Petch', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</h3>
+            <p style="margin: 0 0 6px; color: #9a97b8; font-size: 13px">Mis à jour {{p.updated}}</p>
+            <p style="margin: 0; color: #27d5f6; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">⎇ {{p.branch}}</p>
+          </div>
+          <button type="button" aria-label="Actions du projet" style="width: 36px; height: 36px; border-radius: 9px; border: 1px solid #2a2f6e; background: transparent; color: #e8e6f5; cursor: pointer">···</button>
+        </div>
+      </article>
+    </sc-for>
+  </div>
+  <div style="display: flex; justify-content: center; margin-top: 26px">
+    <button type="button" style="padding: 11px 22px; border-radius: 10px; border: 1px solid #27d5f6; background: transparent; color: #27d5f6; font: 600 14px Inter, sans-serif; cursor: pointer; box-shadow: 0 0 14px rgba(39,213,246,.25)">Charger plus</button>
+  </div>
+</section>
+
+<section style="position: relative; overflow: hidden; padding: 64px 20px 48px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; background: radial-gradient(ellipse at 50% 115%, rgba(248,0,227,.2), transparent 60%)">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+    <sc-for list="{{sparks2}}" as="s" hint-placeholder-count="8"><span class="qf-spark" style="{{s.css}}"></span></sc-for>
+  </div>
+  <p style="position: relative; margin: 0; font: 600 30px 'Chakra Petch', sans-serif">Prêt à forger avec</p>
+  <p style="position: relative; margin: 0; font-family: Doto, monospace; font-weight: 800; font-size: 48px; line-height: 1.1; color: #27d5f6; letter-spacing: .04em; text-shadow: 0 0 18px rgba(39,213,246,.65)">QUENTIN UNCHAINED FORGE</p>
+  <a href="#saisie" style="position: relative; margin-top: 8px; padding: 14px 28px; border-radius: 12px; background: #f800e3; color: #05030c; text-decoration: none; font: 700 15px 'Chakra Petch', sans-serif; letter-spacing: .06em; box-shadow: 0 0 24px rgba(248,0,227,.55)">CONTINUER À CONSTRUIRE ↑</a>
+</section>
+
+<footer style="padding: 16px 20px 24px; text-align: center; color: #9a97b8; font: 12px 'Chakra Petch', sans-serif; letter-spacing: .2em">QUENTIN_UNCHAINED_ZERODOLLAR_FORGE // RAW OUTPUT, VERIFY BEFORE TRUSTING</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1850}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { type: 'web', hi: -1, hx: 0.5, hy: 0.5, open: true }; }
+  arm(o) { clearTimeout(this.t); if (o) this.t = setTimeout(() => this.setState({ open: false }), 8000); }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const I = {
+      web: 'M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01',
+      mobile: 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+      site: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+      chip: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+      media: 'M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4'
+    };
+    const types = [
+      { id: 'web', label: 'App web' },
+      { id: 'mobile', label: 'App mobile' },
+      { id: 'site', label: 'Site web' },
+      { id: 'chip', label: 'Électronique (ESP32, Arduino)' },
+      { id: 'media', label: 'Vidéo / image · plus tard', off: true }
+    ].map((t) => {
+      const on = this.state.type === t.id;
+      return { ...t, d: I[t.id], on: on ? 'true' : 'false',
+        css: 'display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 12px; font: ' + (on ? '600' : '500') + ' 14px Inter, sans-serif; cursor: ' + (t.off ? 'not-allowed' : 'pointer') + '; border: 1px ' + (t.off ? 'dashed #2a2f6e' : on ? 'solid #f800e3' : 'solid rgba(42,47,110,.9)') + '; background: ' + (on ? 'rgba(248,0,227,.16)' : 'rgba(10,23,71,.5)') + '; color: ' + (on ? '#ffffff' : '#b9b6d6') + '; box-shadow: ' + (on ? '0 0 18px rgba(248,0,227,.45)' : 'none') + '; backdrop-filter: blur(10px)',
+        icss: 'color: ' + (on ? '#f800e3' : t.off ? '#6f6c91' : '#27d5f6') + '; filter: ' + (on ? 'drop-shadow(0 0 6px rgba(248,0,227,.8))' : 'none'),
+        pick: () => { if (!t.off) this.setState({ type: t.id }); } };
+    });
+    const projects = [
+      { name: 'storm-monitor-20km-Version_With_Detector', updated: '[date]', branch: 'Version_With_Detector', k: 'web', type: 'APP WEB' },
+      { name: 'Fork-Clone-NewServ-vibecoding-newserv', updated: '[date]', branch: 'vibecoding-newserv', k: 'web', type: 'APP WEB' },
+      { name: '[Projet]', updated: '[date]', branch: '[branche]', k: 'chip', type: 'ÉLECTRONIQUE' }
+    ].map((p, i) => {
+      const h = this.state.hi === i, x = this.state.hx, y = this.state.hy;
+      return { ...p, d: I[p.k],
+        css: 'position: relative; display: flex; flex-direction: column; border-radius: 16px; background: #0a1747; overflow: hidden; border: 1px solid ' + (h ? '#f800e3' : '#2a2f6e') + '; transform: ' + (h ? 'perspective(900px) rotateX(' + ((0.5 - y) * 8).toFixed(2) + 'deg) rotateY(' + ((x - 0.5) * 10).toFixed(2) + 'deg) translateY(-4px)' : 'none') + '; box-shadow: ' + (h ? '0 24px 50px -18px rgba(248,0,227,.55)' : '0 10px 30px -20px rgba(0,0,0,.8)'),
+        glow: 'position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; opacity: ' + (h ? 1 : 0) + '; background: radial-gradient(280px circle at ' + (x * 100).toFixed(1) + '% ' + (y * 100).toFixed(1) + '%, rgba(248,0,227,.28), rgba(39,213,246,.08) 45%, transparent 70%)',
+        move: (e) => { const r = e.currentTarget.getBoundingClientRect(); this.setState({ hi: i, hx: (e.clientX - r.left) / r.width, hy: (e.clientY - r.top) / r.height }); },
+        leave: () => this.setState({ hi: -1 }) };
+    });
+    const spark = (n, seed) => Array.from({ length: n }, (_, i) => {
+      const r = (k) => { const v = Math.sin((i + 1) * 12.9898 * k + seed) * 43758.5453; return v - Math.floor(v); };
+      const s = 2 + Math.round(r(1) * 3), c = r(2) > 0.4 ? '#f800e3' : '#ffb04a';
+      return { css: 'left: ' + (r(3) * 100).toFixed(1) + '%; width: ' + s + 'px; height: ' + s + 'px; background: ' + c + '; box-shadow: 0 0 ' + (s * 3) + 'px ' + c + '; animation-duration: ' + (5 + r(4) * 6).toFixed(1) + 's; animation-delay: -' + (r(5) * 8).toFixed(1) + 's' };
+    });
+    return {
+      types, projects, sparks: spark(18, 1.7), sparks2: spark(9, 4.2),
+      open: this.state.open, openStr: this.state.open ? 'true' : 'false',
+      toggle: () => { const o = !this.state.open; this.setState({ open: o }); this.arm(o); },
+      enter: () => clearTimeout(this.t),
+      leave: () => this.arm(this.state.open),
+      services: [
+        { name: 'Serveur', detail: 'en ligne' },
+        { name: '9Router', detail: 'en ligne' },
+        { name: 'Headroom', detail: 'en ligne' },
+        { name: 'Sandbox', detail: 'bwrap actif' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
