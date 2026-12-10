@@ -98,3 +98,4 @@ backend/models/
 .captures/
 .npm/
 .forge-uploads/
+backend/tests/workspace/

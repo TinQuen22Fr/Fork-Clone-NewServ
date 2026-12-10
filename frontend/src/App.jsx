@@ -12,11 +12,15 @@ import React, { Suspense, lazy } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { ShellProvider } from "@/context/ShellContext";
+import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
 
 const Login = lazy(() => import("@/pages/Login"));
+const Hub = lazy(() => import("@/pages/Hub"));
 const Chat = lazy(() => import("@/pages/Chat"));
+const Account = lazy(() => import("@/pages/Account"));
 
 function RouteFallback() {
   return (
@@ -51,23 +55,20 @@ function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        {/* Connexion : premiere page, sans header */}
         <Route path="/login" element={<Login />} />
+        {/* Coquille : header unique monte une seule fois, contenu dessous */}
         <Route
-          path="/"
           element={
             <ProtectedRoute>
-              <Chat />
+              <AppShell />
             </ProtectedRoute>
           }
-        />
-        <Route
-          path="/chat"
-          element={
-            <ProtectedRoute>
-              <Chat />
-            </ProtectedRoute>
-          }
-        />
+        >
+          <Route path="/" element={<Hub />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/compte" element={<Account />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
@@ -80,9 +81,11 @@ function App() {
       <div className="App">
         <BrowserRouter>
           <AuthProvider>
-            <ErrorBoundary>
-              <AppRoutes />
-            </ErrorBoundary>
+            <ShellProvider>
+              <ErrorBoundary>
+                <AppRoutes />
+              </ErrorBoundary>
+            </ShellProvider>
           </AuthProvider>
         </BrowserRouter>
       </div>

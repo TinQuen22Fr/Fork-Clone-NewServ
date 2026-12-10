@@ -31,8 +31,8 @@ export const PROJECT_TYPES = [
 
 const TypeIcon = ({ id, on, off }) => (
   <svg
-    width="22"
-    height="22"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -57,7 +57,7 @@ const TypeIcon = ({ id, on, off }) => (
 const Shortcut = ({ children, ...rest }) => (
   <button
     type="button"
-    className="qf-glass cursor-pointer px-[14px] py-[9px] disabled:opacity-40"
+    className="qf-glass cursor-pointer px-3 py-2 disabled:opacity-40"
     style={{
       borderRadius: "var(--qf-radius-md)",
       border: "1px solid var(--qf-border)",
@@ -112,11 +112,11 @@ export default function HubHero({
         ))}
       </div>
 
-      <div className="qf-hero-inner flex flex-col items-center gap-[22px]">
+      <div className="qf-hero-inner flex flex-col items-center">
         <h1
           className="m-0 text-center"
           style={{
-            font: "700 44px/1.1 var(--qf-font-display)",
+            font: "700 var(--qf-hero-title)/1.15 var(--qf-font-display)",
             textShadow: "var(--qf-title-shadow)",
           }}
         >
@@ -138,7 +138,7 @@ export default function HubHero({
           <div
             role="tablist"
             aria-label="Type de projet"
-            className="mb-[10px] flex flex-wrap gap-[6px] pl-[14px]"
+            className="mb-[10px] flex flex-wrap gap-[6px] pl-[6px]"
           >
             {PROJECT_TYPES.map((t) => {
               const on = type === t.id;
@@ -151,7 +151,7 @@ export default function HubHero({
                   disabled={t.off}
                   onClick={() => !t.off && onTypeChange?.(t.id)}
                   data-testid={`hub-type-${t.id}`}
-                  className="flex items-center gap-[10px] py-[10px] pl-3 pr-4 backdrop-blur-[10px] disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 py-2 pl-[10px] pr-3 backdrop-blur-[10px] disabled:cursor-not-allowed"
                   style={{
                     borderRadius: "var(--qf-radius-lg)",
                     font: `${on ? 600 : 500} 14px var(--qf-font-ui)`,
@@ -198,14 +198,14 @@ export default function HubHero({
                 id="hub-prompt"
                 name="prompt"
                 data-testid="hub-prompt-input"
-                rows={4}
+                rows={3}
                 value={prompt}
                 onChange={(e) => onPromptChange?.(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) onSubmit?.(e);
                 }}
                 placeholder="Décris ton projet : « Un tableau de bord des impacts de foudre en temps réel »…"
-                className="block w-full resize-none border-none bg-transparent px-[22px] py-5 outline-none"
+                className="block w-full resize-none border-none bg-transparent px-[18px] py-4 outline-none"
                 style={{
                   boxSizing: "border-box",
                   color: "var(--qf-text)",
@@ -226,7 +226,7 @@ export default function HubHero({
                   onClick={onAttach}
                   disabled={attaching}
                   data-testid="hub-attach-btn"
-                  className="flex h-[38px] w-[38px] flex-shrink-0 cursor-pointer items-center justify-center disabled:opacity-40"
+                  className="flex h-[34px] w-[34px] flex-shrink-0 cursor-pointer items-center justify-center disabled:opacity-40"
                   style={{
                     borderRadius: "var(--qf-radius-md)",
                     border: "1px solid var(--qf-border)",
@@ -259,7 +259,7 @@ export default function HubHero({
                   onClick={toggleDictation}
                   disabled={transcribing}
                   data-testid="hub-dictate-btn"
-                  className="flex h-[38px] w-[38px] flex-shrink-0 cursor-pointer items-center justify-center disabled:opacity-40"
+                  className="flex h-[34px] w-[34px] flex-shrink-0 cursor-pointer items-center justify-center disabled:opacity-40"
                   style={{
                     borderRadius: "var(--qf-radius-md)",
                     border: `1px solid ${
@@ -281,7 +281,7 @@ export default function HubHero({
                   type="submit"
                   disabled={busy || !prompt.trim()}
                   data-testid="hub-start-btn"
-                  className="flex flex-shrink-0 cursor-pointer items-center gap-2 px-5 py-[11px] disabled:opacity-40"
+                  className="flex flex-shrink-0 cursor-pointer items-center gap-2 px-4 py-[9px] disabled:opacity-40"
                   style={{
                     borderRadius: "var(--qf-radius-md)",
                     border: "none",

@@ -38,3 +38,18 @@
 - **Intention** : `ProjectGrid` (filtres, recherche Ctrl K, grille 300 px, carte 3D, Charger plus) et `HubFooter` (Doto cyan, étincelles, retour au hero), montés dans `ProjectHub`.
 - **Friction** : backend ne stockait ni date ni branche → ajout de `mtime` + `branch` (lecture de `.git/HEAD`, sans subprocess). Filtres par type laissés inertes (`ponytail:`), aucun champ `type` côté backend. Aucune vérification visuelle (preview non lancée).
 - **Suite** : brancher le champ `type` à la création, puis captures 1280 px / 390 px.
+
+## 2026-12-11 — point 1 : architecture de navigation (coquille)
+- **Intention** : reprendre la refonte interrompue — une route et un fichier de page par ecran (`/login`, `/`, `/chat`, `/compte`), coquille `layouts/AppShell` qui monte `HubHeader` une seule fois, contenu dessous via `<Outlet/>`.
+- **Friction** : la route `/compte` pointait sur `pages/Account.jsx` inexistant (build casse) ; venv backend absent et `dotenv` manquant, donc tests backend non lançables ; aucune preview, donc zero verification visuelle.
+- **Suite** : point 2 — fusion dans le header permanent des elements restants de l'ancienne barre de session.
+
+## 2026-12-12 — Header : contenu (point 2) et bloc marque (point 3)
+- **Intention** : auditer ChatSessionBar contre l'ancien ChatHeader, retirer les jauges de quotas, repartir session/permanent, et confirmer la marque logo 40x40 sans encadre.
+- **Friction** : aucune preview, donc ni le passage a la ligne sous 1024 px ni l'absence de debordement sur une ligne en 1440 px ne sont constates. `// active session` remis mais masque sous xl pour ne pas pousser le titre.
+- **Suite** : point 4, filtrage reel des onglets projets (openProjects derive des conversations).
+
+## 2026-12-11 — Refonte navigation, points 4/5/6
+- **Intention** : onglets limités aux projets ouverts, hero fluide, atelier.py monté et suivi.
+- **Friction** : aucune vérification visuelle (pas de preview). `--qf-hero-h` et `clamp()` non constatés à l'écran.
+- **Suite** : revoir le contenu interne du chat (annoncé « plus tard »).

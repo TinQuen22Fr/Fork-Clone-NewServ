@@ -92,7 +92,16 @@
   --qf-hero-image: url("../assets/hub/fond-hub.png");
   --qf-hero-position: center top;
   --qf-hero-size: cover;
-  --qf-hero-pad-top: 400px;
+  /* Hauteur de la zone d'image : proportionnelle a la largeur reelle,
+     au lieu du 400px fixe herite de la maquette 1440px. Le contenu
+     demarre a 55 % de cette
+     hauteur, l'image reste donc visible au-dessus. */
+  --qf-hero-h: clamp(220px, 26vw, 360px);
+  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.55);
+  --qf-hero-pad-bottom: clamp(24px, 3vw, 44px);
+  --qf-hero-gap: clamp(14px, 1.6vw, 22px);
+  --qf-hero-max: 960px;
+  --qf-hero-title: clamp(22px, 2.4vw, 34px);
   --qf-hero-veil: linear-gradient(
     180deg,
     rgba(5, 3, 12, 0.15) 0%,
@@ -168,6 +177,8 @@
   background-position: var(--qf-hero-position);
   background-size: var(--qf-hero-size);
   background-repeat: no-repeat;
+  /* Hauteur minimale fluide : la zone d'image suit la largeur reelle. */
+  min-height: var(--qf-hero-h);
 }
 
 @property --qa {
@@ -266,9 +277,10 @@
 /* Contenu du hero : demarre a --qf-hero-pad-top du haut, image visible */
 .qf-hero-inner {
   position: relative;
-  max-width: 960px;
+  max-width: var(--qf-hero-max);
   margin: 0 auto;
-  padding: var(--qf-hero-pad-top) 20px 44px;
+  padding: var(--qf-hero-pad-top) 20px var(--qf-hero-pad-bottom);
+  gap: var(--qf-hero-gap);
 }
 
 /* Ligne lumineuse magenta -> cyan avec son halo */
@@ -327,7 +339,8 @@
  * ------------------------------------------------------------------ */
 @media (max-width: 640px) {
   .qf-theme {
-    --qf-hero-pad-top: 220px;
+    /* Telephone : l'image se tasse, le contenu remonte. */
+    --qf-hero-h: clamp(160px, 42vw, 220px);
   }
   /* Telephone : une seule colonne de cartes */
   .qf-grid {

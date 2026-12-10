@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-server = pytest.importorskip("backend.server", reason="fastapi absent")
+atelier = pytest.importorskip("atelier", reason="fastapi/httpx absents")
 
 
 class _FailClient:
@@ -26,8 +26,8 @@ class _FailClient:
 
 
 def test_services_hors_ligne_sans_planter(monkeypatch):
-    monkeypatch.setattr(server.httpx, "AsyncClient", _FailClient)
-    data = asyncio.run(server.atelier_status(current_user={"id": "u"}))
+    monkeypatch.setattr(atelier.httpx, "AsyncClient", _FailClient)
+    data = asyncio.run(atelier.collect_status("modele-test"))
 
     ids = [s["id"] for s in data["services"]]
     assert ids == ["server", "router9", "headroom", "sandbox"]
@@ -36,3 +36,8 @@ def test_services_hors_ligne_sans_planter(monkeypatch):
     assert by_id["headroom"]["state"] == "offline"
     assert data["overall"] == "offline"
     assert data["model"] and data["time"]
+
+
+def test_router_expose_la_route():
+    paths = [r.path for r in atelier.make_router(lambda: {}, lambda: "m").routes]
+    assert paths == ["/atelier/status"]

@@ -16,7 +16,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import api, { formatApiError, postSSE } from "@/lib/api";
 import ChatMessage from "@/components/ChatMessage";
@@ -58,11 +58,10 @@ import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
 import { useTheme } from "@/hooks/useTheme";
 import useDictation from "@/hooks/useDictation";
-import ProjectHub from "@/components/ProjectHub";
 import EmptyChat from "@/components/chat/EmptyChat";
 import MessagesSkeleton from "@/components/chat/MessagesSkeleton";
 import Sidebar from "@/components/chat/Sidebar"
-import ChatHeader from "@/components/chat/ChatHeader";
+import { useChatHeaderSlot, useShell } from "@/context/ShellContext";
 import EmojiPicker from "@/components/EmojiPicker";
 import TicketsBoard from "@/components/TicketsBoard";
 
@@ -82,11 +81,18 @@ Donne un rapport clair listant les risques identifiés par niveau de criticité 
 export default function Chat() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  // Etat de navigation pose par le hub : conversation a ouvrir, projet a
+  // reprendre, et eventuel premier message a envoyer.
+  const { state: navState } = useLocation();
+  const navRef = useRef(navState || {});
+  const { addOpenProject } = useShell();
   const [conversations, setConversations] = useState([]);
   // Session de chat active persistee : au rechargement (F5 / Ctrl+Shift+R)
   // on reste sur la conversation ouverte au lieu de retomber sur le hub.
   const ACTIVE_CONV_KEY = "forge_active_conversation";
   const [activeId, setActiveId] = useState(() => {
+    if (navRef.current.convId) return navRef.current.convId;
     try {
       return localStorage.getItem(ACTIVE_CONV_KEY) || null;
     } catch {
@@ -163,7 +169,6 @@ export default function Chat() {
       return [];
     }
   });
-  const [usage, setUsage] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
@@ -185,19 +190,13 @@ export default function Chat() {
   const [runningTurns, setRunningTurns] = useState([]);
 
   const activeConv = Array.isArray(conversations) ? conversations.find((c) => c.id === activeId) : null;
-  // Onglets du hub : uniquement les projets reellement ouverts, c'est-a-dire
-  // ceux qui portent une conversation (dedoublonnes, ordre de la liste).
-  const openProjects = React.useMemo(() => {
-    const seen = new Set();
-    const out = [];
-    for (const c of Array.isArray(conversations) ? conversations : []) {
-      if (c?.project && !seen.has(c.project)) {
-        seen.add(c.project);
-        out.push({ name: c.project });
-      }
-    }
-    return out;
-  }, [conversations]);
+
+  // Le projet de la session active a toujours son onglet, meme quand la page
+  // de chat est atteinte sans passer par le hub (reprise apres rechargement).
+  const activeConvProject = activeConv?.project || "";
+  useEffect(() => {
+    if (activeConvProject) addOpenProject(activeConvProject);
+  }, [activeConvProject, addOpenProject]);
 
   // Miroir de activeId dans localStorage : toute ouverture/fermeture de
   // conversation est memorisee pour survivre a un rechargement de page.
@@ -216,7 +215,6 @@ export default function Chat() {
       fetchConversations();
       fetchProjectUrls();
       loadModels();
-      refreshUsage();
       fetchStatusTurns();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -234,13 +232,6 @@ export default function Chat() {
       })
       .catch(() => {})
       .finally(() => setRefreshingModels(false));
-  };
-
-  const refreshUsage = () => {
-    api
-      .get("/opencode/usage")
-      .then(({ data }) => setUsage(data?.available ? data.usage : null))
-      .catch(() => setUsage(null));
   };
 
   // Cle localStorage pour ne JAMAIS reafficher en boucle un tour deja notifie
@@ -665,58 +656,46 @@ export default function Chat() {
     };
   }, [activeConv?.project]);
 
-  const startTask = async (prompt, project) => {
-    try {
-      const { data } = await api.post("/conversations", {
-        title: prompt.slice(0, 60),
-        project: project || null,
-      });
-      setConversations((prev) => [data, ...prev]);
-      setActiveId(data.id);
+  // Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
+  // rouvrir, plus l'eventuel premier message a envoyer. Resolu une seule fois.
+  const navResolvedRef = useRef(false);
+  useEffect(() => {
+    if (navResolvedRef.current) return;
+    const { convId, project, previewUrl, initialPrompt } = navRef.current || {};
+    if (!convId && !project) return;
+    if (project && previewUrl) {
+      setProjectUrls((prev) => ({ ...prev, [project]: previewUrl }));
+    }
+    if (project) addOpenProject(project);
+
+    if (convId) {
+      navResolvedRef.current = true;
       setMessages([]);
-      await sendMessage(null, { text: prompt, convId: data.id });
-    } catch (e) {
-      setError(formatApiError(e));
+      setActiveId(convId);
+      if (initialPrompt) sendMessage(null, { text: initialPrompt, convId });
+      return;
     }
-  };
 
-  const openProject = async (project) => {
-    if (project?.preview_url) {
-      setProjectUrls((prev) => ({ ...prev, [project.name]: project.preview_url }));
-    }
-    // Fermeture immediate du hub : on ne bloque pas l'UI sur l'aller-retour
-    // reseau de creation/reouverture de conversation.
-    setSidebarOpen(false);
-
-    // Chemin rapide : la conversation est deja connue en memoire (chargee au
-    // montage via fetchConversations). Aucun appel reseau n'est necessaire,
-    // le fil s'ouvre instantanement.
-    const existing = conversations.find((c) => c.project === project.name);
+    // Reouverture par projet : il faut la liste des conversations pour savoir
+    // si un fil existe deja (activeIdValidatedRef passe a true apres le GET).
+    if (!activeIdValidatedRef.current) return;
+    navResolvedRef.current = true;
+    const existing = conversations.find((c) => c.project === project);
     if (existing) {
       setMessages([]);
       setActiveId(existing.id);
       return;
     }
-
-    // Sinon on cree directement la conversation attachee au projet. On evite
-    // volontairement un GET /conversations bloquant au prealable : c'est cet
-    // aller-retour qui differait l'affichage du fil. fetchConversations()
-    // reste responsable de la reconciliation de la liste en arriere-plan.
-    try {
-      const { data } = await api.post("/conversations", {
-        title: project.name,
-        project: project.name,
-      });
-      setConversations((prev) => [data, ...prev]);
-      setMessages([]);
-      setActiveId(data.id);
-      // Reconciliation de fond (non bloquante) pour recuperer une eventuelle
-      // conversation existante creee dans une autre session.
-      fetchConversations();
-    } catch (e) {
-      setError(formatApiError(e));
-    }
-  };
+    api
+      .post("/conversations", { title: project, project })
+      .then(({ data }) => {
+        setConversations((prev) => [data, ...prev]);
+        setMessages([]);
+        setActiveId(data.id);
+      })
+      .catch((e) => setError(formatApiError(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversations]);
 
   const forkConversation = async () => {
     if (!activeId) return;
@@ -1023,7 +1002,6 @@ export default function Chat() {
         },
       });
       fetchConversations();
-      refreshUsage();
     } catch (err) {
       const aborted = err?.name === "AbortError";
       const interrupted =
@@ -1313,6 +1291,52 @@ export default function Chat() {
   const lastAssistantId = lastMsg && lastMsg.role === "assistant" ? lastMsg.id : null;
   const activeModel = models.find((m) => m.id === provider);
   const catalog = Array.isArray(activeModel?.models) ? activeModel.models : [];
+
+  // Elements de header propres au chat, publies dans la coquille. L'objet est
+  // memoise : sans cela le setState du contexte relancerait l'effet en boucle.
+  const headerSlot = React.useMemo(
+    () => ({
+      sidebarCollapsed,
+      onOpenSidebar: () => {
+        if (window.innerWidth >= 1024) setSidebarCollapsed(false);
+        else setSidebarOpen(true);
+      },
+      activeId,
+      onCloseSession: () => navigate("/"),
+      onAbortRequest: abortRequest,
+      activeConv,
+      projectUrls,
+      onProjectUrlSaved: (project, url) =>
+        setProjectUrls((prev) => ({ ...prev, [project]: url })),
+      provider,
+      autoChain,
+      models,
+      activeModel,
+      modelOverride,
+      runningTurns,
+      statusTurns,
+      onDismissAbsence: dismissStatusBanner,
+      onOpenTickets: () => setTicketsOpen(true),
+      agent,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      sidebarCollapsed,
+      activeId,
+      activeConv,
+      projectUrls,
+      provider,
+      autoChain,
+      models,
+      activeModel,
+      modelOverride,
+      runningTurns,
+      statusTurns,
+      agent,
+    ]
+  );
+  useChatHeaderSlot(headerSlot);
+
   // redirect if logged out
   if (user === false) return <Navigate to="/login" replace />;
   if (user === null) {
@@ -1325,6 +1349,11 @@ export default function Chat() {
         </div>
       </div>
     );
+  }
+
+  // Le chat n'est accessible qu'avec une session ouverte : sinon, retour au hub.
+  if (!activeId && activeIdValidatedRef.current && !navRef.current?.project) {
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -1399,33 +1428,7 @@ export default function Chat() {
 
       {/* Main */}
       <main className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
-        <ChatHeader
-          sidebarCollapsed={sidebarCollapsed}
-          onOpenSidebar={() => {
-            if (window.innerWidth >= 1024) setSidebarCollapsed(false);
-            else setSidebarOpen(true);
-          }}
-          activeId={activeId}
-          onCloseSession={() => { queueMicrotask(() => setActiveId(null)); }}
-          onAbortRequest={abortRequest}
-          activeConv={activeConv}
-          projectUrls={projectUrls}
-          onProjectUrlSaved={(project, url) =>
-            setProjectUrls((prev) => ({ ...prev, [project]: url }))
-          }
-          usage={usage}
-          provider={provider}
-          autoChain={autoChain}
-          models={models}
-          activeModel={activeModel}
-          modelOverride={modelOverride}
-          runningTurns={runningTurns}
-          statusTurns={statusTurns}
-          onDismissAbsence={dismissStatusBanner}
-          onOpenTickets={() => setTicketsOpen(true)}
-          agent={agent}
-        />
+        {/* La barre de session vit dans le header permanent (AppShell) */}
 
         {/* Bandeau discret : mémoire de contexte (Fetcher) du projet actif */}
         {activeConv?.project && projectContext?.exists && (
@@ -1489,19 +1492,6 @@ export default function Chat() {
               </div>
             )}
           </div>
-        )}
-
-        {/* Hub d'accueil tant qu'aucune session n'est ouverte */}
-        {!activeId && (
-          <ProjectHub
-            onStart={startTask}
-            onOpenProject={openProject}
-            openProjects={openProjects}
-            user={user}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onLogout={logout}
-          />
         )}
 
         {/* Messages */}

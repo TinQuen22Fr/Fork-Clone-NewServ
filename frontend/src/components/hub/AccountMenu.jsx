@@ -40,7 +40,13 @@ const LogoutIcon = (p) => (
 );
 
 /** Avatar « Q » + menu du compte. Les actions absentes du projet restent inertes. */
-export default function AccountMenu({ user, theme, onToggleTheme, onLogout }) {
+export default function AccountMenu({
+  user,
+  theme,
+  onToggleTheme,
+  onLogout,
+  onOpenSettings,
+}) {
   const [open, setOpen] = useState(false);
   const [gh, setGh] = useState(null);
   const ref = useRef(null);
@@ -134,15 +140,18 @@ export default function AccountMenu({ user, theme, onToggleTheme, onLogout }) {
             className="border-t p-[6px]"
             style={{ borderColor: "var(--qf-border)" }}
           >
-            {/* ponytail: « Paramètres du compte » et « Langue » n'ont aucune
-                action existante dans le projet : boutons inertes et desactives
-                plutot qu'une fausse promesse. */}
+            {/* Ecran plein, sous le header (route /compte) : ce n'est pas un
+                panneau flottant. ponytail: « Langue » reste inerte, aucun
+                endpoint ne la gere. */}
             <button
               type="button"
               role="menuitem"
-              disabled
+              onClick={() => {
+                setOpen(false);
+                onOpenSettings?.();
+              }}
               data-testid="hub-account-settings"
-              className="flex w-full cursor-not-allowed items-center gap-3 px-3 py-[11px] text-left opacity-50"
+              className="flex w-full cursor-pointer items-center gap-3 px-3 py-[11px] text-left"
               style={{ ...ITEM_STYLE, background: "transparent", border: "none" }}
             >
               <UserIcon />

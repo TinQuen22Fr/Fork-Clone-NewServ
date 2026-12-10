@@ -50,6 +50,7 @@ from urllib.parse import urlparse, urljoin
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
+from atelier import make_router as atelier_router
 from agent_sandbox import (
     SandboxConfig as AgentSandboxConfig,
     SandboxResult as AgentSandboxResult,
@@ -9688,68 +9689,11 @@ async def root():
     }
 
 
-@api_router.get("/atelier/status")
-async def atelier_status(current_user: dict = Depends(get_current_user)):
-    """Etat des services locaux de l'atelier, pour le panneau du hub.
-
-    Chaque sonde a 3 s maximum et ne leve jamais : un service injoignable
-    est simplement "offline".
-    """
-
-    async def probe(name: str, label: str, url: str) -> dict:
-        try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.get(url)
-            ok = resp.status_code < 500
-            return {
-                "id": name,
-                "label": label,
-                "state": "online" if ok else "degraded",
-                "code": resp.status_code,
-            }
-        except Exception as exc:
-            return {
-                "id": name,
-                "label": label,
-                "state": "offline",
-                "detail": type(exc).__name__,
-            }
-
-    router9, headroom = await asyncio.gather(
-        probe("router9", "9Router", "http://127.0.0.1:20128/v1/models"),
-        probe("headroom", "Headroom", "http://127.0.0.1:8787/"),
-    )
-
-    cfg = AgentSandboxConfig.from_env()
-    available = agent_bwrap_available()
-    if available and cfg.mode in {"bwrap", "auto"}:
-        sandbox_state, sandbox_mode = "online", "bwrap"
-    elif cfg.mode == "auto":
-        sandbox_state, sandbox_mode = "degraded", "non confine (auto)"
-    elif cfg.mode == "none":
-        sandbox_state, sandbox_mode = "degraded", "desactive"
-    else:
-        sandbox_state, sandbox_mode = "offline", "bwrap manquant (strict)"
-
-    services = [
-        {"id": "server", "label": "Serveur", "state": "online"},
-        router9,
-        headroom,
-        {
-            "id": "sandbox",
-            "label": "Sandbox",
-            "state": sandbox_state,
-            "detail": sandbox_mode,
-        },
-    ]
-    states = {s["state"] for s in services}
-    overall = "offline" if "offline" in states else ("degraded" if "degraded" in states else "online")
-    return {
-        "overall": overall,
-        "services": services,
-        "model": settings.claude_model,
-        "time": datetime.now(timezone.utc).isoformat(),
-    }
+# Etat de l'atelier : sonde et endpoint sortis dans backend/atelier.py
+# (le contrat de GET /api/atelier/status est inchange).
+api_router.include_router(
+    atelier_router(get_current_user, lambda: settings.claude_model)
+)
 
 @api_router.get("/health")
 async def health():
