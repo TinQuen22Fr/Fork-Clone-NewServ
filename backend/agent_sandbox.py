@@ -21,6 +21,10 @@ Les variables suivantes affinent le confinement :
   - `FORGE_AGENT_SANDBOX_SHARE_NET` : `1` (defaut) laisse le reseau de l'hote
      pour que git/npm/pip fonctionnent, `0` isole aussi le reseau.
 
+Les chemins de resolution DNS (`/run/systemd/resolve` et la cible reelle de
+`/etc/resolv.conf`) sont montes en lecture seule automatiquement : sans eux le
+reseau est joignable par IP mais aucun nom ne se resout.
+
 Ce module ne depend que de la stdlib et ne fait aucun I/O d'application : il
 peut etre importe sans effet de bord et teste unitairement.
 """
@@ -48,6 +52,40 @@ _SYSTEM_RO_PATHS = ("/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc")
 # Dossiers du filesystem reel que l'on masque par un tmpfs vide. Tout chemin
 # en dessous devient inaccessible meme en lecture (c'est le but).
 _MASKED_PATHS = ("/home", "/var", "/root", "/opt", "/mnt", "/srv", "/boot")
+
+# Resolution DNS. Sur Ubuntu/Debian recents, /etc/resolv.conf est un lien
+# symbolique vers /run/systemd/resolve/stub-resolv.conf. Comme /run n'etait
+# monte nulle part dans la sandbox, le lien pointait dans le vide et TOUTE
+# resolution de nom echouait : npm, yarn, pip et git tombaient en erreur alors
+# que le reseau de l'hote etait pourtant partage. On monte donc en lecture
+# seule la cible reelle du lien.
+_DNS_RUNTIME_PATHS = (
+    "/run/systemd/resolve",
+    "/run/resolvconf",
+    "/run/NetworkManager",
+)
+
+
+def _dns_ro_binds() -> list[tuple[str, str]]:
+    """Chemins a monter en RO pour que la resolution de noms fonctionne."""
+    binds: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def add(path: str) -> None:
+        if path and path not in seen and Path(path).exists():
+            seen.add(path)
+            binds.append((path, path))
+
+    for candidate in _DNS_RUNTIME_PATHS:
+        add(candidate)
+    # Cible reelle de /etc/resolv.conf quand elle sort de /etc.
+    try:
+        target = Path("/etc/resolv.conf").resolve()
+        if target.exists() and not str(target).startswith("/etc/"):
+            add(str(target.parent))
+    except OSError:  # pragma: no cover - systeme exotique
+        pass
+    return binds
 
 
 def _parse_bind_spec(spec: str) -> list[tuple[str, str]]:
@@ -134,6 +172,10 @@ def build_bwrap_argv(
         argv += ["--tmpfs", m]
     # /tmp est un tmpfs frais, isole de celui de l'hote.
     argv += ["--tmpfs", "/tmp"]
+    # Resolution DNS : pose APRES les tmpfs pour ne pas etre efface par le
+    # masquage de /var (cas ou resolv.conf pointe sous /var/run).
+    for src, dst in _dns_ro_binds():
+        argv += ["--ro-bind-try", src, dst]
     # Binds RO supplementaires (ex: projet pour le planner, caches partages).
     # Doivent etre poses AVANT le bind RW du work_root pour que celui-ci
     # prevaloisse sur son prefixe (ex : <projet>/plans/ en RW sur projet RO).

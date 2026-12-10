@@ -3768,7 +3768,8 @@ async def process_uploads(uploads: list, text: str) -> dict:
     modeles vision et les fichiers texte sont injectes dans `prompt_text`.
     """
     if not uploads:
-        return {"images": [], "attachments": [], "prompt_text": text, "label": ""}
+        return {"images": [], "attachments": [], "prompt_text": text,
+                "label": "", "raw_files": []}
     if len(uploads) > settings.max_attachments:
         raise HTTPException(
             status_code=400,
@@ -3781,6 +3782,9 @@ async def process_uploads(uploads: list, text: str) -> dict:
     images: list[dict] = []
     attachments: list[dict] = []
     text_atts: list[dict] = []
+    # Octets bruts conserves le temps de la requete pour etre deposes sur le
+    # disque (stage_attachments_on_disk). Jamais stockes en base.
+    raw_files: list[tuple[str, bytes]] = []
     total = 0
     for up in uploads:
         raw = await up.read()
@@ -3796,6 +3800,7 @@ async def process_uploads(uploads: list, text: str) -> dict:
         att = parse_attachment(
             up.filename or "fichier", up.content_type or "", raw
         )
+        raw_files.append((att["name"], raw))
         attachments.append({
             "name": att["name"], "kind": att["kind"],
             "size": att["size"], "mime": att["mime"],
@@ -3815,7 +3820,91 @@ async def process_uploads(uploads: list, text: str) -> dict:
         "prompt_text": build_attachments_prompt(text, text_atts),
         "label": f"({len(attachments)} fichiers : {names})"
         if len(attachments) > 1 else f"(fichier : {names})",
+        "raw_files": raw_files,
     }
+
+
+# Dossier ou les pieces jointes sont deposees, dans la zone visible par les
+# outils d'agent (bind RW du work_root dans bwrap).
+UPLOADS_DIRNAME = ".forge-uploads"
+
+_SAFE_UPLOAD_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _safe_upload_name(name: str) -> str:
+    """Nom de fichier sur : pas de chemin, pas de caractere exotique."""
+    base = os.path.basename((name or "fichier").strip()) or "fichier"
+    base = _SAFE_UPLOAD_NAME_RE.sub("_", base).lstrip(".") or "fichier"
+    return base[:120]
+
+
+def _ensure_gitignored(base: Path, entry: str) -> None:
+    """Ajoute `entry` au .gitignore du projet s'il n'y figure pas deja."""
+    try:
+        if not (base / ".git").exists():
+            return
+        gitignore = base / ".gitignore"
+        current = gitignore.read_text("utf-8") if gitignore.exists() else ""
+        wanted = entry.rstrip("/")
+        for line in current.splitlines():
+            if line.strip().rstrip("/") == wanted:
+                return
+        sep = "" if (not current or current.endswith("\n")) else "\n"
+        gitignore.write_text(f"{current}{sep}{entry}/\n", "utf-8")
+    except OSError as exc:  # pragma: no cover - disque plein, droits...
+        logger.warning("Mise a jour du .gitignore impossible : %s", exc)
+
+
+def stage_attachments_on_disk(bundle: dict) -> list[str]:
+    """
+    Depose les pieces jointes sur le disque et annonce leurs chemins a l'agent.
+
+    Sans cela, une piece jointe binaire (PNG, JPG...) n'existe que sous forme
+    base64 dans le contexte du modele : l'agent la *voit* mais aucun `cp` n'est
+    possible puisqu'aucun fichier n'existe, et il repond a juste titre qu'elle
+    est introuvable. On ecrit donc chaque piece jointe dans
+    `<projet>/.forge-uploads/` (ou dans le scratch si aucun projet n'est actif),
+    c'est-a-dire a l'interieur du bind RW de la sandbox, puis on complete le
+    prompt avec les chemins absolus.
+
+    Retourne la liste des chemins ecrits.
+    """
+    raw_files = bundle.get("raw_files") or []
+    if not raw_files:
+        return []
+    base = project_root() or (Path(settings.workspace_root) / AGENT_SCRATCH_DIRNAME)
+    base = Path(base)
+    target = base / UPLOADS_DIRNAME
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        logger.warning("Depot des pieces jointes impossible dans %s : %s", target, exc)
+        return []
+
+    written: list[str] = []
+    for name, data in raw_files:
+        path = target / _safe_upload_name(name)
+        try:
+            path.write_bytes(data)
+        except OSError as exc:
+            logger.warning("Ecriture de la piece jointe %s echouee : %s", path, exc)
+            continue
+        written.append(str(path))
+
+    if not written:
+        return []
+    _ensure_gitignored(base, UPLOADS_DIRNAME)
+    listing = "\n".join(f"- {p}" for p in written)
+    note = (
+        "Pieces jointes deposees sur le disque, directement lisibles et "
+        f"copiables par tes outils :\n{listing}\n"
+        "Utilise ces chemins tels quels (cp, read_file...). Elles existent : "
+        "ne reponds pas qu'elles sont introuvables."
+    )
+    existing = bundle.get("prompt_text") or ""
+    bundle["prompt_text"] = f"{note}\n\n{existing}" if existing else note
+    logger.info("Pieces jointes deposees : %s", ", ".join(written))
+    return written
 
 
 def _images_from_message(msg: dict) -> list[dict]:
@@ -5661,6 +5750,9 @@ async def chat_send(
 
     # --- Pieces jointes (images, texte/code, PDF) ---
     bundle = await process_uploads(uploads, text)
+    # Depot sur disque AVANT lecture de prompt_text : la note sur les chemins
+    # des fichiers y est ajoutee.
+    stage_attachments_on_disk(bundle)
     images = bundle["images"]
     attachments = bundle["attachments"]
     prompt_text = bundle["prompt_text"]
@@ -6005,6 +6097,9 @@ async def chat_stream(
         raise HTTPException(status_code=400, detail="Empty message")
 
     bundle = await process_uploads(uploads, text)
+    # Depot sur disque AVANT lecture de prompt_text : la note sur les chemins
+    # des fichiers y est ajoutee.
+    stage_attachments_on_disk(bundle)
     images = bundle["images"]
     attachments = bundle["attachments"]
     prompt_text = bundle["prompt_text"]
