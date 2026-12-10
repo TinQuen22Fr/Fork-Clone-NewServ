@@ -188,6 +188,19 @@ export default function Chat() {
   const [runningTurns, setRunningTurns] = useState([]);
 
   const activeConv = Array.isArray(conversations) ? conversations.find((c) => c.id === activeId) : null;
+  // Onglets du hub : uniquement les projets reellement ouverts, c'est-a-dire
+  // ceux qui portent une conversation (dedoublonnes, ordre de la liste).
+  const openProjects = React.useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const c of Array.isArray(conversations) ? conversations : []) {
+      if (c?.project && !seen.has(c.project)) {
+        seen.add(c.project);
+        out.push({ name: c.project });
+      }
+    }
+    return out;
+  }, [conversations]);
 
   // Miroir de activeId dans localStorage : toute ouverture/fermeture de
   // conversation est memorisee pour survivre a un rechargement de page.
@@ -1551,7 +1564,15 @@ export default function Chat() {
 
         {/* Hub d'accueil tant qu'aucune session n'est ouverte */}
         {!activeId && (
-          <ProjectHub onStart={startTask} onOpenProject={openProject} />
+          <ProjectHub
+            onStart={startTask}
+            onOpenProject={openProject}
+            openProjects={openProjects}
+            user={user}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onLogout={logout}
+          />
         )}
 
         {/* Messages */}

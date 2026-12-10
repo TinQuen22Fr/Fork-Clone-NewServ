@@ -18,3 +18,8 @@
 - **Intention** : copier fond-hub.png, rétablir `--qf-hero-image`, installer les polices, build, puis `GET /api/atelier/status`.
 - **Friction** : `yarn` absent de la sandbox (npm utilisé) ; venv backend reconstruit à la main (requirements.txt non installable en une passe, timeout 30 s).
 - **Suite** : étape 4 du plan — header du hub (`HubHeader`, panneau Atelier branché sur `/api/atelier/status`).
+
+## 2026-12-10 — étape 4 : HubHeader
+- **Intention** : créer `components/hub/{HubHeader,AtelierPanel,QuotasMenu,AccountMenu}.jsx` et les monter sur `ProjectHub`, sans valeur de couleur en dur.
+- **Friction** : « Paramètres du compte » et « Langue » restent désactivés (aucune action existante) ; quotas limités à `/opencode/usage` donc « — » si `OPENCODE_API_KEY` absent ; dictée vocale non reprise (elle vit dans `Chat.jsx`, étape hero).
+- **Suite** : étape 5 du plan — le hero (fond, étincelles, `.qf-ring`, onglets de type).

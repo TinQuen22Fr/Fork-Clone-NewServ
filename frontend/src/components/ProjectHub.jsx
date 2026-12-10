@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState } from "react";
 import api, { formatApiError } from "@/lib/api";
+import HubHeader from "@/components/hub/HubHeader";
 import {
   FolderGit2,
   Plus,
@@ -35,7 +36,15 @@ const fallbackVisual = (name) => {
 };
 
 /** Ecran d'accueil : prompt central + projets du workspace. */
-export const ProjectHub = ({ onStart, onOpenProject }) => {
+export const ProjectHub = ({
+  onStart,
+  onOpenProject,
+  openProjects = [],
+  user,
+  theme,
+  onToggleTheme,
+  onLogout,
+}) => {
   const [projects, setProjects] = useState([]);
   const [root, setRoot] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -199,9 +208,28 @@ export const ProjectHub = ({ onStart, onOpenProject }) => {
 
   return (
     <div
-      className="hub-canvas relative flex-1 overflow-y-auto"
+      className="qf-theme hub-canvas relative flex-1 overflow-y-auto"
       data-testid="project-hub"
     >
+      <HubHeader
+        openProjects={openProjects}
+        onOpenProject={onOpenProject}
+        onHome={() => {
+          document
+            .querySelector('[data-testid="project-hub"]')
+            ?.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onNewProject={() => {
+          const el = document.getElementById("hub-new-project");
+          el?.scrollIntoView({ block: "center", behavior: "smooth" });
+          el?.focus();
+        }}
+        user={user}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onLogout={onLogout}
+      />
+
       {/* Halo decoratif haut (equivalent visuel du radial-gradient d'Emergent) */}
       <div className="hub-halo" aria-hidden="true" />
 
