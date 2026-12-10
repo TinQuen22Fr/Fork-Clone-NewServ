@@ -89,16 +89,7 @@
   --qf-shadow-card-hover: 0 24px 50px -18px rgba(248, 0, 227, 0.55);
 
   /* Hero */
-  /* ponytail: le PNG n'est pas encore dans le dépôt ; dégradé de secours.
-     Dès que frontend/src/assets/hub/fond-hub.png est déposé, remplacer la
-     valeur par : url("../assets/hub/fond-hub.png") */
-  --qf-hero-image: radial-gradient(
-      ellipse at 50% 0%,
-      rgba(248, 0, 227, 0.35),
-      transparent 60%
-    ),
-    radial-gradient(ellipse at 20% 30%, rgba(39, 213, 246, 0.25), transparent 55%),
-    linear-gradient(180deg, #120a2e, #05030c);
+  --qf-hero-image: url("../assets/hub/fond-hub.png");
   --qf-hero-position: center top;
   --qf-hero-size: cover;
   --qf-hero-pad-top: 400px;
