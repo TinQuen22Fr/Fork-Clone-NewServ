@@ -11,6 +11,10 @@
     "lint": "eslint src"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^5.2.8",
+    "@fontsource/doto": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/orbitron": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@fontsource/outfit": "^5.2.8",
     "@fontsource/unbounded": "^5.2.8",

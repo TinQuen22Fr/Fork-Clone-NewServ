@@ -8,3 +8,8 @@
 - Intention : assembler la maquette, compléter plans/hub-v2.md avec la partie 2 (types, sparks, cartes, services, footer).
 - Friction : logo.png et fond-hub.png non déposables (pièces jointes binaires, invisibles du shell). Étapes 2 et 4 bloquées sur ces fichiers.
 - Suite : étape C — frontend/src/theme/forge-theme.css.
+
+## 2026-12-10 — étape 1 : thème
+- Intention : forge-theme.css (variables + effets), @fontsource déclarés, import dans main.jsx, familles qf dans tailwind.
+- Friction : pas de réseau npm et node_modules absent → @fontsource non installés, `yarn build` non exécuté. Les @import du thème casseront le build tant que les paquets manquent. fond-hub.png absent → --qf-hero-image sur un dégradé de secours.
+- Suite : étape 3 du plan — endpoint GET /api/atelier/status.

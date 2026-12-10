@@ -1,0 +1,270 @@
+/*
+ * Quentin Unchained Forge — thème du Hub V2.
+ * Source : docs/maquette-hub-v2/maquette-hub.dc.html
+ *
+ * Point d'entrée unique du style du hub. Pour changer les couleurs, les
+ * polices, l'image de fond ou ajouter un effet saisonnier, modifier ce
+ * fichier seul : les composants ne contiennent aucune valeur en dur.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Polices auto-hébergées (paquets npm @fontsource, aucun appel réseau)
+ * ------------------------------------------------------------------ */
+@import "@fontsource/chakra-petch/500.css";
+@import "@fontsource/chakra-petch/600.css";
+@import "@fontsource/chakra-petch/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/orbitron/900.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/doto/800.css";
+
+/* ------------------------------------------------------------------ *
+ * Variables
+ * ------------------------------------------------------------------ */
+.qf-theme {
+  /* Fonds et surfaces */
+  --qf-bg: #05030c;
+  --qf-surface: #0a1747;
+  --qf-surface-2: #0d1040;
+  --qf-surface-3: #141547;
+  --qf-border: #2a2f6e;
+  --qf-border-soft: rgba(42, 47, 110, 0.9);
+  --qf-header-bg: rgba(10, 23, 71, 0.5);
+  --qf-header-border: rgba(42, 47, 110, 0.8);
+  --qf-panel-bg: rgba(10, 23, 71, 0.82);
+  --qf-panel-border: rgba(39, 213, 246, 0.35);
+  --qf-chip-bg: rgba(5, 3, 12, 0.6);
+  --qf-chip-bg-soft: rgba(5, 3, 12, 0.55);
+  --qf-glass-bg: rgba(10, 23, 71, 0.45);
+  --qf-toolbar-bg: rgba(5, 3, 12, 0.35);
+  --qf-track: #1d2160;
+
+  /* Couleurs d'accent */
+  --qf-magenta: #f800e3;
+  --qf-cyan: #27d5f6;
+  --qf-green: #2ee87a;
+  --qf-amber: #ffb04a;
+  --qf-red: #ff4d6d;
+
+  /* Texte */
+  --qf-text: #e8e6f5;
+  --qf-text-invert: #05030c;
+  --qf-muted: #9a97b8;
+  --qf-muted-2: #b9b6d6;
+  --qf-faint: #7a77a0;
+  --qf-disabled: #6f6c91;
+  --qf-placeholder: #7a77a0;
+  --qf-neon-magenta: #ffd6fb;
+  --qf-neon-cyan: #d4f8ff;
+
+  /* Polices */
+  --qf-font-ui: Inter, system-ui, sans-serif;
+  --qf-font-display: "Chakra Petch", sans-serif;
+  --qf-font-mono: "JetBrains Mono", monospace;
+  --qf-font-brand: Orbitron, sans-serif;
+  --qf-font-sign: Doto, monospace;
+
+  /* Rayons */
+  --qf-radius-sm: 6px;
+  --qf-radius-md: 10px;
+  --qf-radius-lg: 12px;
+  --qf-radius-xl: 16px;
+  --qf-radius-ring: 18px;
+  --qf-radius-mark: 9px;
+  --qf-radius-pill: 999px;
+
+  /* Lueurs et ombres */
+  --qf-glow-magenta: 0 0 12px rgba(248, 0, 227, 0.45);
+  --qf-glow-cyan: 0 0 12px rgba(39, 213, 246, 0.2);
+  --qf-glow-green: 0 0 12px rgba(46, 232, 122, 0.2);
+  --qf-glow-cta: 0 0 22px rgba(248, 0, 227, 0.6);
+  --qf-glow-ring: 0 0 40px -6px rgba(248, 0, 227, 0.55),
+    0 30px 80px -30px rgba(39, 213, 246, 0.45);
+  --qf-shadow-panel: 0 20px 50px -16px rgba(0, 0, 0, 0.8),
+    0 0 30px -10px rgba(39, 213, 246, 0.4);
+  --qf-shadow-card: 0 10px 30px -20px rgba(0, 0, 0, 0.8);
+  --qf-shadow-card-hover: 0 24px 50px -18px rgba(248, 0, 227, 0.55);
+
+  /* Hero */
+  /* ponytail: le PNG n'est pas encore dans le dépôt ; dégradé de secours.
+     Dès que frontend/src/assets/hub/fond-hub.png est déposé, remplacer la
+     valeur par : url("../assets/hub/fond-hub.png") */
+  --qf-hero-image: radial-gradient(
+      ellipse at 50% 0%,
+      rgba(248, 0, 227, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(ellipse at 20% 30%, rgba(39, 213, 246, 0.25), transparent 55%),
+    linear-gradient(180deg, #120a2e, #05030c);
+  --qf-hero-position: center top;
+  --qf-hero-size: cover;
+  --qf-hero-pad-top: 400px;
+  --qf-hero-veil: linear-gradient(
+    180deg,
+    rgba(5, 3, 12, 0.15) 0%,
+    rgba(5, 3, 12, 0.2) 40%,
+    rgba(5, 3, 12, 0.8) 68%,
+    #05030c 100%
+  );
+
+  /* Étincelles */
+  --qf-spark-rise: -560px;
+  --qf-spark-drift: 36px;
+
+  /* Divers */
+  --qf-grid-line: rgba(39, 213, 246, 0.07);
+  --qf-glass-blur: blur(14px) saturate(140%);
+
+  background: var(--qf-bg);
+  color: var(--qf-text);
+  font-family: var(--qf-font-ui);
+  font-size: 15px;
+}
+
+.qf-theme a {
+  color: var(--qf-cyan);
+}
+.qf-theme a:hover {
+  color: #94c5f6;
+}
+.qf-theme textarea::placeholder,
+.qf-theme input::placeholder {
+  color: var(--qf-placeholder);
+}
+
+/* ------------------------------------------------------------------ *
+ * Effets (classes reprises à l'identique de la maquette)
+ * ------------------------------------------------------------------ */
+
+/* Logo : le PNG est déjà carré, affiché tel quel (pas de recadrage). */
+.qf-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--qf-radius-mark);
+  border: 1px solid var(--qf-magenta);
+  box-shadow: var(--qf-glow-magenta);
+  object-fit: cover;
+  display: block;
+}
+
+.qf-hero {
+  background-image: var(--qf-hero-image);
+  background-position: var(--qf-hero-position);
+  background-size: var(--qf-hero-size);
+  background-repeat: no-repeat;
+}
+
+@property --qa {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.qf-ring {
+  background: conic-gradient(
+    from var(--qa),
+    var(--qf-magenta),
+    var(--qf-cyan) 22%,
+    rgba(39, 213, 246, 0) 42%,
+    rgba(248, 0, 227, 0) 68%,
+    var(--qf-magenta)
+  );
+  animation: qfspin 6s linear infinite;
+}
+@keyframes qfspin {
+  to {
+    --qa: 360deg;
+  }
+}
+
+.qf-glass {
+  backdrop-filter: var(--qf-glass-blur);
+  -webkit-backdrop-filter: var(--qf-glass-blur);
+}
+
+.qf-led {
+  animation: qfpulse 2.4s ease-in-out infinite;
+}
+@keyframes qfpulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.qf-spark {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50%;
+  opacity: 0;
+  animation: qfrise linear infinite;
+}
+@keyframes qfrise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--qf-spark-drift), var(--qf-spark-rise));
+    opacity: 0;
+  }
+}
+
+.qf-card {
+  transition: transform 0.18s ease-out, box-shadow 0.25s, border-color 0.25s;
+}
+.qf-glow {
+  transition: opacity 0.25s;
+}
+
+/* Marque « QUENTIN PROJECT » en tube néon */
+.wB {
+  display: inline-block;
+  font-family: var(--qf-font-brand);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  transform: skewX(-10deg);
+  white-space: nowrap;
+}
+.wB .m {
+  color: var(--qf-neon-magenta);
+  text-shadow: 0 0 0.06em #fff, 0 0 0.2em var(--qf-magenta),
+    0 0 0.55em var(--qf-magenta), 0 0 1.1em rgba(248, 0, 227, 0.6);
+}
+.wB .c {
+  color: var(--qf-neon-cyan);
+  text-shadow: 0 0 0.06em #fff, 0 0 0.2em var(--qf-cyan),
+    0 0 0.55em var(--qf-cyan), 0 0 1.1em rgba(39, 213, 246, 0.6);
+}
+
+/* ------------------------------------------------------------------ *
+ * Accessibilité : respect de « réduire les animations »
+ * ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .qf-ring,
+  .qf-led,
+  .qf-spark {
+    animation: none;
+  }
+  .qf-spark {
+    opacity: 0;
+  }
+  .qf-card {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Responsive
+ * ------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .qf-theme {
+    --qf-hero-pad-top: 220px;
+  }
+}

@@ -9,6 +9,13 @@ export default {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			'qf-ui': ['Inter', 'system-ui', 'sans-serif'],
+  			'qf-display': ['"Chakra Petch"', 'sans-serif'],
+  			'qf-mono': ['"JetBrains Mono"', 'monospace'],
+  			'qf-brand': ['Orbitron', 'sans-serif'],
+  			'qf-sign': ['Doto', 'monospace']
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
