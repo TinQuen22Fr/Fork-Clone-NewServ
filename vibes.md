@@ -184,3 +184,12 @@
 - **Intention** : joindre le PNG de `screenshot_url` au résultat d'outil pour tous les providers (Anthropic `tool_result` image, OpenAI/OpenCode message user `image_url`/`input_image`, Ollama `images`, Gemini `inline_data`).
 - **Friction** : fastapi/pytest/google-genai absents en local, `server.py` non importable ; vérif = `py_compile` + helpers exécutés isolément. Pas testé contre un vrai provider. Modèles non vision : refus possible de l'image.
 - **Suite** : lancer `pytest backend/tests/test_screenshot_image.py` sur le serveur, puis audit visuel `/login` via vibe-tester.
+## $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+- **Intention** : Générer un résumé dense de l'historique de conversation selon les contraintes demandées.
+- **Friction** : Aucune.
+- **Suite** : Restituer le compte rendu sous forme de puces courtes.
+
+## 2026-12-10 — hub V2 / dépôt du logo
+- Intention : copier .forge-uploads/logo.png vers frontend/src/assets/hub/logo.png et commiter.
+- Friction : fond-hub.png toujours absent de .forge-uploads/ ; --qf-hero-image reste sur le dégradé de secours. Pas de node_modules, aucun build vérifiable.
+- Suite : recevoir fond-hub.png, sinon enchaîner sur GET /api/atelier/status (étape 3, back seul).
