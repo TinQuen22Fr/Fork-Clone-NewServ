@@ -6,35 +6,10 @@ import React, { useEffect, useState } from "react";
 import api, { formatApiError } from "@/lib/api";
 import HubHeader from "@/components/hub/HubHeader";
 import HubHero, { PROJECT_TYPES } from "@/components/hub/HubHero";
+import ProjectGrid from "@/components/hub/ProjectGrid";
+import HubFooter from "@/components/hub/HubFooter";
 import useDictation from "@/hooks/useDictation";
-import {
-  FolderGit2,
-  Plus,
-  ExternalLink,
-  Loader2,
-  MessageSquare,
-  Play,
-  Square,
-  Download,
-  Upload,
-  MoreVertical,
-  Trash2,
-  RefreshCw,
-} from "lucide-react";
-
-/* Couleurs de teinte pour le fallback visuel (projets sans URL de preview). */
-const FALLBACK_HUES = ["#ff2a6d", "#ffd700", "#05d9e8", "#a855f7", "#22c55e", "#f97316"];
-
-/* Genere un visuel de repli deterministe a partir du nom du projet : monogramme
-   + degrade teinte. Utile pour les projets non-web (Arduino, ESP32, API locale,
-   logiciel installable sur l'ordi...) qui n'ont pas d'URL de preview. */
-const fallbackVisual = (name) => {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  const hue = FALLBACK_HUES[h % FALLBACK_HUES.length];
-  const mono = (name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2) || "??").toUpperCase();
-  return { hue, mono };
-};
+import { Plus, Loader2, Upload } from "lucide-react";
 
 /** Ecran d'accueil : prompt central + projets du workspace. */
 export const ProjectHub = ({
@@ -61,7 +36,6 @@ export const ProjectHub = ({
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(""); // nom du projet en cours d'export
   const [importing, setImporting] = useState(false);
-  const [openMenu, setOpenMenu] = useState(null); // nom du projet dont le menu "..." est ouvert
   const fileInputRef = React.useRef(null);
 
   const PHASES = {
@@ -334,202 +308,29 @@ export const ProjectHub = ({
           </div>
         )}
 
-        {/* Projets existants */}
-        <div className="mt-12">
-          <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.25em] text-gray-600">
-            <FolderGit2 className="w-3.5 h-3.5" />
-            Projets {root && <span className="normal-case">· {root}</span>}
-          </div>
-
-          {loading ? (
-            <div className="mt-4 flex items-center gap-2 text-xs font-mono text-gray-500">
-              <Loader2 className="w-3 h-3 animate-spin" /> chargement…
-            </div>
-          ) : projects.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500">
-              Aucun projet pour l&apos;instant. Crée-en un ci-dessus, son dossier sera
-              créé dans le workspace.
-            </p>
-          ) : (
-            <div className="mt-4 hub-plist">
-              {projects.map((p) => {
-                const phase = PHASES[p.preview_phase] || PHASES.stopped;
-                const run = p.preview_phase === "running";
-                const vis = fallbackVisual(p.name);
-                const thumbSrc = p.preview_url
-                  ? `https://image.thum.io/get/width/400/crop/260/${p.preview_url}`
-                  : null;
-                return (
-                  <div
-                    key={p.name}
-                    className="hub-prow"
-                    data-testid={`hub-project-${p.name}`}
-                  >
-                    {/* Vignette : capture live de la preview, sinon fallback visuel */}
-                    <div className="hub-pthumb" title={p.preview_url || p.name}>
-                      {thumbSrc ? (
-                        <img
-                          src={thumbSrc}
-                          alt={`Aperçu de ${p.name}`}
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            const fb = e.currentTarget.nextSibling;
-                            if (fb) fb.style.display = "flex";
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        className="hub-pthumb-fallback"
-                        style={{
-                          display: thumbSrc ? "none" : "flex",
-                          background: `linear-gradient(135deg, ${vis.hue}33, ${vis.hue}0d)`,
-                        }}
-                      >
-                        {vis.mono}
-                      </div>
-                      <span
-                        className="hub-pthumb-phase"
-                        style={{ backgroundColor: phase.color }}
-                      />
-                    </div>
-
-                    {/* Nom + meta */}
-                    <button
-                      type="button"
-                      onClick={() => onOpenProject(p)}
-                      className="hub-pmain"
-                      data-testid={`hub-open-${p.name}`}
-                    >
-                      <span className="hub-pname">{p.name}</span>
-                      <span className="hub-pmeta">
-                        <span style={{ color: phase.color }}>{phase.label}</span>
-                        <span className="flex items-center gap-1">
-                          <MessageSquare className="w-3 h-3" />
-                          {p.conversations ?? 0}
-                        </span>
-                        {p.is_git_repo && <span className="text-[#ffd700]">git</span>}
-                        {p.preview_port && <span>:{p.preview_port}</span>}
-                        {p.preview_url && (
-                          <span className="truncate text-[#05d9e8]">
-                            {p.preview_url.replace(/^https?:\/\//, "")}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-
-                    {/* Menu d'actions "..." */}
-                    <div className="hub-pactions">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenMenu((cur) => (cur === p.name ? null : p.name))
-                        }
-                        className={`hub-pmenu-btn${openMenu === p.name ? " open" : ""}`}
-                        title="Actions du projet"
-                        data-testid={`hub-menu-${p.name}`}
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-
-                      {openMenu === p.name && (
-                        <>
-                          {/* voile pour fermer au clic exterieur */}
-                          <div
-                            className="fixed inset-0 z-30"
-                            role="button"
-                            tabIndex={-1}
-                            aria-label="Fermer le menu"
-                            onClick={() => setOpenMenu(null)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Escape" || e.key === "Enter") setOpenMenu(null);
-                            }}
-                          />
-                          <div className="hub-pmenu" data-testid={`hub-menu-panel-${p.name}`}>
-                            {p.preview_url && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenMenu(null);
-                                  run
-                                    ? window.open(p.preview_url, "_blank", "noreferrer")
-                                    : previewAction(p, "start");
-                                }}
-                                disabled={acting.startsWith(`${p.name}:`)}
-                              >
-                                {acting.startsWith(`${p.name}:`) ? (
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : run ? (
-                                  <ExternalLink className="w-4 h-4" />
-                                ) : (
-                                  <Play className="w-4 h-4" />
-                                )}
-                                {run ? "Ouvrir la preview" : "Démarrer la preview"}
-                              </button>
-                            )}
-                            {p.preview_url && run && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenMenu(null);
-                                  previewAction(p, "stop");
-                                }}
-                              >
-                                <Square className="w-4 h-4" />
-                                Arrêter la preview
-                              </button>
-                            )}
-                            {p.preview_url && run && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenMenu(null);
-                                  previewAction(p, "restart");
-                                }}
-                              >
-                                <RefreshCw className="w-4 h-4" />
-                                Redémarrer
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenu(null);
-                                exportProject(p);
-                              }}
-                              disabled={exporting === p.name}
-                            >
-                              {exporting === p.name ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                              ) : (
-                                <Download className="w-4 h-4" />
-                              )}
-                              Exporter en .zip
-                            </button>
-                            <div className="hub-pmenu-sep" />
-                            <button
-                              type="button"
-                              className="danger"
-                              onClick={() => {
-                                setOpenMenu(null);
-                                setConfirmDelete(p);
-                              }}
-                              data-testid={`hub-delete-${p.name}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                              Supprimer
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
+
+      <ProjectGrid
+        projects={projects}
+        phases={PHASES}
+        loading={loading}
+        root={root}
+        onOpen={onOpenProject}
+        onPreviewAction={previewAction}
+        onExport={exportProject}
+        onDelete={setConfirmDelete}
+        acting={acting}
+        exporting={exporting}
+      />
+
+      <HubFooter
+        onContinue={() => {
+          document
+            .getElementById("saisie")
+            ?.scrollIntoView({ block: "start", behavior: "smooth" });
+          document.getElementById("hub-prompt")?.focus();
+        }}
+      />
 
       {confirmDelete && (
         <div

@@ -33,3 +33,8 @@
 - **Intention** : `components/hub/HubHero.jsx` + `hooks/useDictation.js` (extraction de `Chat.jsx`), montés sous `HubHeader` dans `ProjectHub`, zéro valeur de couleur en dur.
 - **Friction** : rien de visuel vérifié (pas de capture) ; « joindre » réutilise l'import .zip existant faute d'upload de pièce jointe au prompt ; le type choisi est passé en préfixe `[Type : …]` du prompt, le backend ne stockant pas de champ type.
 - **Suite** : étape 6 du plan — cartes projets (filtres, miniatures, effet 3D) et bas de page.
+
+## 2026-12-11 — Étape 6 : cartes projets + bas de page
+- **Intention** : `ProjectGrid` (filtres, recherche Ctrl K, grille 300 px, carte 3D, Charger plus) et `HubFooter` (Doto cyan, étincelles, retour au hero), montés dans `ProjectHub`.
+- **Friction** : backend ne stockait ni date ni branche → ajout de `mtime` + `branch` (lecture de `.git/HEAD`, sans subprocess). Filtres par type laissés inertes (`ponytail:`), aucun champ `type` côté backend. Aucune vérification visuelle (preview non lancée).
+- **Suite** : brancher le champ `type` à la création, puis captures 1280 px / 390 px.

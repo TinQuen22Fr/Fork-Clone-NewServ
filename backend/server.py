@@ -7873,6 +7873,25 @@ def _workspace_root() -> Optional[Path]:
     return root if root.is_dir() else None
 
 
+def _git_head_branch(d: Path) -> str:
+    """Branche courante lue dans .git/HEAD (sans subprocess). "" si indisponible."""
+    try:
+        head = (d / ".git" / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+    if head.startswith("ref: refs/heads/"):
+        return head[len("ref: refs/heads/"):]
+    return head[:8]  # HEAD detache : abrege du commit
+
+def _project_entry(d: Path) -> dict:
+    return {
+        "name": d.name,
+        "path": str(d),
+        "is_git_repo": (d / ".git").exists(),
+        "mtime": d.stat().st_mtime,
+        "branch": _git_head_branch(d),
+    }
+
 def list_workspace_projects() -> list[dict]:
     """Sous-dossiers de WORKSPACE_ROOT (un par projet), les plus recents d'abord."""
     root = _workspace_root()
@@ -7883,11 +7902,10 @@ def list_workspace_projects() -> list[dict]:
             key=lambda p: p.stat().st_mtime,
             reverse=True,
         ):
-            out.append({"name": d.name, "path": str(d), "is_git_repo": (d / ".git").exists()})
+            out.append(_project_entry(d))
     elif Path(settings.workspace_dir).is_dir():
         # Repli mono-projet (dev local / sandbox).
-        d = Path(settings.workspace_dir)
-        out.append({"name": d.name, "path": str(d), "is_git_repo": (d / ".git").exists()})
+        out.append(_project_entry(Path(settings.workspace_dir)))
     return out
 
 

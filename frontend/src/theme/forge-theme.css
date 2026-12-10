@@ -111,6 +111,18 @@
   --qf-type-icon-glow: drop-shadow(0 0 6px rgba(248, 0, 227, 0.8));
   --qf-chip-cyan-bg: rgba(39, 213, 246, 0.12);
 
+  /* Cartes projets, miniatures et bas de page */
+  --qf-card-glow-1: rgba(248, 0, 227, 0.28);
+  --qf-card-glow-2: rgba(39, 213, 246, 0.08);
+  --qf-thumb-icon-glow: drop-shadow(0 0 8px rgba(39, 213, 246, 0.7));
+  --qf-footer-halo: radial-gradient(
+    ellipse at 50% 115%,
+    rgba(248, 0, 227, 0.2),
+    transparent 60%
+  );
+  --qf-sign-glow: 0 0 18px rgba(39, 213, 246, 0.65);
+  --qf-grid-min: 300px;
+
   /* Étincelles */
   --qf-spark-rise: -560px;
   --qf-spark-drift: 36px;
@@ -276,6 +288,26 @@
 /* ------------------------------------------------------------------ *
  * Accessibilité : respect de « réduire les animations »
  * ------------------------------------------------------------------ */
+/* Grille des projets : colonnes auto-remplies de --qf-grid-min minimum */
+.qf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--qf-grid-min), 1fr));
+  gap: 22px;
+}
+
+/* Miniature de carte : fond a grille quand il n'y a pas de capture */
+.qf-thumb {
+  background-color: var(--qf-surface-2);
+  background-image: linear-gradient(var(--qf-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--qf-grid-line) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Bas de page du hub : halo magenta */
+.qf-footer {
+  background: var(--qf-footer-halo);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qf-ring,
   .qf-led,
@@ -296,5 +328,9 @@
 @media (max-width: 640px) {
   .qf-theme {
     --qf-hero-pad-top: 220px;
+  }
+  /* Telephone : une seule colonne de cartes */
+  .qf-grid {
+    grid-template-columns: 1fr;
   }
 }
