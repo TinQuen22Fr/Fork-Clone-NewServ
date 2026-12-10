@@ -23,3 +23,13 @@
 - **Intention** : créer `components/hub/{HubHeader,AtelierPanel,QuotasMenu,AccountMenu}.jsx` et les monter sur `ProjectHub`, sans valeur de couleur en dur.
 - **Friction** : « Paramètres du compte » et « Langue » restent désactivés (aucune action existante) ; quotas limités à `/opencode/usage` donc « — » si `OPENCODE_API_KEY` absent ; dictée vocale non reprise (elle vit dans `Chat.jsx`, étape hero).
 - **Suite** : étape 5 du plan — le hero (fond, étincelles, `.qf-ring`, onglets de type).
+
+## Loop - Summarization
+- **Intention** : Fusionner l'historique de conversation et résumer la refonte du Hub V2 (Étapes A, B, C terminées).
+- **Friction** : PNGs absents sur le disque, réseau npm absent / node_modules manquant pour `yarn build`.
+- **Suite** : Attendre le dépôt des PNGs ou passer à l'étape 3 (GET /api/atelier/status).
+
+## 2026-12-10 — étape 5 : HubHero
+- **Intention** : `components/hub/HubHero.jsx` + `hooks/useDictation.js` (extraction de `Chat.jsx`), montés sous `HubHeader` dans `ProjectHub`, zéro valeur de couleur en dur.
+- **Friction** : rien de visuel vérifié (pas de capture) ; « joindre » réutilise l'import .zip existant faute d'upload de pièce jointe au prompt ; le type choisi est passé en préfixe `[Type : …]` du prompt, le backend ne stockant pas de champ type.
+- **Suite** : étape 6 du plan — cartes projets (filtres, miniatures, effet 3D) et bas de page.

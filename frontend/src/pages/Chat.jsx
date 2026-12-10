@@ -57,6 +57,7 @@ import {
 import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
 import { useTheme } from "@/hooks/useTheme";
+import useDictation from "@/hooks/useDictation";
 import ProjectHub from "@/components/ProjectHub";
 import EmptyChat from "@/components/chat/EmptyChat";
 import MessagesSkeleton from "@/components/chat/MessagesSkeleton";
@@ -164,8 +165,6 @@ export default function Chat() {
   });
   const [usage, setUsage] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
   const [forking, setForking] = useState(false);
@@ -178,8 +177,6 @@ export default function Chat() {
   // Vrai des que le tour a recu son evenement terminal : plus aucune
   // resynchronisation ni toast d'erreur ne doit suivre (Brique B).
   const terminalRef = useRef(false);
-  const recognitionRef = useRef(null);
-  const recorderRef = useRef(null);
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const messagesContainerRef = useRef(null);
@@ -1129,80 +1126,12 @@ export default function Chat() {
     }
   };
 
-  const appendDictation = (chunk) => {
-    const clean = (chunk || "").trim();
-    if (!clean) return;
-    setText((prev) => (prev ? `${prev.replace(/\s+$/, "")} ${clean}` : clean));
-  };
-
-  // 1er choix : dictée natively du navigateur (gratuite, instantanée).
-  const startNativeDictation = () => {
-    const Ctor =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Ctor) return false;
-    const rec = new Ctor();
-    rec.lang = navigator.language || "fr-FR";
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i += 1) {
-        if (e.results[i].isFinal) appendDictation(e.results[i][0].transcript);
-      }
-    };
-    rec.onerror = (e) => {
-      if (e.error !== "aborted") setError(`Dictée : ${e.error}`);
-      setListening(false);
-    };
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    rec.start();
-    setListening(true);
-    return true;
-  };
-
-  // Repli : on enregistre l'audio et le backend le transcrit (Whisper).
-  const startRecordingFallback = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const chunks = [];
-      const rec = new MediaRecorder(stream);
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      rec.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setListening(false);
-        if (!chunks.length) return;
-        setTranscribing(true);
-        try {
-          const form = new FormData();
-          form.append("audio", new Blob(chunks, { type: "audio/webm" }), "dictee.webm");
-          const { data } = await api.post("/stt", form, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
-          appendDictation(data.text);
-        } catch (err) {
-          setError(formatApiError(err));
-        } finally {
-          setTranscribing(false);
-        }
-      };
-      recorderRef.current = rec;
-      rec.start();
-      setListening(true);
-    } catch (_) {
-      setError("Micro inaccessible : autorise l'accès au microphone.");
-    }
-  };
-
-  const toggleDictation = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      recorderRef.current?.stop();
-      recognitionRef.current = null;
-      setListening(false);
-      return;
-    }
-    if (!startNativeDictation()) startRecordingFallback();
-  };
+  // Dictee vocale : logique partagee avec le hub (hooks/useDictation).
+  const { listening, transcribing, toggleDictation } = useDictation({
+    onText: (chunk) =>
+      setText((prev) => (prev ? `${prev.replace(/\s+$/, "")} ${chunk}` : chunk)),
+    onError: setError,
+  });
 
   const currentModel = () =>
     modelOverride || models.find((m) => m.id === provider)?.model || "";
