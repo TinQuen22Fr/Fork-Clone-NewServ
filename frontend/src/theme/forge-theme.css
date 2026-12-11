@@ -92,21 +92,21 @@
   --qf-hero-image: url("../assets/hub/fond-hub.png");
   --qf-hero-position: center top;
   --qf-hero-size: cover;
-  /* Hauteur de la zone d'image : proportionnelle a la largeur reelle,
-     au lieu du 400px fixe herite de la maquette 1440px. Le contenu
-     demarre a 55 % de cette
-     hauteur, l'image reste donc visible au-dessus. */
-  --qf-hero-h: clamp(220px, 26vw, 360px);
-  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.55);
+  /* Hauteur de la zone d'image : proportionnelle a la largeur reelle
+     (clamp 360px..760px) pour que le personnage de fond-hub.png soit
+     entierement visible. Le contenu demarre a 59 % de cette hauteur,
+     le titre tombe au niveau de la tete du personnage. */
+  --qf-hero-h: clamp(360px, 51vw, 760px);
+  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.59);
   --qf-hero-pad-bottom: clamp(24px, 3vw, 44px);
   --qf-hero-gap: clamp(14px, 1.6vw, 22px);
   --qf-hero-max: 960px;
-  --qf-hero-title: clamp(22px, 2.4vw, 34px);
+  --qf-hero-title: clamp(22px, 2.6vw, 36px);
   --qf-hero-veil: linear-gradient(
     180deg,
     rgba(5, 3, 12, 0.15) 0%,
     rgba(5, 3, 12, 0.2) 40%,
-    rgba(5, 3, 12, 0.8) 68%,
+    rgba(5, 3, 12, 0.8) 70%,
     #05030c 100%
   );
 
@@ -267,7 +267,7 @@
     0 0 0.55em var(--qf-cyan), 0 0 1.1em rgba(39, 213, 246, 0.6);
 }
 
-/* Voile du hero : degrade vers le noir, demarre a 68 % (cf. --qf-hero-veil) */
+/* Voile du hero : degrade vers le noir, demarre a 70 % (cf. --qf-hero-veil) */
 .qf-hero-veil {
   position: absolute;
   inset: 0;

@@ -193,3 +193,8 @@
 - Intention : copier .forge-uploads/logo.png vers frontend/src/assets/hub/logo.png et commiter.
 - Friction : fond-hub.png toujours absent de .forge-uploads/ ; --qf-hero-image reste sur le dégradé de secours. Pas de node_modules, aucun build vérifiable.
 - Suite : recevoir fond-hub.png, sinon enchaîner sur GET /api/atelier/status (étape 3, back seul).
+
+## 2026-12-11 — hub : hero fluide + bloc création redondant
+- **Intention** : point 1 repositionner contenu hero (personnage visible, titre au niveau tête) via variables theme ; point 2 vérifier équivalences avant suppression du bloc de création redondant.
+- **Friction** : le bloc redondant n'est PAS supprimable sans perte — « Nouveau projet vide » ne fait que défiler/focus (pas de POST /workspace/projects), le <select> de projet existant n'a aucun équivalent. Import seul est repris. Bloc conservé.
+- **Suite** : build + eslint, puis rendre compte (aucune preview possible).

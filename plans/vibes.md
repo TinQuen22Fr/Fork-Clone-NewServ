@@ -53,3 +53,8 @@
 - **Intention** : onglets limités aux projets ouverts, hero fluide, atelier.py monté et suivi.
 - **Friction** : aucune vérification visuelle (pas de preview). `--qf-hero-h` et `clamp()` non constatés à l'écran.
 - **Suite** : revoir le contenu interne du chat (annoncé « plus tard »).
+
+## 2026-12-12 — Résumé de l'historique de conversation (Architecture & Navigation Coquille)
+- **Intention** : Fusionner et condenser l'historique complet des échanges (Navigation & Coquille, Hub V2, Point 1 d'architecture).
+- **Friction** : Tests backend non exécutables (venv/dotenv manquants) ; aucune vérification visuelle (preview indisponible).
+- **Suite** : Restituer le compte rendu condensé à l'utilisateur.
