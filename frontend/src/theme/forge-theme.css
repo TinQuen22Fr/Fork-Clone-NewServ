@@ -120,7 +120,10 @@
     rgba(5, 3, 12, 0.15) 0%,
     rgba(5, 3, 12, 0.2) 40%,
     rgba(5, 3, 12, 0.8) 70%,
-    #05030c 100%
+    /* couleur pleine atteinte avant le bord bas (92 %) puis plateau : plus de
+       liseré d'image a la jonction avec la section suivante. */
+    var(--qf-bg) 92%,
+    var(--qf-bg) 100%
   );
 
   /* Hero : titre, onglets de type, pilule de base */
@@ -278,6 +281,13 @@
   color: var(--qf-neon-cyan);
   text-shadow: 0 0 0.06em #fff, 0 0 0.2em var(--qf-cyan),
     0 0 0.55em var(--qf-cyan), 0 0 1.1em rgba(39, 213, 246, 0.6);
+}
+
+/* Jonction hero -> grille de projets : .hub-canvas est sur --bg-main (#050505),
+   alors que le voile du hero finit sur --qf-bg (#05030c). On aligne le canvas
+   sur --qf-bg pour que la jonction soit strictement continue. */
+.qf-theme .hub-canvas {
+  background: var(--qf-bg);
 }
 
 /* Voile du hero : degrade vers le noir, demarre a 70 % (cf. --qf-hero-veil) */
