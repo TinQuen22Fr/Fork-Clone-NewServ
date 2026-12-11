@@ -203,3 +203,23 @@
 - **Intention** : pad-top 0.59→0.51, ajouter --qf-hero-input-gap clamp(40px,6vw,86px) pour garder cadre ~78% ; déplacer select projet + création projet dans le cadre de saisie, supprimer bloc redondant.
 - **Friction** : suppression du bloc a aussi emporté le `<input type=file>` et l'affichage d'erreur (restaurés). Pas de preview : positions non constatées visuellement.
 - **Suite** : attendre retour visuel pour ajuster gap / pad-top.
+
+## 2026-12-11 — Résumé de l'historique de conversation
+- **Intention** : Fusionner l'historique ancien et les nouveaux échanges en un compte rendu synthétique et dense.
+- **Friction** : Aucune.
+- **Suite** : Fournir la réponse résumée au format puces denses.
+
+## 2026-12-11 — refonte ecran projet (envoi 1/4)
+- Intention : fond projet par variable CSS, ecran de chargement anime, header sans chevauchement, onglets avec debordement compte, barre de contexte conditionnee au projet charge.
+- Friction : aucune preview, donc zero verification visuelle ; MessagesSkeleton conserve mais plus reference nulle part ; .msgs-skeleton* reste dans le CSS.
+- Suite : attendre envoi 2/4.
+
+## 2025-12-11 - Résumé d'historique de conversation
+- **Intention** : Fusionner et compacter l'historique de conversation pour libérer de la fenêtre de contexte tout en préservant l'intégralité des décisions, faits techniques et problèmes ouverts.
+- **Friction** : Aucune.
+- **Suite** : Fournir la synthèse récapitulative au format demandé.
+
+## 2026-12-12 — revert frontend à 06b7397
+- Intention : remettre `frontend/` exactement dans l'état du commit 06b7397, annuler les deux interventions sur l'écran projet. Backend non touché.
+- Friction : `git rm -r --quiet frontend` refusé (modifications locales) → `git rm -r -f --quiet frontend`. Les fichiers non suivis (`frontend/src/assets/projet/`, `ProjectLoading.jsx`, `ProjectTabs.jsx`) survivaient au `git rm`, supprimés à la main. Aucune vérification visuelle possible (pas de preview).
+- Suite : attendre la prochaine consigne de refonte.
