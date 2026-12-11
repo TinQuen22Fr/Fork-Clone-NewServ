@@ -97,10 +97,17 @@
      entierement visible. Le contenu demarre a 59 % de cette hauteur,
      le titre tombe au niveau de la tete du personnage. */
   --qf-hero-h: clamp(360px, 51vw, 760px);
-  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.515);
+  /* Position du titre calee sur l'IMAGE de fond, pas sur la hauteur du hero.
+     fond-hub.png 1239x694 (ratio 1,7853) affichee en cover center top : tant
+     que le hero est plus large que ce ratio, l'image est mise a l'echelle sur
+     la largeur, sa hauteur projetee = largeur / 1,7853 = 0,5601 x largeur.
+     Un repere a la fraction f de l'image tombe donc a f x 56,0vw du haut.
+     Pointe du 3e triangle f=0,4625 -> 25,9vw ; cheveux f=0,514 -> 28,8vw.
+     26,2vw place le titre juste sous la pointe, dans la bande libre. */
+  --qf-hero-pad-top: 26.2vw;
   /* Ecart onglets de type -> cadre de saisie : compense la remontee du
      titre pour que le cadre reste vers 78 % de la hauteur du hero. */
-  --qf-hero-input-gap: clamp(40px, 6vw, 86px);
+  --qf-hero-input-gap: clamp(40px, 5vw, 86px);
   --qf-hero-pad-bottom: clamp(24px, 3vw, 44px);
   --qf-hero-gap: clamp(14px, 1.6vw, 22px);
   --qf-hero-max: 960px;
@@ -351,8 +358,11 @@
  * ------------------------------------------------------------------ */
 @media (max-width: 640px) {
   .qf-theme {
-    /* Telephone : l'image se tasse, le contenu remonte. */
+    /* Telephone : l'image se tasse, le contenu remonte. Le palier NE suit pas
+       la regle vw calee sur l'image (personnage illisible a cette largeur) :
+       on redonne a --qf-hero-pad-top une fraction de la hauteur du hero. */
     --qf-hero-h: clamp(160px, 42vw, 220px);
+    --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.5);
   }
   /* Telephone : une seule colonne de cartes */
   .qf-grid {
