@@ -8,7 +8,7 @@ import HubHero, { PROJECT_TYPES } from "@/components/hub/HubHero";
 import ProjectGrid from "@/components/hub/ProjectGrid";
 import HubFooter from "@/components/hub/HubFooter";
 import useDictation from "@/hooks/useDictation";
-import { Plus, Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 /** Ecran d'accueil : prompt central + projets du workspace.
  *  Le header est monte une seule fois par la coquille (layouts/AppShell). */
@@ -20,6 +20,7 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
   const [projectType, setProjectType] = useState("web");
   const [project, setProject] = useState("");
   const [newName, setNewName] = useState("");
+  const [creatingEmpty, setCreatingEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -197,91 +198,42 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
         onAttach={triggerImport}
         attaching={importing}
         dictation={dictation}
+        projects={projects}
+        project={project}
+        onProjectChange={setProject}
+        creatingEmpty={creatingEmpty}
+        newName={newName}
+        onNewNameChange={setNewName}
+        onCreateProject={createProject}
         onNewEmpty={() => {
-          const el = document.getElementById("hub-new-project");
-          el?.scrollIntoView({ block: "center", behavior: "smooth" });
-          el?.focus();
+          setNewName("");
+          setCreatingEmpty(true);
         }}
         onResumeLast={() => projects[0] && onOpenProject?.(projects[0])}
         canResume={projects.length > 0}
       />
 
-      <div className="relative mx-auto w-full max-w-3xl px-6 sm:px-10 lg:px-16">
-        {/* Cible de creation : projet existant, nouveau dossier, import .zip.
-            Le prompt et les raccourcis sont dans HubHero, au-dessus. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            className="bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs"
-            id="hub-project"
-            name="project"
-            data-testid="hub-project-select"
-          >
-            <option value="">— sans projet —</option>
-            {projects.map((p) => (
-              <option key={p.name} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <div className="flex items-center gap-1">
-            <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="nouveau-projet"
-              className="w-40 bg-black/50 border-2 border-white/20 focus:border-[#ffd700] outline-none px-3 py-2 font-mono text-xs"
-              id="hub-new-project"
-              name="new-project"
-              data-testid="hub-new-project-input"
-            />
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".zip,application/zip"
-              onChange={handleImportFile}
-              className="hidden"
-              id="hub-import-file"
-              name="import-file"
-              data-testid="hub-import-file-input"
-            />
-            <button
-              type="button"
-              onClick={createProject}
-              disabled={busy || !newName.trim()}
-              title="Créer le dossier du projet dans le workspace"
-              className="btn-ghost border-2 border-white/20 hover:border-[#ffd700] hover:text-[#ffd700] disabled:opacity-40"
-              data-testid="hub-create-project-btn"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={triggerImport}
-              disabled={importing}
-              title="Importer un projet depuis une archive .zip (GitHub, backup...)"
-              className="btn-ghost border-2 border-white/20 hover:border-[#05d9e8] hover:text-[#05d9e8] disabled:opacity-40"
-              data-testid="hub-import-project-btn"
-            >
-              {importing ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Upload className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {(error || externalError) && (
-          <div
-            className="mt-4 border-2 border-[#ff2a6d]/60 bg-[#ff2a6d]/10 px-3 py-2 text-xs font-mono text-[#ff8bb0]"
-            data-testid="hub-error"
-          >
+      {(error || externalError) && (
+        <div
+          className="relative mx-auto mt-4 w-full max-w-3xl px-6 sm:px-10 lg:px-16"
+          data-testid="hub-error"
+        >
+          <div className="border-2 border-[#ff2a6d]/60 bg-[#ff2a6d]/10 px-3 py-2 text-xs font-mono text-[#ff8bb0]">
             {error || externalError}
           </div>
-        )}
+        </div>
+      )}
 
-      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        onChange={handleImportFile}
+        className="hidden"
+        id="hub-import-file"
+        name="import-file"
+        data-testid="hub-import-file-input"
+      />
 
       <ProjectGrid
         projects={projects}

@@ -97,7 +97,10 @@
      entierement visible. Le contenu demarre a 59 % de cette hauteur,
      le titre tombe au niveau de la tete du personnage. */
   --qf-hero-h: clamp(360px, 51vw, 760px);
-  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.59);
+  --qf-hero-pad-top: calc(var(--qf-hero-h) * 0.51);
+  /* Ecart onglets de type -> cadre de saisie : compense la remontee du
+     titre pour que le cadre reste vers 78 % de la hauteur du hero. */
+  --qf-hero-input-gap: clamp(40px, 6vw, 86px);
   --qf-hero-pad-bottom: clamp(24px, 3vw, 44px);
   --qf-hero-gap: clamp(14px, 1.6vw, 22px);
   --qf-hero-max: 960px;
@@ -281,6 +284,11 @@
   margin: 0 auto;
   padding: var(--qf-hero-pad-top) 20px var(--qf-hero-pad-bottom);
   gap: var(--qf-hero-gap);
+}
+
+/* Onglets de type : ecart bas en variable du theme (cf. --qf-hero-input-gap) */
+.qf-hero-types {
+  margin-bottom: var(--qf-hero-input-gap);
 }
 
 /* Ligne lumineuse magenta -> cyan avec son halo */

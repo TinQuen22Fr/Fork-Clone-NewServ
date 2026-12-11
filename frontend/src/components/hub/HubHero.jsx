@@ -78,7 +78,14 @@ const Shortcut = ({ children, ...rest }) => (
  * @param busy                     creation en cours
  * @param onAttach                 bouton joindre (import .zip existant)
  * @param dictation                { listening, transcribing, toggleDictation }
- * @param onNewEmpty               raccourci « Nouveau projet vide »
+ * @param projects                 liste des projets existants (pilule de rattachement)
+ * @param project                  projet de rattachement courant
+ * @param onProjectChange          change le projet de rattachement
+ * @param creatingEmpty            champ de nom du projet vide affiche
+ * @param newName                  nom du projet vide en cours de saisie
+ * @param onNewNameChange          change le nom du projet vide
+ * @param onCreateProject          cree reellement le projet vide (POST)
+ * @param onNewEmpty               raccourci « Nouveau projet vide » (ouvre le champ de nom)
  * @param onResumeLast             raccourci « Reprendre le dernier projet »
  * @param canResume                un dernier projet existe
  */
@@ -92,6 +99,13 @@ export default function HubHero({
   onAttach,
   attaching = false,
   dictation,
+  projects = [],
+  project = "",
+  onProjectChange,
+  creatingEmpty = false,
+  newName = "",
+  onNewNameChange,
+  onCreateProject,
   onNewEmpty,
   onResumeLast,
   canResume = false,
@@ -138,7 +152,7 @@ export default function HubHero({
           <div
             role="tablist"
             aria-label="Type de projet"
-            className="mb-[10px] flex flex-wrap gap-[6px] pl-[6px]"
+            className="qf-hero-types flex flex-wrap gap-[6px] pl-[6px]"
           >
             {PROJECT_TYPES.map((t) => {
               const on = type === t.id;
@@ -212,6 +226,56 @@ export default function HubHero({
                   font: "16px var(--qf-font-ui)",
                 }}
               />
+              {creatingEmpty && (
+                <div
+                  className="flex items-center gap-[10px] px-[14px] py-[10px]"
+                  style={{
+                    borderTop: "1px solid var(--qf-border-soft)",
+                    background: "var(--qf-toolbar-bg)",
+                  }}
+                >
+                  <input
+                    value={newName}
+                    onChange={(e) => onNewNameChange?.(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        onCreateProject?.();
+                      }
+                    }}
+                    placeholder="Nom du nouveau projet"
+                    autoFocus
+                    data-testid="hub-new-project-input"
+                    className="min-w-0 flex-1 border bg-transparent px-3 py-[7px] outline-none"
+                    style={{
+                      borderRadius: "var(--qf-radius-md)",
+                      border: "1px solid var(--qf-border)",
+                      color: "var(--qf-text)",
+                      font: "14px var(--qf-font-ui)",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={onCreateProject}
+                    disabled={busy || !newName.trim()}
+                    data-testid="hub-create-project-btn"
+                    className="flex cursor-pointer items-center gap-2 px-4 py-[9px] disabled:opacity-40"
+                    style={{
+                      borderRadius: "var(--qf-radius-md)",
+                      border: "none",
+                      background: "var(--qf-magenta)",
+                      color: "var(--qf-text-invert)",
+                      font: "700 14px var(--qf-font-display)",
+                    }}
+                  >
+                    {busy ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      "Créer"
+                    )}
+                  </button>
+                </div>
+              )}
               <div
                 className="flex flex-wrap items-center gap-[10px] px-[14px] py-[10px]"
                 style={{
@@ -250,6 +314,33 @@ export default function HubHero({
                   }}
                 >
                   Base : FastAPI + React
+                </span>
+                <span
+                  className="inline-flex items-center gap-[6px] py-[3px] pl-[10px] pr-[6px]"
+                  style={{
+                    borderRadius: "var(--qf-radius-pill)",
+                    background: "var(--qf-chip-cyan-bg)",
+                    border: "1px solid rgba(39, 213, 246, 0.25)",
+                    color: "var(--qf-cyan)",
+                    fontSize: 13,
+                  }}
+                >
+                  <span className="whitespace-nowrap">Projet</span>
+                  <select
+                    value={project}
+                    onChange={(e) => onProjectChange?.(e.target.value)}
+                    data-testid="hub-project-select"
+                    aria-label="Projet de rattachement"
+                    className="max-w-[180px] cursor-pointer border-none bg-transparent outline-none"
+                    style={{ color: "var(--qf-cyan)", font: "inherit" }}
+                  >
+                    <option value="">— sans projet —</option>
+                    {projects.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
                 </span>
                 <span className="flex-auto" />
                 <button

@@ -198,3 +198,8 @@
 - **Intention** : point 1 repositionner contenu hero (personnage visible, titre au niveau tête) via variables theme ; point 2 vérifier équivalences avant suppression du bloc de création redondant.
 - **Friction** : le bloc redondant n'est PAS supprimable sans perte — « Nouveau projet vide » ne fait que défiler/focus (pas de POST /workspace/projects), le <select> de projet existant n'a aucun équivalent. Import seul est repris. Bloc conservé.
 - **Suite** : build + eslint, puis rendre compte (aucune preview possible).
+
+## [2026-12-11] Hub : titre remonté + bloc création déplacé
+- **Intention** : pad-top 0.59→0.51, ajouter --qf-hero-input-gap clamp(40px,6vw,86px) pour garder cadre ~78% ; déplacer select projet + création projet dans le cadre de saisie, supprimer bloc redondant.
+- **Friction** : suppression du bloc a aussi emporté le `<input type=file>` et l'affichage d'erreur (restaurés). Pas de preview : positions non constatées visuellement.
+- **Suite** : attendre retour visuel pour ajuster gap / pad-top.
