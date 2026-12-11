@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-11T01:42:08.850012+00:00
+# Dernière mise à jour : 2026-12-11T01:47:19.411642+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 06d5b58 hub(hero): titre remonte au-dessus de la tête et bloc de création absorbe.
+- Git : branche vibecoding-newserv, dernier commit 93e5981 hub(hero): onglets de type collés au cadre de saisie.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -67,6 +67,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_screenshot_image.py
   backend/tests/test_session_resume.py
 - Faits memorises (les plus importants d'abord) :
+  [regle] La modification précédente n'a rien changé à l'écran : les onglets de type restent collés sous la ligne lumineuse, et le grand vide est toujours entre les onglets et le cadre de saisie.
   [regle] Il faut l'inverse : l'écart doit se trouver entre la ligne lumineuse et les onglets, pour que les onglets descendent contre le cadre.
   [regle] Il faut que le personnage soit visible et que le contenu se cale sur lui.
   [regle] Les tests backend ne sont pas lançables faute de venv : crée-le avec python3 -m venv backend/.venv puis installe ce qu'il faut, et relance pytest tests/test_atelier_status.py tests/test_project_entry.py.
@@ -106,4 +107,3 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [variable] web: "M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01",
   [variable] * Aucune couleur en dur : tout vient de frontend/src/theme/forge-theme.css.
   [variable] 0a48c09 Update Design V2 Forge - 1ere partie = HUB
-  [variable] frontend/src:
