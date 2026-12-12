@@ -96,15 +96,11 @@ export default function ChatSessionBar({
         </button>
       )}
 
-      {activeConv?.project && (
-        <PreviewButton
-          project={activeConv.project}
-          previewUrl={
-            projectUrls[activeConv.project] ?? activeConv.preview_url ?? ""
-          }
-          onSaved={(url) => onProjectUrlSaved?.(activeConv.project, url)}
-        />
-      )}
+      {/* EN SOMMEIL : PreviewButton n'est plus rendu dans le header. Tout
+          l'etat du serveur de preview (phase, demarrage, journaux, URL) vit
+          desormais dans le panneau du projet, ouvert par le bouton Apercu
+          flottant de la zone de conversation. Le composant et ses props
+          (projectUrls, onProjectUrlSaved) restent en place. */}
 
       <AbsenceMenu
         runningTurns={runningTurns}

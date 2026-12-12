@@ -248,3 +248,8 @@
 - **Intention** : aligner mes messages sur les cadres d'action (plus de bulle à droite), rétablir le survol perdu des lignes d'action, afficher date + heure au format « 12 Déc 2026 22:50 », restyler la barre de la réponse finale en boutons ronds révélés au survol.
 - **Friction** : cause de la régression = `.qf-act` posée à la fois sur la racine de la réponse et sur chaque ligne d'action, avec un sélecteur descendant `.qf-act:hover .qf-meta` ; la ligne d'action n'avait de toute façon aucune `.qf-meta`. Les blocs persistés ne portent pas d'horodatage propre : les lignes d'action affichent celui du message. Aucun rendu visuel vérifié.
 - **Suite** : panneau d'aperçu et ses icônes voisines.
+
+## 2026-12-13 — panneau d'aperçu + vue code (écran projet)
+- **Intention** : ouvrir un panneau à droite depuis le bouton Aperçu restylé (état activé), avec barre d'outils (pleine largeur, Aperçu/Code, actualiser, onglet, partager, journaux, fermer), aperçu Docker sans état « chargement », et vue code (arborescence via `_scan_project_tree`, onglets, numéros de ligne, Prism en mode manuel).
+- **Friction** : interruption au tour précédent, `Eye` et `ProjectPanel` utilisés sans import dans `Chat.jsx` (2 erreurs eslint `react/jsx-no-undef`) — corrigé. `PreviewButton` restait rendu dans le header par `ChatSessionBar`, doublon de l'état serveur : mis en sommeil là, `HubHeader.jsx` non touché. Aucun rendu visuel vérifié, aucun conteneur Docker lancé.
+- **Suite** : brancher le bouton « partager » et le contenu du bouton « i ».

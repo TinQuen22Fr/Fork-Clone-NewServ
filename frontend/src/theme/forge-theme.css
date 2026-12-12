@@ -767,3 +767,118 @@
   background: transparent;
   color: #9a97b8;
 }
+
+/* ------------------------------------------------------------------ *
+ * Ecran projet — panneau d'apercu / vue code
+ * Source : docs maquettes « projet - apercu ouvert » et « projet - vue code ».
+ * ------------------------------------------------------------------ */
+
+/* Bouton rond de panneau : meme forme et meme style que ceux de la
+   conversation (carre a coins tres arrondis, bordure fine, fond transparent). */
+.qf-round-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid #2a2f6e;
+  background: transparent;
+  color: #9a97b8;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+.qf-round-btn:hover:not(:disabled) {
+  border-color: #3b41a0;
+  color: #e8e6f5;
+}
+.qf-round-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.qf-round-btn.is-on {
+  border-color: #27d5f6;
+  background: rgba(39, 213, 246, 0.16);
+  color: #27d5f6;
+}
+
+/* Segments Apercu / Code (et cibles de journaux) : pas d'angle vif. */
+.qf-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #9a97b8;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.18s, background 0.18s;
+}
+.qf-seg:hover {
+  color: #e8e6f5;
+}
+.qf-seg.is-on {
+  background: rgba(39, 213, 246, 0.16);
+  color: #27d5f6;
+}
+
+/* Lignes de l'arborescence. */
+.qf-f:hover {
+  background: rgba(42, 47, 110, 0.45);
+}
+
+/* Coloration syntaxique (Prism, mode manuel) accordee a la maquette. */
+.qf-code .token.comment,
+.qf-code .token.prolog,
+.qf-code .token.doctype,
+.qf-code .token.cdata {
+  color: #6f6c91;
+}
+.qf-code .token.punctuation {
+  color: #9a97b8;
+}
+.qf-code .token.string,
+.qf-code .token.char,
+.qf-code .token.attr-value,
+.qf-code .token.regex {
+  color: #27d5f6;
+}
+.qf-code .token.keyword,
+.qf-code .token.atrule,
+.qf-code .token.important,
+.qf-code .token.selector {
+  color: #f800e3;
+}
+.qf-code .token.function,
+.qf-code .token.class-name {
+  color: #f8d24a;
+}
+.qf-code .token.number,
+.qf-code .token.boolean,
+.qf-code .token.constant,
+.qf-code .token.symbol {
+  color: #2ee87a;
+}
+.qf-code .token.operator,
+.qf-code .token.entity,
+.qf-code .token.url,
+.qf-code .token.variable {
+  color: #b9b6d6;
+}
+.qf-code .token.property,
+.qf-code .token.tag,
+.qf-code .token.attr-name {
+  color: #9fe8ff;
+}
+.qf-code .token.deleted {
+  color: #ff8bb0;
+}
+.qf-code .token.inserted {
+  color: #2ee87a;
+}

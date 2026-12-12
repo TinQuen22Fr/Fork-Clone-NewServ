@@ -8394,6 +8394,78 @@ async def export_project(
     )
 
 
+@api_router.get("/workspace/projects/{name}/tree")
+async def project_tree(
+    name: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Arborescence du projet pour la vue code du panneau d'apercu.
+
+    Reutilise _scan_project_tree (meme scan que la memoire de contexte) : les
+    dossiers sont suffixes par `/`, les exclusions et les plafonds sont ceux du
+    Fetcher. Aucune autre arborescence n'est maintenue en parallele.
+    """
+    pname = _valid_project_name(name)
+    root = project_root(pname)
+    if root is None:
+        raise HTTPException(status_code=404, detail=f"Projet inconnu : {pname}")
+    entries = await asyncio.to_thread(_scan_project_tree, root)
+    return {"project": pname, "tree": entries}
+
+
+# Vue code : plafond de lecture d'un fichier affiche dans le panneau.
+_CODE_VIEW_MAX_BYTES = 400_000
+
+
+@api_router.get("/workspace/projects/{name}/file")
+async def project_file(
+    name: str,
+    path: str = "",
+    current_user: dict = Depends(get_current_user),
+):
+    """Contenu texte d'un fichier du projet (vue code).
+
+    Le chemin est TOUJOURS relatif a la racine du projet et verifie apres
+    resolution : aucun acces hors du projet, aucun lien symbolique sortant.
+    Les secrets sont masques comme pour les sorties d'outils.
+    """
+    pname = _valid_project_name(name)
+    root = project_root(pname)
+    if root is None:
+        raise HTTPException(status_code=404, detail=f"Projet inconnu : {pname}")
+    rel = (path or "").strip().lstrip("/")
+    if not rel:
+        raise HTTPException(status_code=400, detail="Chemin vide.")
+    target = (root / rel)
+    try:
+        resolved = target.resolve()
+        resolved.relative_to(root.resolve())
+    except (ValueError, OSError):
+        raise HTTPException(status_code=400, detail="Chemin hors du projet.")
+    if not resolved.is_file():
+        raise HTTPException(status_code=404, detail=f"Fichier introuvable : {rel}")
+
+    def _read() -> tuple[str, bool, bool]:
+        data = resolved.read_bytes()[: _CODE_VIEW_MAX_BYTES + 1]
+        truncated = len(data) > _CODE_VIEW_MAX_BYTES
+        data = data[:_CODE_VIEW_MAX_BYTES]
+        if b"\x00" in data:
+            return "", False, True
+        return data.decode("utf-8", errors="replace"), truncated, False
+
+    try:
+        text, truncated, binary = await asyncio.to_thread(_read)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Lecture impossible : {exc}")
+    return {
+        "project": pname,
+        "path": rel,
+        "binary": binary,
+        "truncated": truncated,
+        "content": "" if binary else redact_secrets(text),
+    }
+
+
 @api_router.delete("/workspace/projects/{name}")
 async def delete_project(
     name: str,

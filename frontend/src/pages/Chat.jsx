@@ -54,6 +54,7 @@ import {
   Activity,
   RefreshCw,
   Info,
+  Eye,
 } from "lucide-react";
 import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
@@ -68,6 +69,7 @@ import PreviewButton from "@/components/PreviewButton";
 import { useChatHeaderSlot, useShell } from "@/context/ShellContext";
 import EmojiPicker from "@/components/EmojiPicker";
 import TicketsBoard from "@/components/TicketsBoard";
+import ProjectPanel from "@/components/project/ProjectPanel";
 
 const MAX_ATTACHMENTS = 10;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -138,6 +140,10 @@ export default function Chat() {
   // Largeur max du contenu : pleine largeur quand la barre est repliee
   // Colonne de conversation centree, 860px au maximum (maquette projet V2).
   const wrapW = "max-w-[860px]";
+  // Panneau du projet (apercu / code) : ferme par defaut, partage l'ecran avec
+  // la conversation, extensible en pleine largeur.
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelFull, setPanelFull] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [regenerating, setRegenerating] = useState(false);
@@ -1362,7 +1368,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="h-full w-full flex bg-[var(--bg-main)] text-white overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-[var(--bg-main)] text-white overflow-hidden">
       {/* EN SOMMEIL : la barre laterale (components/chat/Sidebar.jsx) n'est plus
           rendue sur l'ecran projet. Le composant, son etat (sidebarOpen,
           sidebarCollapsed) et tous ses callbacks (newConversation, rename,
@@ -1397,72 +1403,79 @@ export default function Chat() {
 
       {/* EN SOMMEIL avec la barre laterale : son fond cliquable mobile. */}
 
-      {/* Main */}
-      <main className="qf-projet flex-1 flex flex-col min-w-0">
-
-        {/* Bandeau discret : mémoire de contexte (Fetcher) du projet actif */}
-        {activeConv?.project && projectContext?.exists && (
-          <div className="border-b border-white/5 bg-white/[0.02] px-3 sm:px-4 lg:px-8 py-1.5">
-            <div className={`${wrapW} mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-gray-500`}>
-              <button
-                type="button"
-                onClick={() => setContextOpen((o) => !o)}
-                className="flex items-center gap-1.5 py-1.5 sm:py-0 text-gray-500 hover:text-[#05d9e8] transition-colors bg-transparent border-0 p-0 touch-manipulation"
-                title="Mémoire de contexte du projet (Fetcher)"
-                data-testid="context-badge"
-              >
-                <Brain className="w-3 h-3" />
-                <span>contexte</span>
-                <span className="text-[#05d9e8]">{projectContext.count || 0}</span>
-                <span className="text-gray-600">
-                  fait(s)
-                  {(projectContext.facts || []).length <
-                    (projectContext.count || 0) &&
-                    ` · ${(projectContext.facts || []).length} affichés`}
-                </span>
-              </button>
-              {(projectContext.snapshot?.stack || []).length > 0 && (
-                <span className="truncate max-w-full sm:max-w-[40%]">
-                  {projectContext.snapshot.stack.join(" · ")}
-                </span>
-              )}
-              {projectContext.snapshot?.git?.last_commit && (
-                <span className="truncate max-w-full sm:max-w-[35%] text-gray-600">
-                  ⎇ {projectContext.snapshot.git.branch || "?"} ·{" "}
-                  {projectContext.snapshot.git.last_commit}
-                </span>
-              )}
-            </div>
-            {/* Détail dépliable : les faits mémorisés, classés par priorité */}
-            {contextOpen && (projectContext.facts || []).length > 0 && (
-              <div className={`${wrapW} mx-auto mt-1.5 mb-1 border border-white/5 rounded-sm divide-y divide-white/5 max-h-[40vh] overflow-y-auto`}>
-                {(Array.isArray(projectContext.facts) ? projectContext.facts : []).map((f, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2 px-2 py-2 sm:py-1 text-[10px] font-mono"
-                  >
-                    <span
-                      className={
-                        "flex-shrink-0 px-1 rounded-sm " +
-                        (f.priority >= 4
-                          ? "text-[#ff2a6d]"
-                          : f.priority === 3
-                          ? "text-[#ffd700]"
-                          : f.priority === 2
-                          ? "text-[#05d9e8]"
-                          : "text-gray-600")
-                      }
-                      title={`priorité ${f.priority}`}
-                    >
-                      [{f.kind}]
-                    </span>
-                    <span className="text-gray-400 break-words">{f.text}</span>
-                  </div>
-                ))}
-              </div>
+      {/* Bandeau discret : mémoire de contexte (Fetcher) du projet actif */}
+      {activeConv?.project && projectContext?.exists && (
+        <div className="border-b border-white/5 bg-white/[0.02] px-3 sm:px-4 lg:px-8 py-1.5">
+          <div className={`${wrapW} mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-gray-500`}>
+            <button
+              type="button"
+              onClick={() => setContextOpen((o) => !o)}
+              className="flex items-center gap-1.5 py-1.5 sm:py-0 text-gray-500 hover:text-[#05d9e8] transition-colors bg-transparent border-0 p-0 touch-manipulation"
+              title="Mémoire de contexte du projet (Fetcher)"
+              data-testid="context-badge"
+            >
+              <Brain className="w-3 h-3" />
+              <span>contexte</span>
+              <span className="text-[#05d9e8]">{projectContext.count || 0}</span>
+              <span className="text-gray-600">
+                fait(s)
+                {(projectContext.facts || []).length <
+                  (projectContext.count || 0) &&
+                  ` · ${(projectContext.facts || []).length} affichés`}
+              </span>
+            </button>
+            {(projectContext.snapshot?.stack || []).length > 0 && (
+              <span className="truncate max-w-full sm:max-w-[40%]">
+                {projectContext.snapshot.stack.join(" · ")}
+              </span>
+            )}
+            {projectContext.snapshot?.git?.last_commit && (
+              <span className="truncate max-w-full sm:max-w-[35%] text-gray-600">
+                ⎇ {projectContext.snapshot.git.branch || "?"} ·{" "}
+                {projectContext.snapshot.git.last_commit}
+              </span>
             )}
           </div>
-        )}
+          {/* Détail dépliable : les faits mémorisés, classés par priorité */}
+          {contextOpen && (projectContext.facts || []).length > 0 && (
+            <div className={`${wrapW} mx-auto mt-1.5 mb-1 border border-white/5 rounded-sm divide-y divide-white/5 max-h-[40vh] overflow-y-auto`}>
+              {(Array.isArray(projectContext.facts) ? projectContext.facts : []).map((f, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-2 px-2 py-2 sm:py-1 text-[10px] font-mono"
+                >
+                  <span
+                    className={
+                      "flex-shrink-0 px-1 rounded-sm " +
+                      (f.priority >= 4
+                        ? "text-[#ff2a6d]"
+                        : f.priority === 3
+                        ? "text-[#ffd700]"
+                        : f.priority === 2
+                        ? "text-[#05d9e8]"
+                        : "text-gray-600")
+                    }
+                    title={`priorité ${f.priority}`}
+                  >
+                    [{f.kind}]
+                  </span>
+                  <span className="text-gray-400 break-words">{f.text}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Rangee : conversation a gauche, panneau du projet a droite. */}
+      <div className="flex flex-1 min-h-0 min-w-0">
+
+      {/* Main */}
+      <main
+        className={`qf-projet flex flex-col min-w-0 ${
+          panelOpen ? (panelFull ? "hidden" : "flex-[0_0_42%]") : "flex-1"
+        }`}
+      >
 
         {/* Messages */}
         {activeId && (
@@ -1477,19 +1490,25 @@ export default function Chat() {
               aria-label="Informations sur le projet"
               title="Informations sur le projet"
               data-testid="project-info-btn"
-              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#2a2f6e] bg-[rgba(10,23,71,.85)] text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+              className="qf-round-btn bg-[rgba(10,23,71,.85)]"
             >
               <Info className="h-4 w-4" />
             </button>
-            <PreviewButton
-              project={activeConv.project}
-              previewUrl={
-                projectUrls[activeConv.project] ?? activeConv.preview_url ?? ""
-              }
-              onSaved={(url) =>
-                setProjectUrls((prev) => ({ ...prev, [activeConv.project]: url }))
-              }
-            />
+            {/* EN SOMMEIL : components/PreviewButton.jsx (pastille de phase,
+                demarrage/arret, journaux, edition d'URL). Tout l'etat du
+                serveur vit desormais dans le panneau du projet. Le fichier
+                reste en place. */}
+            <button
+              type="button"
+              onClick={() => setPanelOpen((o) => !o)}
+              aria-pressed={panelOpen}
+              aria-label="Aperçu du projet"
+              title="Aperçu du projet"
+              data-testid="preview-btn"
+              className={`qf-round-btn bg-[rgba(10,23,71,.85)] ${panelOpen ? "is-on" : ""}`}
+            >
+              <Eye className="h-4 w-4" />
+            </button>
           </div>
         )}
         <div ref={messagesContainerRef} onScroll={handleMessagesScroll} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
@@ -2027,6 +2046,22 @@ export default function Chat() {
           </div>
         </div>
       </main>
+
+      {panelOpen && activeConv?.project && (
+        <ProjectPanel
+          project={activeConv.project}
+          previewUrl={
+            projectUrls[activeConv.project] ?? activeConv.preview_url ?? ""
+          }
+          full={panelFull}
+          onToggleFull={() => setPanelFull((f) => !f)}
+          onClose={() => {
+            setPanelOpen(false);
+            setPanelFull(false);
+          }}
+        />
+      )}
+      </div>
     </div>
   );
 }
