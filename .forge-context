@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-11T23:41:30.795715+00:00
+# Dernière mise à jour : 2026-12-12T19:51:47.581160+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 06b7397 hub(hero): cassure supprimée à la jonction entre le hero et la grille.
+- Git : branche vibecoding-newserv, dernier commit 2a33545 revert(frontend) : retour à l'état du commit 06b7397, refonte de l'écran projet annulée.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,9 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-11T01_18_06_155Z-debug-0.log
-  .npm/_logs/2026-12-11T01_47_48_192Z-debug-0.log
-  .npm/_logs/2026-12-11T01_47_51_674Z-debug-0.log
   .npm/_logs/2026-12-11T02_01_09_450Z-debug-0.log
   .npm/_logs/2026-12-11T16_23_10_356Z-debug-0.log
   .npm/_logs/2026-12-11T17_53_22_934Z-debug-0.log
@@ -34,6 +31,9 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-11T22_22_46_449Z-debug-0.log
   .npm/_logs/2026-12-11T22_40_58_741Z-debug-0.log
   .npm/_logs/2026-12-11T22_41_02_688Z-debug-0.log
+  .npm/_logs/2026-12-11T23_42_08_232Z-debug-0.log
+  .npm/_logs/2026-12-12T19_34_22_084Z-debug-0.log
+  .npm/_logs/2026-12-12T19_34_30_102Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -85,6 +85,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] Arrête-toi après, et donne-moi les commits, les fichiers touchés et ce qui reste à brancher.
   [architecture] Place-toi sur la branche et vérifie le repère :
   [architecture] ARCHITECTURE CIBLE L'application est une coquille : un header unique, permanent, et sous lui une zone de contenu qui change selon l'écran courant.
+  [architecture] contexte (nombre de faits, branche, dernier commit) et le bouton Aperçu.
   [architecture] BARRE DE CONTEXTE La barre fine sous le header, avec le nombre de faits en contexte, la branche et le dernier commit, est conservée telle quelle avec les mêmes fonctions, au style de la V2.
   [architecture] Ne me réponds pas que fond-hub.png serait absent : elle est dans le dépôt, sous frontend/src/assets/hub/fond-hub.png, et elle s'affiche bien en production.
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
@@ -106,4 +107,3 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] - Un commit par étape (thème, header, endpoint atelier, hero, projets, bas de page).
   [architecture] nom, date, branche ;
   [architecture] Projet : copie du depot de la Forge.
-  [variable] sandbox: bwrap

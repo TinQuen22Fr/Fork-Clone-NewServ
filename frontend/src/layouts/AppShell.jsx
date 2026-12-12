@@ -25,10 +25,13 @@ export default function AppShell() {
 
   return (
     <div className="qf-theme flex h-full w-full flex-col overflow-hidden bg-[var(--bg-main)] text-white">
+      {/* chatSlot={null} : les elements de l'ancienne barre de session ne sont
+          plus montes dans le header V2. Le slot reste publie par Chat.jsx (code
+          en sommeil), il n'est simplement plus transmis au header. */}
       <HubHeader
         openProjects={openProjects}
         activeProject={activeProject}
-        chatSlot={chatSlot}
+        chatSlot={null}
         onOpenProject={(p) => navigate("/chat", { state: { project: p.name } })}
         onCloseProject={(name) => {
           closeOpenProject(name);

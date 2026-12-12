@@ -16,7 +16,7 @@ import MessageBlocks from "@/components/MessageBlocks";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/fr";
-import { Copy, Check, Volume2, Square, ThumbsUp, ThumbsDown, RotateCcw, RotateCw, Terminal, Paperclip, Trash2 } from "lucide-react";
+import { Copy, Check, Volume2, Square, ThumbsUp, ThumbsDown, RotateCcw, RotateCw, Terminal, Paperclip, Trash2, ChevronDown } from "lucide-react";
 
 dayjs.extend(relativeTime);
 dayjs.locale("fr");
@@ -122,6 +122,57 @@ function splitForSpeech(md, maxLen = 350) {
   return out;
 }
 
+// Repli des messages utilisateur : au-dela de ces seuils, le message est
+// tronque derriere un degrade avec un bouton « Afficher plus ».
+const USER_MSG_FOLD_LINES = 6;
+const USER_MSG_FOLD_CHARS = 420;
+
+// Bouton d'action rond de la barre qui apparait au survol (classe .qf-meta).
+// Petite tete de robot affichee a gauche des reponses de l'agent.
+function RobotHead() {
+  return (
+    <div
+      role="img"
+      aria-label="Agent"
+      data-testid="agent-avatar"
+      className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-[9px] border border-[#f800e3] bg-[rgba(10,23,71,.8)] shadow-[0_0_10px_rgba(248,0,227,.4)]"
+    >
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#f800e3"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="4" y="8" width="16" height="12" rx="3" />
+        <path d="M12 4v4M2 13h2M20 13h2" />
+        <circle cx="9" cy="13.5" r="1.2" fill="#f800e3" stroke="none" />
+        <circle cx="15" cy="13.5" r="1.2" fill="#f800e3" stroke="none" />
+        <path d="M9.5 17h5" />
+      </svg>
+    </div>
+  );
+}
+
+function HoverIconButton({ onClick, title, testId, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      data-testid={testId}
+      className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#2a2f6e] bg-transparent text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+    >
+      {children}
+    </button>
+  );
+}
+
 function ActionButton({ onClick, title, active, testId, children }) {
   return (
     <button
@@ -153,7 +204,10 @@ function ChatMessage({
   onRollbackStep,
 }) {
   const isUser = message.role === "user";
+  // Heure du message. Le temps ecoule (dayjs .fromNow) n'est plus affiche.
+  const hhmm = message.created_at ? dayjs(message.created_at).format("HH:mm") : "";
   const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [ttsError, setTtsError] = useState("");
   const [copiedTools, setCopiedTools] = useState(false);
   const [copiedStep, setCopiedStep] = useState(null);
@@ -239,70 +293,120 @@ function ChatMessage({
   };
 
   if (isUser) {
+    // Repli : au-dela de USER_MSG_FOLD_LINES lignes, le message est tronque
+    // avec un degrade et un bouton « Afficher plus ». Le repli se fait sur le
+    // nombre de lignes du texte, sans mesure du DOM.
+    // ponytail: repli estime au nombre de lignes logiques, pas a la hauteur
+    // rendue. Passer a une mesure par ResizeObserver si des lignes tres
+    // longues (qui se replient a l'affichage) faussent le seuil.
+    const lineCount = (message.content || "").split("\n").length;
+    const foldable =
+      lineCount > USER_MSG_FOLD_LINES ||
+      (message.content || "").length > USER_MSG_FOLD_CHARS;
+    const folded = foldable && !expanded;
+
     return (
       <div
-        className="flex justify-end mb-6 fade-in-up group"
+        className="qf-act flex flex-col items-end gap-2 mb-6 fade-in-up"
         data-testid="chat-message-user"
       >
-        <div className="max-w-[88%] sm:max-w-[80%] min-w-0 flex flex-col items-end">
-          {(message.attachments?.length > 0 ||
-            message.has_image ||
-            message.file_name) && (
-            <div className="mb-2 flex flex-wrap gap-1.5 justify-end">
-              {(message.attachments?.length
-                ? message.attachments.map((a) => a.name)
-                : [message.file_name || "image"]
-              ).map((name, i) => (
-                <span
-                  key={`${name}-${i}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-[#ffd700] border border-[#ffd700]/40 bg-[#ffd700]/10 px-2 py-1 max-w-[220px]"
-                  data-testid={`attachment-chip-${message.id}-${i}`}
-                >
-                  <Paperclip className="w-3 h-3 flex-shrink-0" />
-                  <span className="truncate">{name}</span>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="bg-[#ffd700] text-black border-2 border-black p-4 font-medium rounded-br-none shadow-[4px_4px_0_0_#ff2a6d] whitespace-pre-wrap break-words">
-            {message.content}
+        {(message.attachments?.length > 0 ||
+          message.has_image ||
+          message.file_name) && (
+          <div className="flex flex-wrap gap-2 justify-end">
+            {(message.attachments?.length
+              ? message.attachments.map((a) => a.name)
+              : [message.file_name || "image"]
+            ).map((name, i) => (
+              <span
+                key={`${name}-${i}`}
+                className="inline-flex items-center gap-[7px] rounded-lg border border-[#2a2f6e] bg-[rgba(10,23,71,.7)] px-2.5 py-[5px] font-mono text-xs font-medium text-[#b9b6d6] max-w-[220px]"
+                data-testid={`attachment-chip-${message.id}-${i}`}
+              >
+                <Paperclip className="w-3 h-3 flex-shrink-0 text-[#27d5f6]" />
+                <span className="truncate">{name}</span>
+              </span>
+            ))}
           </div>
-          <div className="mt-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        )}
+
+        <div
+          className={`qf-glass relative max-w-full min-w-0 rounded-[14px] border border-[#3b41a0] bg-[rgba(20,21,71,.78)] px-[18px] pt-4 ${
+            foldable ? "pb-10" : "pb-4"
+          }`}
+        >
+          <p
+            className="m-0 whitespace-pre-wrap break-words leading-[1.6] text-[#e8e6f5] overflow-hidden"
+            style={
+              folded
+                ? {
+                    display: "-webkit-box",
+                    WebkitBoxOrient: "vertical",
+                    WebkitLineClamp: USER_MSG_FOLD_LINES,
+                  }
+                : undefined
+            }
+            data-testid={`user-msg-body-${message.id}`}
+          >
+            {message.content}
+          </p>
+          {folded && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-px right-px bottom-[33px] h-[54px] rounded-b-[13px]"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(20,21,71,0), rgba(20,21,71,.95))",
+              }}
+            />
+          )}
+          {foldable && (
             <button
               type="button"
-              onClick={copyUser}
-              title={copied ? "Copié" : "Copier"}
-              aria-label={copied ? "Copié" : "Copier"}
-              data-testid={`copy-user-msg-${message.id}`}
-              className="p-1 text-gray-600 hover:text-[#ffd700]"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              data-testid={`toggle-user-msg-${message.id}`}
+              className="absolute right-[14px] bottom-2.5 flex items-center gap-1.5 rounded-lg border border-[#2a2f6e] bg-[rgba(5,3,12,.7)] px-[11px] py-[5px] text-xs font-medium text-[#27d5f6] hover:border-[#3b41a0] transition-colors"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {expanded ? "Afficher moins" : "Afficher plus"}
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  expanded ? "rotate-180" : ""
+                }`}
+              />
             </button>
-            {onReplay && (
-              <button
-                type="button"
-                onClick={() => onReplay(message)}
-                title="Rejouer ce prompt"
-                aria-label="Rejouer ce prompt"
-                data-testid={`replay-msg-${message.id}`}
-                className="p-1 text-gray-600 hover:text-[#ffd700]"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(message.id)}
-                title="Supprimer ce message"
-                aria-label="Supprimer ce message"
-                data-testid={`delete-msg-${message.id}`}
-                className="p-1 text-gray-600 hover:text-[#ff2a6d]"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          )}
+        </div>
+
+        <div className="qf-meta flex items-center gap-2">
+          <span className="font-mono text-[11px] font-medium text-[#7a77a0]">
+            {hhmm}
+          </span>
+          <HoverIconButton
+            onClick={copyUser}
+            title={copied ? "Copié" : "Copier le message"}
+            testId={`copy-user-msg-${message.id}`}
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          </HoverIconButton>
+          {onReplay && (
+            <HoverIconButton
+              onClick={() => onReplay(message)}
+              title="Rejouer depuis ce message"
+              testId={`replay-msg-${message.id}`}
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+            </HoverIconButton>
+          )}
+          {onDelete && (
+            <HoverIconButton
+              onClick={() => onDelete(message.id)}
+              title="Supprimer ce message"
+              testId={`delete-msg-${message.id}`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </HoverIconButton>
+          )}
         </div>
       </div>
     );
@@ -407,19 +511,15 @@ function ChatMessage({
     (message.blocks_count ?? 0) > 0;
 
   const feedback = message.feedback || null;
-  const ts = message.created_at ? dayjs(message.created_at).fromNow() : "";
+  const ts = hhmm;
 
   return (
     <div
-      className="flex gap-4 mb-6 fade-in-up"
+      className="qf-act flex gap-3 mb-6 fade-in-up"
       data-testid="chat-message-assistant"
     >
-      <img
-        src={AI_AVATAR}
-        alt="AI"
-        className="w-10 h-10 border-2 border-white/30 object-cover flex-shrink-0"
-      />
-      <div className="flex-1 max-w-[88%] sm:max-w-[80%] min-w-0">
+      <RobotHead />
+      <div className="flex-1 min-w-0">
         <div className="text-xs uppercase tracking-[0.2em] text-[#05d9e8] font-bold mb-2 flex items-center gap-2 flex-wrap">
           <span data-testid={`msg-provider-${message.id}`}>
             {"// "}
@@ -672,7 +772,7 @@ function ChatMessage({
             streaming={message.streaming}
           />
         ) : (message.content || message.streaming) ? (
-          <div className="bg-transparent text-white border-2 border-white/20 p-4 rounded-bl-none shadow-[4px_4px_0_0_rgba(5,217,232,0.4)]">
+          <div className="qf-glass rounded-[14px] border border-[#2a2f6e] bg-[rgba(20,21,71,.6)] px-4 py-3.5 text-[#e8e6f5]">
             <div className="md-body">
               <MarkdownBody>{message.content}</MarkdownBody>
               {message.streaming && (
@@ -688,7 +788,7 @@ function ChatMessage({
         {/* Action bar */}
         {!message.streaming && (
         <div
-          className="flex items-center gap-1 mt-2"
+          className="qf-meta flex items-center gap-2 mt-2"
           data-testid={`msg-actions-${message.id}`}
         >
           <ActionButton
@@ -758,7 +858,7 @@ function ChatMessage({
 
           {ts && (
             <span
-              className="ml-2 text-[11px] text-gray-600 font-mono"
+              className="ml-auto text-[11px] font-mono font-medium text-[#7a77a0]"
               data-testid={`msg-timestamp-${message.id}`}
             >
               {ts}

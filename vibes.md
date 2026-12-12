@@ -223,3 +223,18 @@
 - Intention : remettre `frontend/` exactement dans l'état du commit 06b7397, annuler les deux interventions sur l'écran projet. Backend non touché.
 - Friction : `git rm -r --quiet frontend` refusé (modifications locales) → `git rm -r -f --quiet frontend`. Les fichiers non suivis (`frontend/src/assets/projet/`, `ProjectLoading.jsx`, `ProjectTabs.jsx`) survivaient au `git rm`, supprimés à la main. Aucune vérification visuelle possible (pas de preview).
 - Suite : attendre la prochaine consigne de refonte.
+
+## 2026-12-12 — Écran projet : retrait des restes de l'ancien header
+- Intention : ne plus rendre, sur /chat, la barre de session (via `chatSlot`), le hamburger, la barre latérale et son fond mobile ; garder la barre de contexte et le bouton Aperçu.
+- Friction : `ChatSessionBar` était monté par `HubHeader.jsx` (intouchable) ; coupé en passant `chatSlot={null}` depuis `AppShell.jsx`. `PreviewButton` n'existait que dans cette barre : remonté dans `Chat.jsx`. 9 warnings eslint `no-unused-vars` attendus (code en sommeil conservé). Aucune vérification visuelle possible.
+- Suite : attendre la consigne pour replacer les éléments en sommeil (sidebar, titre de conversation, badges, chantiers).
+
+## 2026-12-12 — Résumé d'historique de conversation
+- **Intention** : Fusionner et restituer sous forme de puces concises l'intégralité de l'historique de conversation (ancien + récent) sans perte d'information technique, de choix ou d'instruction.
+- **Friction** : Aucune.
+- **Suite** : Délivrer la réponse texte finale à l'utilisateur sans préambule ni postambule.
+
+## 2026-12-12 — Ecran projet V2 (Apercu flottant, chargement, conversation)
+- **Intention** : replacer le bouton Apercu en flottant haut-droite avec un bouton « i », remplacer les squelettes par l'ecran de chargement sur fond projet, restyler la colonne de conversation (860px, messages utilisateur replies, lignes d'action, diff).
+- **Friction** : rien verifie visuellement (aucune capture) ; lignes d'action classees par heuristique sur le nom d'outil et la commande, pas par une donnee du backend ; les selecteurs de test de l'ancienne barre de session restent absents du DOM.
+- **Suite** : brancher le contenu du bouton « i » (informations projet), ou faire remonter le type d'action depuis le backend.

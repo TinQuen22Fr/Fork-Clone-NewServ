@@ -9,8 +9,9 @@
  */
 
 import React, { useState } from "react";
-import { Copy, Check, Terminal, ChevronRight } from "lucide-react";
+import { Copy, Check, ChevronRight, Eye, Pencil, TerminalSquare, CheckCheck } from "lucide-react";
 import MarkdownBody from "@/components/MarkdownBody";
+import { actionKind, isDiff } from "@/lib/actionKind";
 
 // Etape 6 (chantier rendu-blocs) : rendu « liste de blocs types » unifie.
 //
@@ -27,21 +28,70 @@ import MarkdownBody from "@/components/MarkdownBody";
 
 function toolArg(input) {
   if (!input || typeof input !== "object") return "";
-  return input.command || input.path || JSON.stringify(input);
+  return input.command || input.path || input.url || input.query || JSON.stringify(input);
 }
 
-// Entree d'outil « a la Emergent » : ligne d'appel + chevron qui deplie la
-// sortie. Repliee par defaut. `output` peut etre absent tant que le detail
-// complet n'est pas charge (on affiche alors un placeholder).
+const KIND_META = {
+  lu: { label: "lu", Icon: Eye, color: "#27d5f6", argColor: "#9df7c4" },
+  ecrit: { label: "écrit", Icon: Pencil, color: "#f800e3", argColor: "#9df7c4" },
+  execute: { label: "exécuté", Icon: TerminalSquare, color: "#2ee87a", argColor: "#e8e6f5" },
+  verifie: { label: "vérifié", Icon: CheckCheck, color: "#2ee87a", argColor: "#9a97b8" },
+};
+
+// Rend un diff unifie avec numeros de ligne : retraits en rouge, ajouts en
+// vert, contexte neutre. Les numeros suivent le fichier cible quand un en-tete
+// `@@ -a,b +c,d @@` est present, sinon ils comptent les lignes affichees.
+function DiffView({ text }) {
+  const lines = text.split("\n");
+  let no = 0;
+  return (
+    <div className="font-mono text-[12.5px] leading-[1.75] bg-[#07061a] overflow-x-auto">
+      {lines.map((line, idx) => {
+        const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line);
+        if (hunk) no = parseInt(hunk[1], 10) - 1;
+        const added = line.startsWith("+") && !line.startsWith("+++");
+        const removed = line.startsWith("-") && !line.startsWith("---");
+        if (!removed) no += 1;
+        const bg = added
+          ? "rgba(46,232,122,.12)"
+          : removed
+          ? "rgba(255,60,80,.12)"
+          : "transparent";
+        const numColor = added ? "#2ee87a" : removed ? "#ff6b80" : "#4f4c73";
+        const txtColor = added ? "#9df7c4" : removed ? "#ffb3bf" : "#b9b6d6";
+        return (
+          <div key={idx} className="flex" style={{ background: bg }}>
+            <span
+              className="w-[52px] flex-shrink-0 text-right pr-3 select-none"
+              style={{ color: numColor }}
+            >
+              {hunk ? "" : removed ? "" : no}
+            </span>
+            <span className="whitespace-pre-wrap break-all" style={{ color: txtColor }}>
+              {line || " "}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Ligne compacte d'action de l'agent : icone selon le type, chemin ou commande
+// en couleur, coche verte, chevron pour deplier. Depliee, la sortie s'affiche
+// en diff (numeros de ligne, retraits rouges, ajouts verts) ou en texte brut.
 function ToolEntry({ call, output, messageId }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const seq = call?.seq ?? output?.seq ?? 0;
   const tool = call?.tool ?? output?.tool;
-  const input = call?.input;
+  const arg = toolArg(call?.input);
   const out = output?.output;
   const exitCode = output?.exit_code;
   const truncated = output?.truncated;
+  const failed = exitCode != null && exitCode !== 0;
+  const meta = KIND_META[actionKind(tool, arg)] || KIND_META.execute;
+  const Icon = meta.Icon;
 
   const copy = async (e) => {
     e.stopPropagation();
@@ -55,61 +105,67 @@ function ToolEntry({ call, output, messageId }) {
   };
 
   return (
-    <div
-      className="border-l-2 border-[#05d9e8]/50 bg-[#05d9e8]/5"
-      data-testid={`tool-entry-${messageId}-${seq}`}
-    >
+    <div data-testid={`tool-entry-${messageId}-${seq}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-start gap-2 px-2 py-1.5 text-left text-[#05d9e8] font-mono text-xs hover:bg-[#05d9e8]/10 transition-colors"
         aria-expanded={open}
         data-testid={`tool-toggle-${messageId}-${seq}`}
+        className="qf-row flex w-full items-center gap-2.5 rounded-[11px] border border-[#2a2f6e] bg-[rgba(10,23,71,.72)] px-3 py-2.5 text-left"
       >
-        <ChevronRight
-          className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 transition-transform ${
-            open ? "rotate-90" : ""
-          }`}
-        />
-        <Terminal className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-        <span className="flex-1 break-all">
-          {tool}({toolArg(input)})
+        <Icon className="h-4 w-4 flex-shrink-0" style={{ color: meta.color }} />
+        <span className="flex-shrink-0 font-mono text-xs font-medium text-[#b9b6d6]">
+          {meta.label}
         </span>
-        {exitCode != null && (
+        <span
+          className="truncate font-mono text-[12.5px] font-medium"
+          style={{ color: meta.argColor }}
+        >
+          {arg || tool}
+        </span>
+        <span className="flex-1" />
+        {truncated && (
+          <span className="flex-shrink-0 font-mono text-[10px] text-[#7a77a0]">
+            tronquee
+          </span>
+        )}
+        {failed ? (
           <span
-            className={`flex-shrink-0 font-mono text-[10px] px-1 py-0.5 border ${
-              exitCode === 0
-                ? "text-green-400 border-green-400/40"
-                : "text-[#ff2a6d] border-[#ff2a6d]/40"
-            }`}
+            className="flex-shrink-0 font-mono text-[11px] text-[#ff6b80]"
+            data-testid={`tool-exit-${messageId}-${seq}`}
           >
             exit {exitCode}
           </span>
+        ) : (
+          <Check className="h-[15px] w-[15px] flex-shrink-0 text-[#2ee87a]" strokeWidth={2.4} />
         )}
-        <span className="flex-shrink-0 text-[10px] uppercase tracking-wider text-gray-500">
-          étape {(call?.step_index ?? output?.step_index ?? 0) + 1}
-        </span>
+        <ChevronRight
+          className={`h-[15px] w-[15px] flex-shrink-0 text-[#7a77a0] transition-transform ${
+            open ? "rotate-90" : ""
+          }`}
+        />
       </button>
       {open && (
-        <div className="px-3 pb-2 pl-7">
-          <div className="flex items-center gap-2 mb-1">
+        <div className="mt-1.5 overflow-hidden rounded-[11px] border border-[#2a2f6e]">
+          {isDiff(out) ? (
+            <DiffView text={out} />
+          ) : (
+            <pre className="m-0 max-h-64 overflow-auto bg-[#07061a] p-3 font-mono text-[12px] leading-[1.6] text-[#b9b6d6] whitespace-pre-wrap break-all">
+              {out != null && out !== "" ? out : "Chargement…"}
+            </pre>
+          )}
+          <div className="flex items-center justify-end gap-2 border-t border-[#2a2f6e] bg-[rgba(10,23,71,.5)] px-2 py-1.5">
             <button
               type="button"
               onClick={copy}
-              className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-gray-500 hover:text-[#ffd700] transition-colors"
               title="Copier cette sortie"
               data-testid={`copy-block-output-${messageId}-${seq}`}
+              className="flex items-center gap-1.5 rounded-md border border-[#2a2f6e] px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
             >
-              {copied ? <Check className="w-3 h-3 text-[#ffd700]" /> : <Copy className="w-3 h-3" />}
-              {copied ? "Copié" : "Copier la sortie"}
+              {copied ? <Check className="h-3 w-3 text-[#2ee87a]" /> : <Copy className="h-3 w-3" />}
+              {copied ? "Copie" : "Copier"}
             </button>
-            {truncated && (
-              <span className="text-[10px] text-gray-500 font-mono">(sortie tronquée)</span>
-            )}
           </div>
-          <pre className="bg-black/50 p-2 text-[11px] text-gray-300 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">
-            {out != null && out !== "" ? out : "Chargement…"}
-          </pre>
         </div>
       )}
     </div>
@@ -168,7 +224,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
   const items = pairBlocks(sorted);
 
   return (
-    <div className="space-y-3" data-testid={`blocks-${message.id}`}>
+    <div className="flex flex-col gap-2.5" data-testid={`blocks-${message.id}`}>
       {items.map((item) => {
         if (item.kind === "tool") {
           return (
@@ -185,7 +241,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
           return (
             <div
               key={block.seq}
-              className="bg-transparent text-white border-2 border-white/20 p-4 rounded-bl-none shadow-[4px_4px_0_0_rgba(5,217,232,0.4)]"
+              className="qf-glass rounded-[14px] border border-[#2a2f6e] bg-[rgba(20,21,71,.6)] px-4 py-3.5 text-[#e8e6f5]"
             >
               <div className="md-body">
                 <MarkdownBody>{block.text}</MarkdownBody>

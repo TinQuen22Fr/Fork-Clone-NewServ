@@ -53,6 +53,7 @@ import {
   Brain,
   Activity,
   RefreshCw,
+  Info,
 } from "lucide-react";
 import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
@@ -60,7 +61,10 @@ import { useTheme } from "@/hooks/useTheme";
 import useDictation from "@/hooks/useDictation";
 import EmptyChat from "@/components/chat/EmptyChat";
 import MessagesSkeleton from "@/components/chat/MessagesSkeleton";
-import Sidebar from "@/components/chat/Sidebar"
+import ProjectLoading from "@/components/chat/ProjectLoading";
+// EN SOMMEIL : Sidebar reste dans le depot (@/components/chat/Sidebar) mais
+// n'est plus montee sur l'ecran projet. Reimporter pour la rebrancher.
+import PreviewButton from "@/components/PreviewButton";
 import { useChatHeaderSlot, useShell } from "@/context/ShellContext";
 import EmojiPicker from "@/components/EmojiPicker";
 import TicketsBoard from "@/components/TicketsBoard";
@@ -132,7 +136,8 @@ export default function Chat() {
     }
   }, [sidebarCollapsed]);
   // Largeur max du contenu : pleine largeur quand la barre est repliee
-  const wrapW = sidebarCollapsed ? "max-w-none" : "max-w-3xl";
+  // Colonne de conversation centree, 860px au maximum (maquette projet V2).
+  const wrapW = "max-w-[860px]";
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [regenerating, setRegenerating] = useState(false);
@@ -1358,31 +1363,10 @@ export default function Chat() {
 
   return (
     <div className="h-full w-full flex bg-[var(--bg-main)] text-white overflow-hidden">
-      {/* Sidebar (extrait -> components/chat/Sidebar.jsx) */}
-      <Sidebar
-        sidebarOpen={sidebarOpen}
-        collapsed={sidebarCollapsed}
-        onCollapse={() => setSidebarCollapsed(true)}
-        onClose={() => setSidebarOpen(false)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        conversations={conversations}
-        activeId={activeId}
-        onSelectConversation={(id) => {
-          setActiveId(id);
-          setSidebarOpen(false);
-        }}
-        onNewConversation={newConversation}
-        editingId={editingId}
-        editingTitle={editingTitle}
-        onEditingTitleChange={setEditingTitle}
-        onStartRename={startRename}
-        onCancelRename={cancelRename}
-        onSubmitRename={submitRename}
-        onDeleteConversation={deleteConversation}
-        user={user}
-        onLogout={logout}
-      />
+      {/* EN SOMMEIL : la barre laterale (components/chat/Sidebar.jsx) n'est plus
+          rendue sur l'ecran projet. Le composant, son etat (sidebarOpen,
+          sidebarCollapsed) et tous ses callbacks (newConversation, rename,
+          delete...) restent en place et seront replaces ailleurs. */}
 
 
       <TicketsBoard open={ticketsOpen} onOpenChange={setTicketsOpen} />
@@ -1411,24 +1395,10 @@ export default function Chat() {
         </div>
       )}
 
-      {/* Fond cliquable quand le tiroir est ouvert sur mobile/tablette */}
-      {sidebarOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-20 bg-black/70"
-          role="button"
-          tabIndex={-1}
-          aria-label="Fermer le menu latéral"
-          onClick={() => setSidebarOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" || e.key === "Enter") setSidebarOpen(false);
-          }}
-          data-testid="sidebar-backdrop"
-        />
-      )}
+      {/* EN SOMMEIL avec la barre laterale : son fond cliquable mobile. */}
 
       {/* Main */}
-      <main className="flex-1 flex flex-col min-w-0">
-        {/* La barre de session vit dans le header permanent (AppShell) */}
+      <main className="qf-projet flex-1 flex flex-col min-w-0">
 
         {/* Bandeau discret : mémoire de contexte (Fetcher) du projet actif */}
         {activeConv?.project && projectContext?.exists && (
@@ -1496,10 +1466,38 @@ export default function Chat() {
 
         {/* Messages */}
         {activeId && (
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        {/* Les elements de l'ancienne barre de session sont en sommeil. Le
+            bouton Apercu flotte en haut a droite de la zone de conversation,
+            precede du bouton rond « i » (informations projet, sans contenu). */}
+        {activeConv?.project && (
+          <div className="qf-glass absolute top-[14px] right-5 z-20 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Informations sur le projet"
+              title="Informations sur le projet"
+              data-testid="project-info-btn"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#2a2f6e] bg-[rgba(10,23,71,.85)] text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+            >
+              <Info className="h-4 w-4" />
+            </button>
+            <PreviewButton
+              project={activeConv.project}
+              previewUrl={
+                projectUrls[activeConv.project] ?? activeConv.preview_url ?? ""
+              }
+              onSaved={(url) =>
+                setProjectUrls((prev) => ({ ...prev, [activeConv.project]: url }))
+              }
+            />
+          </div>
+        )}
         <div ref={messagesContainerRef} onScroll={handleMessagesScroll} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
           <div className={`${wrapW} mx-auto`} data-testid="messages-container">
+            {/* EN SOMMEIL : MessagesSkeleton (blocs clignotants), remplace par
+                l'ecran de chargement du projet. Le fichier reste en place. */}
             {activeId && messages.length === 0 && loadingMsgs && (
-              <MessagesSkeleton />
+              <ProjectLoading />
             )}
             {activeId && messages.length === 0 && !loadingMsgs && (
               <EmptyChat />
@@ -1548,11 +1546,11 @@ export default function Chat() {
               )
             )}
             {lastAssistantId && !sending && (
-              <div className="mt-4 mb-2 flex flex-wrap gap-2">
+              <div className="qf-act mt-4 mb-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={runSecurityAudit}
-                  className="security-audit-btn"
+                  className="qf-action-btn"
                   data-testid="security-audit-btn"
                   title="Lancer un audit de sécurité du workspace"
                 >
@@ -1563,7 +1561,7 @@ export default function Chat() {
                   type="button"
                   onClick={exportAuditPdf}
                   disabled={exportingAuditPdf}
-                  className="security-audit-btn"
+                  className="qf-action-btn"
                   data-testid="export-audit-pdf-btn"
                   title="Télécharger le rapport d'audit de sécurité au format PDF"
                 >
@@ -1614,6 +1612,7 @@ export default function Chat() {
             )}
             <div ref={messagesEndRef} />
           </div>
+        </div>
         </div>
         )}
 
