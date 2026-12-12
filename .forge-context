@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-12T19:51:47.581160+00:00
+# Dernière mise à jour : 2026-12-12T21:20:15.645168+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 2a33545 revert(frontend) : retour à l'état du commit 06b7397, refonte de l'écran projet annulée.
+- Git : branche vibecoding-newserv, dernier commit c9a3283 refonte(projet) : ancien header retiré de l'écran projet, chargement et conversation V2.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,17 +23,17 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-11T02_01_09_450Z-debug-0.log
-  .npm/_logs/2026-12-11T16_23_10_356Z-debug-0.log
-  .npm/_logs/2026-12-11T17_53_22_934Z-debug-0.log
-  .npm/_logs/2026-12-11T18_03_28_882Z-debug-0.log
-  .npm/_logs/2026-12-11T22_22_42_428Z-debug-0.log
-  .npm/_logs/2026-12-11T22_22_46_449Z-debug-0.log
-  .npm/_logs/2026-12-11T22_40_58_741Z-debug-0.log
-  .npm/_logs/2026-12-11T22_41_02_688Z-debug-0.log
-  .npm/_logs/2026-12-11T23_42_08_232Z-debug-0.log
-  .npm/_logs/2026-12-12T19_34_22_084Z-debug-0.log
-  .npm/_logs/2026-12-12T19_34_30_102Z-debug-0.log
+  .npm/_logs/2026-12-12T19_57_35_769Z-debug-0.log
+  .npm/_logs/2026-12-12T19_57_40_935Z-debug-0.log
+  .npm/_logs/2026-12-12T19_57_43_702Z-debug-0.log
+  .npm/_logs/2026-12-12T19_57_48_015Z-debug-0.log
+  .npm/_logs/2026-12-12T19_57_48_331Z-debug-0.log
+  .npm/_logs/2026-12-12T19_58_27_916Z-debug-0.log
+  .npm/_logs/2026-12-12T19_58_38_997Z-debug-0.log
+  .npm/_logs/2026-12-12T19_59_19_871Z-debug-0.log
+  .npm/_logs/2026-12-12T19_59_20_704Z-debug-0.log
+  .npm/_logs/2026-12-12T19_59_32_281Z-debug-0.log
+  .npm/_logs/2026-12-12T19_59_42_965Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/

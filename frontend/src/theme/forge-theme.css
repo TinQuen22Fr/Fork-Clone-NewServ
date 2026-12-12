@@ -507,3 +507,259 @@
   height: 15px;
   color: #27d5f6;
 }
+
+/* ------------------------------------------------------------------ *
+ * Ecran projet — zone de saisie (dock V2)
+ * Source : docs maquette « projet - conversation (3 sur 3) ».
+ * ------------------------------------------------------------------ */
+
+/* Cadre compact : bordure fine bleutee, fond sombre translucide.
+   `overflow: visible` est indispensable : le menu « + » s'ouvre au-dessus
+   du cadre et ne doit pas etre rogne. */
+.qf-dock {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid #3b41a0;
+  background: rgba(10, 23, 71, 0.86);
+  box-shadow: 0 0 34px -10px rgba(248, 0, 227, 0.4);
+  backdrop-filter: var(--qf-glass-blur, blur(14px) saturate(140%));
+  -webkit-backdrop-filter: var(--qf-glass-blur, blur(14px) saturate(140%));
+  overflow: visible;
+}
+
+.qf-dock-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  max-height: 32vh;
+  border: none;
+  resize: none;
+  padding: 16px 18px 6px;
+  background: transparent;
+  color: #e8e6f5;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  outline: none;
+}
+.qf-dock-textarea::placeholder {
+  color: #7a77a0;
+  opacity: 1;
+}
+.qf-dock-textarea:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Rangee unique de commandes sous le champ. */
+.qf-dock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.qf-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid #2a2f6e;
+  background: transparent;
+  color: #9a97b8;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+.qf-icon-btn:hover:not(:disabled) {
+  border-color: #3b41a0;
+  color: #e8e6f5;
+}
+.qf-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.qf-icon-btn.is-on {
+  border-color: #f800e3;
+  background: rgba(248, 0, 227, 0.14);
+  color: #f800e3;
+}
+.qf-icon-btn.is-rec {
+  border-color: #f800e3;
+  color: #f800e3;
+}
+
+/* Selecteurs (fournisseur, modele, agent) en pilules. */
+.qf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 190px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #2a2f6e;
+  background: transparent;
+  color: #b9b6d6;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.qf-pill select {
+  min-width: 0;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+}
+.qf-pill select option {
+  background: #0a1747;
+  color: #e8e6f5;
+}
+.qf-pill--model {
+  border-color: transparent;
+  background: rgba(39, 213, 246, 0.12);
+  color: #27d5f6;
+}
+.qf-pill button {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.qf-pill button:hover:not(:disabled) {
+  opacity: 1;
+}
+
+/* Effort de reflexion : quatre cases, l'active surlignee. */
+.qf-effort {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid #2a2f6e;
+  overflow: hidden;
+}
+.qf-effort button {
+  width: 28px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #9a97b8;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.qf-effort button:hover {
+  color: #e8e6f5;
+}
+.qf-effort button[aria-pressed="true"] {
+  background: #27d5f6;
+  color: #05030c;
+  font-weight: 700;
+}
+
+/* Envoi : rond magenta, fleche vers le haut, sans libelle. */
+.qf-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #f800e3;
+  color: #05030c;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(248, 0, 227, 0.6);
+  transition: opacity 0.18s;
+}
+.qf-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+.qf-send--stop {
+  background: #ff2a6d;
+  box-shadow: 0 0 18px rgba(255, 42, 109, 0.6);
+}
+
+/* Menu du bouton « + » : s'ouvre au-dessus du cadre. */
+.qf-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 40;
+  width: 262px;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1px solid #3b41a0;
+  background: rgba(10, 23, 71, 0.95);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.9);
+  backdrop-filter: var(--qf-glass-blur, blur(14px) saturate(140%));
+  -webkit-backdrop-filter: var(--qf-glass-blur, blur(14px) saturate(140%));
+}
+.qf-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #e8e6f5;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.qf-menu-item:hover:not(:disabled) {
+  background: rgba(59, 65, 160, 0.35);
+}
+.qf-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.qf-menu-item svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+/* Fleche ronde de descente : au-dessus du cadre, centree. */
+.qf-theme .scroll-bottom-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #3b41a0;
+  background: rgba(10, 23, 71, 0.92);
+  color: #27d5f6;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.9);
+}
+.qf-theme .scroll-bottom-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: #27d5f6;
+}
+
+/* Bandeau de statut conserve en haut du cadre : rayon aligne sur le dock V2. */
+.qf-dock .chat-status-bar {
+  border-radius: 15px 15px 0 0;
+  border-bottom-color: rgba(59, 65, 160, 0.45);
+  background: transparent;
+  color: #9a97b8;
+}

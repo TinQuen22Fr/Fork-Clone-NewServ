@@ -238,3 +238,8 @@
 - **Intention** : replacer le bouton Apercu en flottant haut-droite avec un bouton « i », remplacer les squelettes par l'ecran de chargement sur fond projet, restyler la colonne de conversation (860px, messages utilisateur replies, lignes d'action, diff).
 - **Friction** : rien verifie visuellement (aucune capture) ; lignes d'action classees par heuristique sur le nom d'outil et la commande, pas par une donnee du backend ; les selecteurs de test de l'ancienne barre de session restent absents du DOM.
 - **Suite** : brancher le contenu du bouton « i » (informations projet), ou faire remonter le type d'action depuis le backend.
+
+## 2026-12-13 — zone de saisie V2 (écran projet)
+- **Intention** : remplacer `.chat-dock` par le cadre compact de `maquette-projet-conversation-partie3sur3.dc.html` (860px, bordure fine bleutée, rangée unique) ; mettre en sommeil synthèse vocale, émoticônes, étoile des favoris et sonde de modèle.
+- **Friction** : aucun rendu visuel vérifiable (pas de preview). `.chat-dock`, `.chat-toolbar`, `.chat-textarea` restent dans `index.css` mais ne sont plus utilisées sur l'écran projet. 23 warnings `no-unused-vars` = exactement le code mis en sommeil, non supprimé.
+- **Suite** : panneau d'aperçu et ses icônes voisines (bouton Aperçu + « i »).

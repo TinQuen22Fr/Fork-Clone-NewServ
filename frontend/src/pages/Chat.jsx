@@ -1757,7 +1757,7 @@ export default function Chat() {
                 // Défère hors du handler submit pour ne pas bloquer le thread (Violation submit).
                 queueMicrotask(() => sendMessage());
               }}
-              className="chat-dock flex flex-col"
+              className="qf-dock"
               data-testid="chat-input-form"
             >
               <input
@@ -1780,353 +1780,243 @@ export default function Chat() {
                   {sending ? "Agent en cours..." : "Agent attend..."}
                 </span>
               </div>
-              {/* Saisie pleine largeur, multi-lignes, au-dessus de la barre d'outils */}
+              <label htmlFor="chat-message" className="sr-only">
+                Message
+              </label>
               <textarea
                 ref={textareaRef}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 rows={2}
-                placeholder="Forge a message... (Entree = nouvelle ligne)"
-                className="chat-textarea w-full outline-none resize-none px-3 sm:px-4"
+                placeholder="En attente de votre prochain message…"
+                className="qf-dock-textarea"
                 id="chat-message"
                 name="message"
                 data-testid="chat-text-input"
               />
-              {/* Barre d'outils : outils/dictée à gauche, providers au centre, envoi à droite */}
-              <div className="chat-toolbar flex flex-wrap items-center gap-x-2 gap-y-2 min-w-0 px-2 sm:px-3 py-2">
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <div className="relative flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setPlusOpen((v) => !v)}
-                      className={`btn-ghost border-2 ${
-                        plusOpen
-                          ? "border-[#ffd700] text-[#ffd700]"
-                          : "border-white/20 hover:border-[#ffd700] hover:text-[#ffd700]"
-                      }`}
-                      title="Outils : fichier, GitHub, fork"
-                      data-testid="plus-menu-btn"
-                    >
-                      <Plus className="w-5 h-5" />
-                    </button>
-                    {plusOpen && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-30"
-                          role="button"
-                          tabIndex={-1}
-                          aria-label="Fermer le menu"
-                          onClick={() => setPlusOpen(false)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Escape" || e.key === "Enter") setPlusOpen(false);
-                          }}
-                          data-testid="plus-menu-backdrop"
-                        />
-                        <div
-                          className="absolute z-40 bottom-full mb-2 left-0 w-60 border-2 border-white/20 bg-[var(--bg-dock)] shadow-[6px_6px_0_0_#05d9e8]"
-                          data-testid="plus-menu"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPlusOpen(false);
-                              fileInputRef.current?.click();
-                            }}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-mono uppercase tracking-wider text-gray-300 hover:bg-white/5 hover:text-[#ffd700] transition-colors"
-                            data-testid="menu-attach-file"
-                          >
-                            <Paperclip className="w-4 h-4" /> Joindre un fichier
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPlusOpen(false);
-                              setGithubOpen(true);
-                            }}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-mono uppercase tracking-wider text-gray-300 hover:bg-white/5 hover:text-[#05d9e8] transition-colors border-t border-white/10"
-                            data-testid="menu-save-github"
-                          >
-                            <Github className="w-4 h-4" /> Enregistrer sur GitHub
-                          </button>
-                          <button
-                            type="button"
-                            onClick={forkConversation}
-                            disabled={!activeId || forking}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-mono uppercase tracking-wider text-gray-300 hover:bg-white/5 hover:text-[#ff2a6d] transition-colors border-t border-white/10 disabled:opacity-40"
-                            data-testid="menu-fork-chat"
-                          >
-                            {forking ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <GitFork className="w-4 h-4" />
-                            )}
-                            Forker ce chat
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+              {/* Rangée unique de commandes : + · micro · fournisseur · modèle ·
+                  agent · effort · envoi. EN SOMMEIL ici : VoicePicker (synthèse),
+                  EmojiPicker, favoris (étoile), sonde de modèle (onde). */}
+              <div className="qf-dock-row">
+                <div className="relative flex-shrink-0">
                   <button
                     type="button"
-                    onClick={toggleDictation}
-                    disabled={transcribing}
-                    className={`btn-ghost border-2 flex-shrink-0 ${
-                      listening
-                        ? "border-[#ff2a6d] text-[#ff2a6d] animate-pulse"
-                        : "border-white/20 hover:border-[#05d9e8] hover:text-[#05d9e8]"
-                    }`}
-                    title={
-                      listening
-                        ? "Arrêter la dictée"
-                        : "Dicter le message à la voix"
-                    }
-                    data-testid="dictate-btn"
+                    onClick={() => setPlusOpen((v) => !v)}
+                    className={`qf-icon-btn ${plusOpen ? "is-on" : ""}`}
+                    title="Outils : fichier, GitHub, fork"
+                    aria-label="Outils : fichier, GitHub, fork"
+                    aria-expanded={plusOpen}
+                    data-testid="plus-menu-btn"
                   >
-                    {transcribing ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : listening ? (
-                      <MicOff className="w-5 h-5" />
-                    ) : (
-                      <Mic className="w-5 h-5" />
-                    )}
+                    <Plus className="w-4 h-4" />
                   </button>
-                  <VoicePicker />
-                  <EmojiPicker onPick={insertEmoji} disabled={sending} />
-                </div>
-                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 justify-center sm:justify-end">
-                  <div
-                    className="flex items-center gap-1 flex-1 sm:flex-none min-w-0 border-2 border-white/20 hover:border-[#05d9e8]/60 bg-black/40 px-2 py-1"
-                    title="Choisir le modèle IA"
-                  >
-                    <Cpu className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                    <select
-                      value={provider}
-                      onChange={handleProviderChange}
-                      className="flex-1 min-w-0 bg-transparent text-[11px] uppercase tracking-wider font-mono text-gray-300 outline-none cursor-pointer"
-                      id="chat-provider"
-                      name="provider"
-                      data-testid="provider-select"
-                    >
-                      <option value="auto" className="bg-[var(--bg-dock)] text-white">
-                        Auto (meilleur dispo)
-                      </option>
-                      {models.map((m) => (
-                        <option
-                          key={m.id}
-                          value={m.id}
-                          className="bg-[var(--bg-dock)] text-white"
-                        >
-                          {m.label}
-                          {m.available === false ? " (non configuré)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {provider !== "auto" && activeModel && (
-                    <div
-                      className="flex items-center gap-1 flex-shrink-0"
-                      data-testid="provider-access-badges"
-                      title={`Accès : ${
-                        activeModel.auth_type === "oauth_subscription"
-                          ? "OAuth (abonnement)"
-                          : activeModel.auth_type === "local"
-                          ? "Local"
-                          : "Clé API"
-                      } · Palier : ${activeModel.tier || "?"}`}
-                    >
-                      {activeModel.auth_type === "oauth_subscription" ? (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-[#05d9e8]/60 text-[#05d9e8]">
-                          OAuth
-                        </span>
-                      ) : activeModel.auth_type === "local" ? (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-[#9d4edd]/60 text-[#9d4edd]">
-                          Local
-                        </span>
-                      ) : (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-white/30 text-gray-300">
-                          API
-                        </span>
-                      )}
-                      {activeModel.tier === "subscription" ? (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-[#ffd700]/60 text-[#ffd700]">
-                          Abo
-                        </span>
-                      ) : activeModel.tier === "free" ? (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-[#06d6a0]/60 text-[#06d6a0]">
-                          Free
-                        </span>
-                      ) : activeModel.tier === "paid" ? (
-                        <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-mono border border-[#ff9f1c]/60 text-[#ff9f1c]">
-                          Paid
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-                  {catalog.length > 0 && (
-                    <div
-                      className="flex items-center gap-1 flex-1 sm:flex-none min-w-0 border-2 border-white/20 hover:border-[#ffd700]/60 bg-black/40 px-2 py-1"
-                      title="Choisir un modèle précis chez ce provider"
-                    >
-                      <select
-                        value={modelOverride}
-                        onChange={handleModelChange}
-                        className="flex-1 min-w-0 sm:max-w-[150px] bg-transparent text-[11px] font-mono text-gray-300 outline-none cursor-pointer"
-                        id="chat-model"
-                        name="model"
-                        data-testid="model-select"
-                      >
-                        <option value="" className="bg-[var(--bg-dock)] text-white">
-                          défaut ({activeModel?.model})
-                        </option>
-                        {catalog.map((m) => (
-                          <option key={m} value={m} className="bg-[var(--bg-dock)] text-white">
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => loadModels(true)}
-                        disabled={refreshingModels}
-                        className="flex-shrink-0 text-gray-400 hover:text-[#ffd700] disabled:opacity-40"
-                        title="Recharger la liste des modèles depuis le provider (9Router, etc.)"
-                        data-testid="model-catalog-refresh"
-                      >
-                        <RefreshCw
-                          className={`w-3.5 h-3.5 ${refreshingModels ? "animate-spin" : ""}`}
-                        />
-                      </button>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={toggleFavorite}
-                    className={`btn-ghost border-2 flex-shrink-0 ${
-                      isFavorite
-                        ? "border-[#ffd700] text-[#ffd700]"
-                        : "border-white/20 hover:border-[#ffd700] hover:text-[#ffd700]"
-                    }`}
-                    title={
-                      isFavorite
-                        ? "Retirer des favoris"
-                        : "Épingler ce modèle dans les favoris"
-                    }
-                    data-testid="toggle-favorite-btn"
-                  >
-                    <Star
-                      className="w-5 h-5"
-                      fill={isFavorite ? "currentColor" : "none"}
-                    />
-                  </button>
-                  {provider && provider !== "auto" && (
-                    <button
-                      type="button"
-                      onClick={checkModelHealth}
-                      disabled={healthChecking}
-                      className={`btn-ghost border-2 flex-shrink-0 flex items-center gap-1 ${
-                        healthStatus?.status === "ok"
-                          ? "border-green-500 text-green-400"
-                          : healthStatus?.status === "listed_but_failing"
-                          ? "border-amber-500 text-amber-400"
-                          : healthStatus?.status === "unreachable"
-                          ? "border-red-500 text-red-400"
-                          : "border-white/20 hover:border-[#ffd700] hover:text-[#ffd700]"
-                      }`}
-                      title={
-                        healthStatus
-                          ? `${
-                              healthStatus.status === "ok"
-                                ? "✅ Opérationnel"
-                                : healthStatus.status === "listed_but_failing"
-                                ? "⚠️ Listé mais échoue"
-                                : "❌ Injoignable"
-                            }${
-                              healthStatus.message ? " — " + healthStatus.message : ""
-                            }${healthStatus.cached ? " (cache)" : ""}`
-                          : "Vérifier que ce modèle répond réellement"
-                      }
-                      data-testid="check-health-btn"
-                    >
-                      {healthChecking ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                      ) : healthStatus?.status === "ok" ? (
-                        <Check className="w-5 h-5" />
-                      ) : healthStatus?.status === "listed_but_failing" ? (
-                        <Activity className="w-5 h-5" />
-                      ) : healthStatus?.status === "unreachable" ? (
-                        <X className="w-5 h-5" />
-                      ) : (
-                        <Activity className="w-5 h-5" />
-                      )}
-                    </button>
-                  )}
-                  <div
-                    className="flex items-center gap-px border-2 border-white/20 bg-black/40 px-1 py-1 flex-shrink-0 sm:ml-2"
-                    title="Effort de raisonnement (modeles compatibles uniquement)"
-                  >
-                    <select
-                      value={agent}
-                      onChange={(e) => handleAgentChange(e.target.value)}
-                      title="Profil d'agent (règles injectées au system prompt)"
-                      className="bg-black text-[#05d9e8] text-[10px] font-mono uppercase border border-white/20 px-1 py-0.5 mr-1"
-                      id="chat-agent"
-                      name="agent"
-                      data-testid="agent-select"
-                    >
-                      {AGENT_OPTIONS.map((o) => (
-                        <option key={o.v} value={o.v}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                    <Brain className="w-4 h-4 text-gray-500 flex-shrink-0 mr-0.5" />
-                    {[
-                      { v: "auto", label: "A", full: "auto" },
-                      { v: "low", label: "L", full: "faible" },
-                      { v: "medium", label: "M", full: "moyen" },
-                      { v: "high", label: "H", full: "eleve" },
-                    ].map((opt) => {
-                      const active = reasoningEffort === opt.v;
-                      return (
+                  {plusOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        role="button"
+                        tabIndex={-1}
+                        aria-label="Fermer le menu"
+                        onClick={() => setPlusOpen(false)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape" || e.key === "Enter") setPlusOpen(false);
+                        }}
+                        data-testid="plus-menu-backdrop"
+                      />
+                      <div className="qf-menu" role="menu" aria-label="Outils" data-testid="plus-menu">
                         <button
-                          key={opt.v}
                           type="button"
-                          onClick={() => handleReasoningChange(opt.v)}
-                          className={`px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase leading-none border ${
-                            active
-                              ? "bg-[#05d9e8] text-black border-[#05d9e8]"
-                              : "bg-transparent text-gray-400 border-white/20 hover:border-[#05d9e8]/60 hover:text-[#05d9e8]"
-                          }`}
-                          title={`Reasoning: ${opt.full}`}
-                          data-testid={`reasoning-${opt.v}`}
+                          role="menuitem"
+                          onClick={() => {
+                            setPlusOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="qf-menu-item"
+                          data-testid="menu-attach-file"
                         >
-                          {opt.label}
+                          <Paperclip style={{ color: "#27d5f6" }} />
+                          Joindre un fichier ou une ressource
                         </button>
-                      );
-                    })}
-                  </div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setPlusOpen(false);
+                            setGithubOpen(true);
+                          }}
+                          className="qf-menu-item"
+                          data-testid="menu-save-github"
+                        >
+                          <Github style={{ color: "#b9b6d6" }} />
+                          Enregistrer sur GitHub
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={forkConversation}
+                          disabled={!activeId || forking}
+                          className="qf-menu-item"
+                          data-testid="menu-fork-chat"
+                        >
+                          {forking ? (
+                            <Loader2 className="animate-spin" style={{ color: "#2ee87a" }} />
+                          ) : (
+                            <GitFork style={{ color: "#2ee87a" }} />
+                          )}
+                          Forker ce chat
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
+                <button
+                  type="button"
+                  onClick={toggleDictation}
+                  disabled={transcribing}
+                  className={`qf-icon-btn ${listening ? "is-rec animate-pulse" : ""}`}
+                  title={listening ? "Arrêter la dictée" : "Dicter le message à la voix"}
+                  aria-label="Dictée vocale"
+                  data-testid="dictate-btn"
+                >
+                  {transcribing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : listening ? (
+                    <MicOff className="w-4 h-4" />
+                  ) : (
+                    <Mic className="w-4 h-4" />
+                  )}
+                </button>
+                <span className="qf-pill" title="Choisir le fournisseur d'IA">
+                  <label htmlFor="chat-provider" className="sr-only">
+                    Fournisseur
+                  </label>
+                  <select
+                    value={provider}
+                    onChange={handleProviderChange}
+                    id="chat-provider"
+                    name="provider"
+                    data-testid="provider-select"
+                  >
+                    <option value="auto">Auto</option>
+                    {models.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                        {m.available === false ? " (non configuré)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+                {catalog.length > 0 && (
+                  <span
+                    className="qf-pill qf-pill--model"
+                    title="Choisir un modèle précis chez ce fournisseur"
+                  >
+                    <label htmlFor="chat-model" className="sr-only">
+                      Modèle
+                    </label>
+                    <select
+                      value={modelOverride}
+                      onChange={handleModelChange}
+                      id="chat-model"
+                      name="model"
+                      data-testid="model-select"
+                    >
+                      <option value="">défaut ({activeModel?.model})</option>
+                      {catalog.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => loadModels(true)}
+                      disabled={refreshingModels}
+                      title="Recharger la liste des modèles depuis le fournisseur"
+                      aria-label="Recharger la liste des modèles"
+                      data-testid="model-catalog-refresh"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${refreshingModels ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                  </span>
+                )}
+                <span className="qf-pill" title="Profil d'agent (règles injectées au system prompt)">
+                  <label htmlFor="chat-agent" className="sr-only">
+                    Agent
+                  </label>
+                  <select
+                    value={agent}
+                    onChange={(e) => handleAgentChange(e.target.value)}
+                    id="chat-agent"
+                    name="agent"
+                    data-testid="agent-select"
+                  >
+                    {AGENT_OPTIONS.map((o) => (
+                      <option key={o.v} value={o.v}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+                <span
+                  className="qf-effort"
+                  role="group"
+                  aria-label="Effort de réflexion"
+                  title="Effort de réflexion (modèles compatibles uniquement)"
+                >
+                  {[
+                    { v: "auto", label: "A", full: "Automatique" },
+                    { v: "low", label: "L", full: "Faible" },
+                    { v: "medium", label: "M", full: "Moyen" },
+                    { v: "high", label: "H", full: "Élevé" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.v}
+                      type="button"
+                      onClick={() => handleReasoningChange(opt.v)}
+                      aria-pressed={reasoningEffort === opt.v}
+                      title={opt.full}
+                      data-testid={`reasoning-${opt.v}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </span>
+                <span className="flex-1" />
                 {sending ? (
                   <button
                     type="button"
                     onClick={abortRequest}
-                    className="flex-shrink-0 flex items-center gap-2 px-3 sm:px-4 py-2 border-2 border-black bg-[#ff2a6d] text-white font-heading font-black uppercase tracking-wider shadow-[4px_4px_0_0_#000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_0_#000] transition-all"
+                    className="qf-send qf-send--stop"
                     title="Arrêter la génération"
+                    aria-label="Arrêter la génération"
                     data-testid="stop-message-btn"
                   >
                     <Square className="w-4 h-4 fill-current" />
-                    <span className="hidden sm:inline">Stop</span>
                   </button>
                 ) : (
                   <button
                     type="submit"
                     disabled={!text.trim() && !attachments.length}
-                    className="btn-primary flex-shrink-0 flex items-center gap-2"
+                    className="qf-send"
+                    title="Envoyer"
+                    aria-label="Envoyer"
                     data-testid="send-message-btn"
                   >
-                    <Send className="w-4 h-4" />
-                    <span className="hidden sm:inline">Send</span>
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
                   </button>
                 )}
               </div>
