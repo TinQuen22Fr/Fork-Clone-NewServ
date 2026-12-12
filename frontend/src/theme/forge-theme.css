@@ -456,13 +456,17 @@
   border-color: #3b41a0;
 }
 
-/* Barre heure + boutons : visible au survol du bloc parent seulement. */
+/* Barre date/heure + boutons : visible au survol de SON bloc parent seulement.
+   Le combinateur `>` est indispensable : les lignes d'action de l'agent sont
+   imbriquees dans la reponse, qui porte elle aussi `.qf-act`. Sans lui, le
+   survol de la reponse revelerait d'un coup toutes les barres des actions.
+   `opacity` (et non `display`) garde la place occupee : rien ne se decale. */
 .qf-meta {
   opacity: 0;
   transition: opacity 0.18s;
 }
-.qf-act:hover .qf-meta,
-.qf-act:focus-within .qf-meta {
+.qf-act:hover > .qf-meta,
+.qf-act:focus-within > .qf-meta {
   opacity: 1;
 }
 

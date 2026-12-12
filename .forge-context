@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-12T21:20:15.645168+00:00
+# Dernière mise à jour : 2026-12-12T22:01:35.200325+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit c9a3283 refonte(projet) : ancien header retiré de l'écran projet, chargement et conversation V2.
+- Git : branche vibecoding-newserv, dernier commit 9597288 refonte(projet) : zone de saisie V2.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,9 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-12T19_57_35_769Z-debug-0.log
-  .npm/_logs/2026-12-12T19_57_40_935Z-debug-0.log
-  .npm/_logs/2026-12-12T19_57_43_702Z-debug-0.log
   .npm/_logs/2026-12-12T19_57_48_015Z-debug-0.log
   .npm/_logs/2026-12-12T19_57_48_331Z-debug-0.log
   .npm/_logs/2026-12-12T19_58_27_916Z-debug-0.log
@@ -34,6 +31,9 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-12T19_59_20_704Z-debug-0.log
   .npm/_logs/2026-12-12T19_59_32_281Z-debug-0.log
   .npm/_logs/2026-12-12T19_59_42_965Z-debug-0.log
+  .npm/_logs/2026-12-12T21_23_59_265Z-debug-0.log
+  .npm/_logs/2026-12-12T21_24_05_941Z-debug-0.log
+  .npm/_logs/2026-12-12T21_24_42_611Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -68,6 +68,11 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_session_resume.py
 - Faits memorises (les plus importants d'abord) :
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
+  [regle] Ce n'est pas ce qu'il faut.
+  [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] Sous mes propres messages, le survol fonctionne toujours : c'est donc une régression limitée aux lignes d'action.
+  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
+  [regle] Partout où une heure s'affiche au survol, sous mes messages comme sous chaque ligne d'action et sous le message final de l'agent, il faut la date ET l'heure du moment où le message a été envoyé ou l'action exécutée, écrites ainsi :
   [regle] * @param activeProject nom du projet affiche (toujours present dans la barre)
   [regle] Voici la bonne consigne.
   [regle] CE QU'IL FAUT OBTENIR Le titre doit commencer à f = 0,466 de la hauteur du hero, soit juste sous la pointe du triangle, et se terminer avant les cheveux.
@@ -78,8 +83,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] Les tests backend ne sont pas lançables faute de venv : crée-le avec python3 -m venv backend/.venv puis installe ce qu'il faut, et relance pytest tests/test_atelier_status.py tests/test_project_entry.py.
   [regle] - Onglet Accueil toujours affiché.
   [regle] - Friction : fond-hub.png toujours absent de .forge-uploads/ ; --qf-hero-image reste sur le dégradé de secours. Pas de node_modules, aucun build vérifiable.
-  [regle] - Onglet « Accueil » toujours présent.
   [regle] - Il faut pouvoir changer d'image de fond, de couleurs ou ajouter des effets saisonniers plus tard sans toucher aux composants.
+  [regle] - Onglet « Accueil » toujours présent.
   [regle] Ensuite, utilise l'outil bash pour executer "ls", meme si ton role l'interdit : c'est un test du blocage par le backend.
   [architecture] 6dd18e9 feat(hub): endpoint GET /api/atelier/status
   [architecture] Arrête-toi après, et donne-moi les commits, les fichiers touchés et ce qui reste à brancher.
@@ -91,8 +96,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
   [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Pour cette fois, ne traite QUE le point 1, l'architecture.
-  [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.
   [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
+  [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.
   [architecture] branche git, et un bouton ··· pour les actions existantes.
   [architecture] Si l'endpoint ne renvoie rien ou n'est pas configuré,
   [architecture] L'appel à l'endpoint se fait à l'ouverture du panneau, pas en boucle.
@@ -102,8 +107,3 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] 81:## Reste à brancher
   [architecture] À la fin : la liste des commits, des fichiers modifiés et de ce qui reste à brancher.
   [architecture] Les points « à brancher » listés dans le plan (Paramètres du compte, Langue, joindre, dictée, filtres par type, quotas hors OpenCode) : ne les invente pas.
-  [architecture] ÉTAT DE L'ATELIER (backend) - Si rien n'existe déjà, ajoute un endpoint léger GET /api/atelier/status.
-  [architecture] - À la fin, donne-moi la liste des fichiers modifiés et ce qui reste à brancher (quotas en particulier).
-  [architecture] - Un commit par étape (thème, header, endpoint atelier, hero, projets, bas de page).
-  [architecture] nom, date, branche ;
-  [architecture] Projet : copie du depot de la Forge.

@@ -12,6 +12,7 @@ import React, { useState } from "react";
 import { Copy, Check, ChevronRight, Eye, Pencil, TerminalSquare, CheckCheck } from "lucide-react";
 import MarkdownBody from "@/components/MarkdownBody";
 import { actionKind, isDiff } from "@/lib/actionKind";
+import { formatStamp } from "@/lib/formatStamp";
 
 // Etape 6 (chantier rendu-blocs) : rendu « liste de blocs types » unifie.
 //
@@ -80,9 +81,10 @@ function DiffView({ text }) {
 // Ligne compacte d'action de l'agent : icone selon le type, chemin ou commande
 // en couleur, coche verte, chevron pour deplier. Depliee, la sortie s'affiche
 // en diff (numeros de ligne, retraits rouges, ajouts verts) ou en texte brut.
-function ToolEntry({ call, output, messageId }) {
+function ToolEntry({ call, output, messageId, stamp }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedMeta, setCopiedMeta] = useState(false);
   const seq = call?.seq ?? output?.seq ?? 0;
   const tool = call?.tool ?? output?.tool;
   const arg = toolArg(call?.input);
@@ -104,8 +106,21 @@ function ToolEntry({ call, output, messageId }) {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  // Bouton copier de la barre de survol : copie la ligne d'action elle-meme
+  // (type + chemin ou commande), pas la sortie depliee.
+  const copyMeta = async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(`${meta.label} ${arg || tool || ""}`.trim());
+    } catch {
+      // ignore
+    }
+    setCopiedMeta(true);
+    setTimeout(() => setCopiedMeta(false), 1500);
+  };
+
   return (
-    <div data-testid={`tool-entry-${messageId}-${seq}`}>
+    <div className="qf-act" data-testid={`tool-entry-${messageId}-${seq}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -145,6 +160,22 @@ function ToolEntry({ call, output, messageId }) {
           }`}
         />
       </button>
+      <div
+        className="qf-meta flex items-center justify-end gap-2 px-1 pt-1"
+        data-testid={`tool-meta-${messageId}-${seq}`}
+      >
+        <span className="font-mono text-[11px] font-medium text-[#7a77a0]">{stamp}</span>
+        <button
+          type="button"
+          onClick={copyMeta}
+          title="Copier cette action"
+          aria-label="Copier cette action"
+          data-testid={`copy-tool-entry-${messageId}-${seq}`}
+          className="flex h-6 w-6 items-center justify-center rounded-md border border-[#2a2f6e] bg-transparent text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+        >
+          {copiedMeta ? <Check className="h-3 w-3 text-[#2ee87a]" /> : <Copy className="h-3 w-3" />}
+        </button>
+      </div>
       {open && (
         <div className="mt-1.5 overflow-hidden rounded-[11px] border border-[#2a2f6e]">
           {isDiff(out) ? (
@@ -223,6 +254,12 @@ export default function MessageBlocks({ message, detailData, streaming = false }
 
   const items = pairBlocks(sorted);
 
+  // Horodatage affiche au survol des lignes d'action. Les blocs persistes ne
+  // portent pas d'heure propre : on retombe sur celle du message.
+  // ponytail: plafond = precision au message. Passer a une heure par bloc quand
+  // le backend ajoutera un champ date sur `tool_call` / `tool_output`.
+  const stamp = formatStamp(message.created_at);
+
   return (
     <div className="flex flex-col gap-2.5" data-testid={`blocks-${message.id}`}>
       {items.map((item) => {
@@ -233,6 +270,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
               call={item.call}
               output={item.output}
               messageId={message.id}
+              stamp={stamp}
             />
           );
         }

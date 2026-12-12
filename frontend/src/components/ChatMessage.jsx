@@ -13,6 +13,7 @@ import api from "@/lib/api";
 import { speak, stopSpeech } from "@/lib/tts";
 import MarkdownBody from "@/components/MarkdownBody";
 import MessageBlocks from "@/components/MessageBlocks";
+import { formatStamp } from "@/lib/formatStamp";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/fr";
@@ -181,10 +182,10 @@ function ActionButton({ onClick, title, active, testId, children }) {
       title={title}
       aria-label={title}
       data-testid={testId}
-      className={`p-1.5 border border-transparent rounded-sm transition-colors ${
+      className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg border bg-transparent transition-colors ${
         active
-          ? "text-[#05d9e8] border-[#05d9e8]/40 bg-[#05d9e8]/10"
-          : "text-gray-500 hover:text-white hover:border-white/20"
+          ? "border-[#27d5f6] text-[#27d5f6]"
+          : "border-[#2a2f6e] text-[#9a97b8] hover:text-white hover:border-[#3b41a0]"
       }`}
     >
       {children}
@@ -204,8 +205,9 @@ function ChatMessage({
   onRollbackStep,
 }) {
   const isUser = message.role === "user";
-  // Heure du message. Le temps ecoule (dayjs .fromNow) n'est plus affiche.
-  const hhmm = message.created_at ? dayjs(message.created_at).format("HH:mm") : "";
+  // Date et heure du message, format impose « 12 Déc 2026 22:50 ».
+  // Le temps ecoule (dayjs .fromNow) n'est plus affiche.
+  const stamp = formatStamp(message.created_at);
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [ttsError, setTtsError] = useState("");
@@ -305,15 +307,18 @@ function ChatMessage({
       (message.content || "").length > USER_MSG_FOLD_CHARS;
     const folded = foldable && !expanded;
 
+    // Aligne sur les cadres d'action de l'agent : le bloc est decale de la
+    // largeur de l'avatar (34px) et de sa gouttiere (12px), et occupe toute la
+    // largeur restante. Replie ou deplie, l'alignement ne bouge pas.
     return (
       <div
-        className="qf-act flex flex-col items-end gap-2 mb-6 fade-in-up"
+        className="qf-act flex flex-col items-stretch gap-2 mb-6 pl-[46px] fade-in-up"
         data-testid="chat-message-user"
       >
         {(message.attachments?.length > 0 ||
           message.has_image ||
           message.file_name) && (
-          <div className="flex flex-wrap gap-2 justify-end">
+          <div className="flex flex-wrap gap-2">
             {(message.attachments?.length
               ? message.attachments.map((a) => a.name)
               : [message.file_name || "image"]
@@ -331,7 +336,7 @@ function ChatMessage({
         )}
 
         <div
-          className={`qf-glass relative max-w-full min-w-0 rounded-[14px] border border-[#3b41a0] bg-[rgba(20,21,71,.78)] px-[18px] pt-4 ${
+          className={`qf-glass relative w-full min-w-0 box-border rounded-[14px] border border-[#3b41a0] bg-[rgba(20,21,71,.78)] px-[18px] pt-4 ${
             foldable ? "pb-10" : "pb-4"
           }`}
         >
@@ -378,9 +383,9 @@ function ChatMessage({
           )}
         </div>
 
-        <div className="qf-meta flex items-center gap-2">
+        <div className="qf-meta flex items-center justify-end gap-2">
           <span className="font-mono text-[11px] font-medium text-[#7a77a0]">
-            {hhmm}
+            {stamp}
           </span>
           <HoverIconButton
             onClick={copyUser}
@@ -511,15 +516,14 @@ function ChatMessage({
     (message.blocks_count ?? 0) > 0;
 
   const feedback = message.feedback || null;
-  const ts = hhmm;
 
   return (
     <div
-      className="qf-act flex gap-3 mb-6 fade-in-up"
+      className="flex gap-3 mb-6 fade-in-up"
       data-testid="chat-message-assistant"
     >
       <RobotHead />
-      <div className="flex-1 min-w-0">
+      <div className="qf-act flex-1 min-w-0">
         <div className="text-xs uppercase tracking-[0.2em] text-[#05d9e8] font-bold mb-2 flex items-center gap-2 flex-wrap">
           <span data-testid={`msg-provider-${message.id}`}>
             {"// "}
@@ -791,12 +795,21 @@ function ChatMessage({
           className="qf-meta flex items-center gap-2 mt-2"
           data-testid={`msg-actions-${message.id}`}
         >
+          {stamp && (
+            <span
+              className="font-mono text-[11px] font-medium text-[#7a77a0]"
+              data-testid={`msg-timestamp-${message.id}`}
+            >
+              {stamp}
+            </span>
+          )}
+          <span className="flex-1" />
           <ActionButton
             onClick={copy}
             title={copied ? "Copié" : "Copier"}
             testId={`copy-msg-${message.id}`}
           >
-            {copied ? <Check className="w-4 h-4 text-[#ffd700]" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#2ee87a]" /> : <Copy className="w-3.5 h-3.5" />}
           </ActionButton>
 
           <ActionButton
@@ -824,7 +837,7 @@ function ChatMessage({
             active={feedback === "up"}
             testId={`feedback-up-${message.id}`}
           >
-            <ThumbsUp className="w-4 h-4" />
+            <ThumbsUp className="w-3.5 h-3.5" />
           </ActionButton>
 
           <ActionButton
@@ -833,7 +846,7 @@ function ChatMessage({
             active={feedback === "down"}
             testId={`feedback-down-${message.id}`}
           >
-            <ThumbsDown className="w-4 h-4" />
+            <ThumbsDown className="w-3.5 h-3.5" />
           </ActionButton>
 
           {isLast && (
@@ -842,7 +855,7 @@ function ChatMessage({
               title="Réessayer la réponse"
               testId={`regenerate-${message.id}`}
             >
-              <RotateCcw className={`w-4 h-4 ${regenerating ? "animate-spin" : ""}`} />
+              <RotateCcw className={`w-3.5 h-3.5 ${regenerating ? "animate-spin" : ""}`} />
             </ActionButton>
           )}
 
@@ -852,18 +865,10 @@ function ChatMessage({
               title="Supprimer ce message"
               testId={`delete-msg-${message.id}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </ActionButton>
           )}
 
-          {ts && (
-            <span
-              className="ml-auto text-[11px] font-mono font-medium text-[#7a77a0]"
-              data-testid={`msg-timestamp-${message.id}`}
-            >
-              {ts}
-            </span>
-          )}
           {message.stopped && (
             <span
               className="ml-2 text-[10px] font-mono uppercase tracking-wider text-[#ff2a6d] border border-[#ff2a6d]/50 px-1.5 py-0.5"

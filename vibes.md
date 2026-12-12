@@ -243,3 +243,8 @@
 - **Intention** : remplacer `.chat-dock` par le cadre compact de `maquette-projet-conversation-partie3sur3.dc.html` (860px, bordure fine bleutée, rangée unique) ; mettre en sommeil synthèse vocale, émoticônes, étoile des favoris et sonde de modèle.
 - **Friction** : aucun rendu visuel vérifiable (pas de preview). `.chat-dock`, `.chat-toolbar`, `.chat-textarea` restent dans `index.css` mais ne sont plus utilisées sur l'écran projet. 23 warnings `no-unused-vars` = exactement le code mis en sommeil, non supprimé.
 - **Suite** : panneau d'aperçu et ses icônes voisines (bouton Aperçu + « i »).
+
+## 2026-12-13 — conversation V2, 4 corrections
+- **Intention** : aligner mes messages sur les cadres d'action (plus de bulle à droite), rétablir le survol perdu des lignes d'action, afficher date + heure au format « 12 Déc 2026 22:50 », restyler la barre de la réponse finale en boutons ronds révélés au survol.
+- **Friction** : cause de la régression = `.qf-act` posée à la fois sur la racine de la réponse et sur chaque ligne d'action, avec un sélecteur descendant `.qf-act:hover .qf-meta` ; la ligne d'action n'avait de toute façon aucune `.qf-meta`. Les blocs persistés ne portent pas d'horodatage propre : les lignes d'action affichent celui du message. Aucun rendu visuel vérifié.
+- **Suite** : panneau d'aperçu et ses icônes voisines.
