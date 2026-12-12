@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-12T22:55:20.164749+00:00
+# Dernière mise à jour : 2026-12-12T23:10:42.694763+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 97f2290 refonte(projet) : alignement des messages, horodatage au survol, barre finale.
+- Git : branche vibecoding-newserv, dernier commit c8948be refonte(projet) : panneau d'aperçu et vue code.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,17 +23,17 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-12T19_59_19_871Z-debug-0.log
-  .npm/_logs/2026-12-12T19_59_20_704Z-debug-0.log
-  .npm/_logs/2026-12-12T19_59_32_281Z-debug-0.log
-  .npm/_logs/2026-12-12T19_59_42_965Z-debug-0.log
-  .npm/_logs/2026-12-12T21_23_59_265Z-debug-0.log
-  .npm/_logs/2026-12-12T21_24_05_941Z-debug-0.log
-  .npm/_logs/2026-12-12T21_24_42_611Z-debug-0.log
-  .npm/_logs/2026-12-12T22_08_40_704Z-debug-0.log
-  .npm/_logs/2026-12-12T22_08_46_282Z-debug-0.log
   .npm/_logs/2026-12-12T22_33_17_331Z-debug-0.log
   .npm/_logs/2026-12-12T22_37_10_223Z-debug-0.log
+  .npm/_logs/2026-12-12T22_55_33_732Z-debug-0.log
+  .npm/_logs/2026-12-12T22_55_39_876Z-debug-0.log
+  .npm/_logs/2026-12-12T22_56_25_659Z-debug-0.log
+  .npm/_logs/2026-12-12T22_56_34_171Z-debug-0.log
+  .npm/_logs/2026-12-12T22_56_39_898Z-debug-0.log
+  .npm/_logs/2026-12-12T22_56_50_669Z-debug-0.log
+  .npm/_logs/2026-12-12T22_57_13_298Z-debug-0.log
+  .npm/_logs/2026-12-12T22_57_38_894Z-debug-0.log
+  .npm/_logs/2026-12-12T22_57_42_472Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -97,11 +97,11 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
   [architecture] Pour cette fois, ne traite QUE le point 1, l'architecture.
-  [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
   [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.
+  [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
   [architecture] branche git, et un bouton ··· pour les actions existantes.
-  [architecture] Si l'endpoint ne renvoie rien ou n'est pas configuré,
   [architecture] L'appel à l'endpoint se fait à l'ouverture du panneau, pas en boucle.
+  [architecture] Si l'endpoint ne renvoie rien ou n'est pas configuré,
   [architecture] Donne-moi à la fin la liste des commits, le résultat du build, et ce qui reste à brancher.
   [architecture] -rw-r--r-- 1 ubuntu ubuntu 30429 Dec 8 02:29 PROCEDURE_DEPLOIEMENT_OVH.md
   [architecture] -rw-r--r-- 1 ubuntu ubuntu 15453 Dec 8 02:29 DEPLOIEMENT.md

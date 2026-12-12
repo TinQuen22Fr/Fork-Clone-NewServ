@@ -426,8 +426,11 @@
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
-/* Chargement du projet : cercle qui tourne, message qui clignote. */
-@keyframes qfspin {
+/* Chargement du projet : cercle qui tourne, message qui clignote.
+   Nom distinct de `qfspin` (bordure neon du hub, plus haut) : deux
+   @keyframes homonymes s'ecrasent, le dernier gagne pour TOUS ceux qui
+   le referencent -- c'est ce qui faisait tourner la saisie du hub. */
+@keyframes qfrotate {
   to {
     transform: rotate(360deg);
   }
@@ -442,7 +445,7 @@
   }
 }
 .qf-spin {
-  animation: qfspin 1.1s linear infinite;
+  animation: qfrotate 1.1s linear infinite;
 }
 .qf-blink {
   animation: qfblink 1.6s ease-in-out infinite;
