@@ -1814,6 +1814,8 @@ export default function Chat() {
                 name="message"
                 data-testid="chat-text-input"
               />
+              {/* EmojiPicker sans bouton : popover piloté par Ctrl+E (Cmd+E). */}
+              <EmojiPicker onPick={insertEmoji} disabled={sending} triggerless />
               {/* Rangée unique de commandes : + · micro · fournisseur · modèle ·
                   agent · effort · envoi. EN SOMMEIL ici : VoicePicker (synthèse),
                   EmojiPicker, favoris (étoile), sonde de modèle (onde). */}

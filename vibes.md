@@ -253,3 +253,8 @@
 - **Intention** : ouvrir un panneau à droite depuis le bouton Aperçu restylé (état activé), avec barre d'outils (pleine largeur, Aperçu/Code, actualiser, onglet, partager, journaux, fermer), aperçu Docker sans état « chargement », et vue code (arborescence via `_scan_project_tree`, onglets, numéros de ligne, Prism en mode manuel).
 - **Friction** : interruption au tour précédent, `Eye` et `ProjectPanel` utilisés sans import dans `Chat.jsx` (2 erreurs eslint `react/jsx-no-undef`) — corrigé. `PreviewButton` restait rendu dans le header par `ChatSessionBar`, doublon de l'état serveur : mis en sommeil là, `HubHeader.jsx` non touché. Aucun rendu visuel vérifié, aucun conteneur Docker lancé.
 - **Suite** : brancher le bouton « partager » et le contenu du bouton « i ».
+
+## 2026-12-13 — emoji clavier
+- Intention : remonter EmojiPicker sans bouton, piloté par Ctrl+E.
+- Friction : popover monté dans .qf-dock-row absent, donc l'event forge:toggle-emoji n'avait aucun auditeur ; rendu non vérifié visuellement (preview sous login).
+- Suite : attendre validation visuelle du raccourci.

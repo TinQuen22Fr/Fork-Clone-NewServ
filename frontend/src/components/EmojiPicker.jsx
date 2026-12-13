@@ -44,7 +44,7 @@ const EMOJI_GROUPS = [
   },
 ];
 
-export default function EmojiPicker({ onPick, disabled }) {
+export default function EmojiPicker({ onPick, disabled, triggerless }) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState(EMOJI_GROUPS[0].id);
   const rootRef = useRef(null);
@@ -78,6 +78,8 @@ export default function EmojiPicker({ onPick, disabled }) {
 
   return (
     <div className="relative flex-shrink-0" ref={rootRef}>
+      {/* triggerless : monte uniquement le popover, piloté au clavier (Ctrl+E). */}
+      {!triggerless && (
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -94,6 +96,7 @@ export default function EmojiPicker({ onPick, disabled }) {
       >
         <Smile className="w-5 h-5" />
       </button>
+      )}
 
       {open && (
         <div

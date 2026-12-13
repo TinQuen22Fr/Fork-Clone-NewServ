@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-12T23:10:42.694763+00:00
+# Dernière mise à jour : 2026-12-13T01:41:09.646588+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit c8948be refonte(projet) : panneau d'aperçu et vue code.
+- Git : branche vibecoding-newserv, dernier commit d4ca920 correctif(hub) : collision de noms d'animation, le champ de saisie ne tourne plus.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,7 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-12T22_33_17_331Z-debug-0.log
   .npm/_logs/2026-12-12T22_37_10_223Z-debug-0.log
   .npm/_logs/2026-12-12T22_55_33_732Z-debug-0.log
   .npm/_logs/2026-12-12T22_55_39_876Z-debug-0.log
@@ -34,6 +33,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-12T22_57_13_298Z-debug-0.log
   .npm/_logs/2026-12-12T22_57_38_894Z-debug-0.log
   .npm/_logs/2026-12-12T22_57_42_472Z-debug-0.log
+  .npm/_logs/2026-12-12T23_11_24_915Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -70,10 +70,15 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
   [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
+  [regle] [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
+  [regle] [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
+  [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
+  [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] l'aperçu s'affiche, soit il est en pause et il faut actualiser.
+  [regle] Sous mes propres messages, le survol fonctionne toujours : c'est donc une régression limitée aux lignes d'action.
   [regle] Ce n'est pas ce qu'il faut.
   [regle] Partout où une heure s'affiche au survol, sous mes messages comme sous chaque ligne d'action et sous le message final de l'agent, il faut la date ET l'heure du moment où le message a été envoyé ou l'action exécutée, écrites ainsi :
-  [regle] Sous mes propres messages, le survol fonctionne toujours : c'est donc une régression limitée aux lignes d'action.
   [regle] * @param activeProject nom du projet affiche (toujours present dans la barre)
   [regle] Voici la bonne consigne.
   [regle] CE QU'IL FAUT OBTENIR Le titre doit commencer à f = 0,466 de la hauteur du hero, soit juste sous la pointe du triangle, et se terminer avant les cheveux.
@@ -91,19 +96,14 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] Arrête-toi après, et donne-moi les commits, les fichiers touchés et ce qui reste à brancher.
   [architecture] Place-toi sur la branche et vérifie le repère :
   [architecture] ARCHITECTURE CIBLE L'application est une coquille : un header unique, permanent, et sous lui une zone de contenu qui change selon l'écran courant.
+  [architecture] - Git : branche vibecoding-newserv, dernier commit d4ca920 correctif(hub) : collision de noms d'animation, le champ de saisie ne tourne plus.
   [architecture] contexte (nombre de faits, branche, dernier commit) et le bouton Aperçu.
   [architecture] BARRE DE CONTEXTE La barre fine sous le header, avec le nombre de faits en contexte, la branche et le dernier commit, est conservée telle quelle avec les mêmes fonctions, au style de la V2.
   [architecture] Ne me réponds pas que fond-hub.png serait absent : elle est dans le dépôt, sous frontend/src/assets/hub/fond-hub.png, et elle s'affiche bien en production.
-  [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
+  [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Pour cette fois, ne traite QUE le point 1, l'architecture.
-  [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.
   [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
+  [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.
   [architecture] branche git, et un bouton ··· pour les actions existantes.
   [architecture] L'appel à l'endpoint se fait à l'ouverture du panneau, pas en boucle.
-  [architecture] Si l'endpoint ne renvoie rien ou n'est pas configuré,
-  [architecture] Donne-moi à la fin la liste des commits, le résultat du build, et ce qui reste à brancher.
-  [architecture] -rw-r--r-- 1 ubuntu ubuntu 30429 Dec 8 02:29 PROCEDURE_DEPLOIEMENT_OVH.md
-  [architecture] -rw-r--r-- 1 ubuntu ubuntu 15453 Dec 8 02:29 DEPLOIEMENT.md
-  [architecture] 81:## Reste à brancher
-  [architecture] À la fin : la liste des commits, des fichiers modifiés et de ce qui reste à brancher.
