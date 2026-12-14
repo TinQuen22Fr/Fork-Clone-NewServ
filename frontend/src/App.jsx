@@ -39,11 +39,37 @@ function ProtectedRoute({ children }) {
   if (user === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-        <div className="typing-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
+        <svg
+          className="qf-spin"
+          width="72"
+          height="72"
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          style={{ filter: "drop-shadow(0 0 10px rgba(248,0,227,.55))" }}
+        >
+          <circle cx="24" cy="24" r="20" fill="none" stroke="#1d2160" strokeWidth="4" />
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            fill="none"
+            stroke="#f800e3"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="40 86"
+          />
+          <circle
+            cx="24"
+            cy="24"
+            r="20"
+            fill="none"
+            stroke="#27d5f6"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="18 108"
+            strokeDashoffset="-54"
+          />
+        </svg>
       </div>
     );
   }
