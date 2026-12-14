@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShellProvider } from "@/context/ShellContext";
 import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import RouteRing from "@/components/RouteRing";
 import { Toaster } from "@/components/ui/sonner";
 
 const Login = lazy(() => import("@/pages/Login"));
@@ -23,55 +24,13 @@ const Chat = lazy(() => import("@/pages/Chat"));
 const Account = lazy(() => import("@/pages/Account"));
 
 function RouteFallback() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-      <div className="typing-dots">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-    </div>
-  );
+  return <RouteRing />;
 }
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
   if (user === null) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-        <svg
-          className="qf-spin"
-          width="72"
-          height="72"
-          viewBox="0 0 48 48"
-          aria-hidden="true"
-          style={{ filter: "drop-shadow(0 0 10px rgba(248,0,227,.55))" }}
-        >
-          <circle cx="24" cy="24" r="20" fill="none" stroke="#1d2160" strokeWidth="4" />
-          <circle
-            cx="24"
-            cy="24"
-            r="20"
-            fill="none"
-            stroke="#f800e3"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray="40 86"
-          />
-          <circle
-            cx="24"
-            cy="24"
-            r="20"
-            fill="none"
-            stroke="#27d5f6"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray="18 108"
-            strokeDashoffset="-54"
-          />
-        </svg>
-      </div>
-    );
+    return <RouteRing />;
   }
   if (user === false) return <Navigate to="/login" replace />;
   return children;

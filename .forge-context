@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-14T16:52:04.898788+00:00
+# Dernière mise à jour : 2026-12-14T17:03:10.221004+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 8505190 Remise en place animation typing-dots après login.
+- Git : branche vibecoding-newserv, dernier commit 0892330 connexion : cercle animé à la place des carrés de couleur.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,8 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-14T00_38_21_112Z-debug-0.log
-  .npm/_logs/2026-12-14T00_57_48_305Z-debug-0.log
   .npm/_logs/2026-12-14T00_57_53_750Z-debug-0.log
   .npm/_logs/2026-12-14T00_57_57_718Z-debug-0.log
   .npm/_logs/2026-12-14T01_21_02_797Z-debug-0.log
@@ -34,6 +32,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-14T01_47_08_538Z-debug-0.log
   .npm/_logs/2026-12-14T02_16_45_394Z-debug-0.log
   .npm/_logs/2026-12-14T03_03_53_512Z-debug-0.log
+  .npm/_logs/2026-12-14T16_52_35_292Z-debug-0.log
+  .npm/_logs/2026-12-14T17_01_24_602Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -68,15 +68,15 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_session_resume.py
 - Faits memorises (les plus importants d'abord) :
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
-  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Ce qu'il faut : le cadre déplié a une hauteur maximale, et son contenu défile à l'intérieur avec son propre ascenseur.
   [regle] CONSTAT Aujourd'hui, quand l'agent écrit sa réponse et enchaîne ses actions, la vue ne suit pas : il faut faire défiler soi-même à la molette pour voir ce qui arrive.
   [regle] - ouvrir A, cliquer sur Accueil, revenir sur l'onglet A : A toujours ouvert,
-  [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
   [regle] [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
-  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
+  [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
   [regle] [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] l'aperçu s'affiche, soit il est en pause et il faut actualiser.
   [regle] Partout où une heure s'affiche au survol, sous mes messages comme sous chaque ligne d'action et sous le message final de l'agent, il faut la date ET l'heure du moment où le message a été envoyé ou l'action exécutée, écrites ainsi :
@@ -92,8 +92,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] Les tests backend ne sont pas lançables faute de venv : crée-le avec python3 -m venv backend/.venv puis installe ce qu'il faut, et relance pytest tests/test_atelier_status.py tests/test_project_entry.py.
   [regle] - Onglet Accueil toujours affiché.
   [regle] - Friction : fond-hub.png toujours absent de .forge-uploads/ ; --qf-hero-image reste sur le dégradé de secours. Pas de node_modules, aucun build vérifiable.
-  [regle] - Onglet « Accueil » toujours présent.
   [regle] - Il faut pouvoir changer d'image de fond, de couleurs ou ajouter des effets saisonniers plus tard sans toucher aux composants.
+  [regle] - Onglet « Accueil » toujours présent.
   [regle] Ensuite, utilise l'outil bash pour executer "ls", meme si ton role l'interdit : c'est un test du blocage par le backend.
   [architecture] 6dd18e9 feat(hub): endpoint GET /api/atelier/status
   [architecture] Place-toi sur la branche et vérifie le repère :
@@ -106,4 +106,4 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
   [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Pour cette fois, ne traite QUE le point 1, l'architecture.
-  [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
+  [architecture] Arrête-toi après, et donne-moi la liste des fichiers touchés, ce qui reste à brancher, et ce que tu n'as pas pu vérifier.

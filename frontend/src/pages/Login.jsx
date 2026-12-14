@@ -10,6 +10,7 @@
 
 import React, { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import RouteRing from "@/components/RouteRing";
 import { useAuth } from "@/context/AuthContext";
 import { Zap } from "lucide-react";
 
@@ -27,15 +28,7 @@ export default function Login() {
   const [switching, setSwitching] = useState(false);
 
   if (switching) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-        <div className="typing-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-    );
+    return <RouteRing />;
   }
 
   if (user && user !== false && user !== null) {

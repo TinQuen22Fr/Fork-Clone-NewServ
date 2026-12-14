@@ -21,3 +21,8 @@
 - **Intention** : rendre les carrés animés (`typing-dots`) aux 3 écrans pleine page (App.jsx RouteFallback + ProtectedRoute, Chat.jsx l.1399), le cercle y ayant été appliqué à tort.
 - **Friction** : rendu réel non vérifié (preview derrière /login). L'indicateur « l'agent travaille » (Chat.jsx l.1657) garde le cercle, demandé explicitement au tour précédent.
 - **Suite** : attendre validation visuelle avant tout autre habillage.
+
+## 2026-12-15 — RouteRing sorti en composant
+- **Intention** : extraire le cercle animé de App.jsx vers frontend/src/components/RouteRing.jsx, l'utiliser dans RouteFallback, ProtectedRoute et l'écran `switching` de Login.jsx.
+- **Friction** : rendu réel non vérifié (preview derrière /login) ; `typing-dots` subsiste volontairement dans Chat.jsx (l.1399, l.1659).
+- **Suite** : attendre consigne suivante, rien poussé ni committé.
