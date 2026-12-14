@@ -6,7 +6,7 @@
  * zone de contenu rendue par la route courante (<Outlet/>).
  */
 import React from "react";
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, useNavigate, useMatch } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/useTheme";
 import { useShell } from "@/context/ShellContext";
@@ -15,12 +15,13 @@ import HubHeader from "@/components/hub/HubHeader";
 export default function AppShell() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { openProjects, closeOpenProject, chatSlot } = useShell();
+  const { openProjects, closeOpenProject } = useShell();
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
-
-  const activeProject = pathname.startsWith("/chat")
-    ? state?.project || chatSlot?.activeConv?.project || ""
+  // L'URL fait foi : le projet actif vient du parametre de route, jamais de
+  // l'etat de navigation (qui peut etre perime) ni de la session restauree.
+  const chatMatch = useMatch("/chat/:project");
+  const activeProject = chatMatch?.params?.project
+    ? decodeURIComponent(chatMatch.params.project)
     : "";
 
   return (
@@ -32,7 +33,7 @@ export default function AppShell() {
         openProjects={openProjects}
         activeProject={activeProject}
         chatSlot={null}
-        onOpenProject={(p) => navigate("/chat", { state: { project: p.name } })}
+        onOpenProject={(p) => navigate(`/chat/${encodeURIComponent(p.name)}`)}
         onCloseProject={(name) => {
           closeOpenProject(name);
           if (name === activeProject) navigate("/");

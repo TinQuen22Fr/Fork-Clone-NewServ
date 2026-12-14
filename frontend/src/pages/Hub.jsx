@@ -27,7 +27,7 @@ export default function Hub() {
         project: project || null,
       });
       if (project) addOpenProject(project);
-      navigate("/chat", {
+      navigate(project ? `/chat/${encodeURIComponent(project)}` : "/chat", {
         state: { convId: data.id, project: project || "", initialPrompt: prompt },
       });
     } catch (e) {
@@ -38,7 +38,7 @@ export default function Hub() {
   const openProject = (project) => {
     if (!project?.name) return;
     addOpenProject(project.name);
-    navigate("/chat", {
+    navigate(`/chat/${encodeURIComponent(project.name)}`, {
       state: { project: project.name, previewUrl: project.preview_url || "" },
     });
   };

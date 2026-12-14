@@ -10,7 +10,7 @@
 
 import React, { Suspense, lazy } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShellProvider } from "@/context/ShellContext";
 import AppShell from "@/layouts/AppShell";
@@ -51,6 +51,16 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+/*
+ * Un projet par URL : /chat/:project. La cle de rendu rend le montage propre a
+ * chaque projet, donc changer de projet repart d'un etat neuf (conversation,
+ * messages, contexte, URL de preview) au lieu d'heriter du precedent.
+ */
+function ChatRoute() {
+  const { project } = useParams();
+  return <Chat key={project || "__sans_projet__"} />;
+}
+
 function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -66,7 +76,8 @@ function AppRoutes() {
           }
         >
           <Route path="/" element={<Hub />} />
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/chat" element={<ChatRoute />} />
+          <Route path="/chat/:project" element={<ChatRoute />} />
           <Route path="/compte" element={<Account />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

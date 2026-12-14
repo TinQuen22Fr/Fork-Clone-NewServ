@@ -16,7 +16,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import api, { formatApiError, postSSE } from "@/lib/api";
 import ChatMessage from "@/components/ChatMessage";
@@ -92,6 +92,10 @@ export default function Chat() {
   // reprendre, et eventuel premier message a envoyer.
   const { state: navState } = useLocation();
   const navRef = useRef(navState || {});
+  // Le projet vient de l'URL (/chat/:project) : c'est la seule source de
+  // verite. L'etat de navigation et la session restauree ne priment jamais.
+  const { project: routeProjectParam } = useParams();
+  const routeProject = routeProjectParam ? decodeURIComponent(routeProjectParam) : "";
   const { addOpenProject } = useShell();
   const [conversations, setConversations] = useState([]);
   // Session de chat active persistee : au rechargement (F5 / Ctrl+Shift+R)
@@ -99,6 +103,10 @@ export default function Chat() {
   const ACTIVE_CONV_KEY = "forge_active_conversation";
   const [activeId, setActiveId] = useState(() => {
     if (navRef.current.convId) return navRef.current.convId;
+    // Quand l'URL designe un projet, l'id restaure n'est repris que s'il
+    // appartient bien a ce projet : la verification a lieu au chargement des
+    // conversations (fetchConversations), on part donc sans fil actif.
+    if (routeProject) return null;
     try {
       return localStorage.getItem(ACTIVE_CONV_KEY) || null;
     } catch {
@@ -202,12 +210,12 @@ export default function Chat() {
 
   const activeConv = Array.isArray(conversations) ? conversations.find((c) => c.id === activeId) : null;
 
-  // Le projet de la session active a toujours son onglet, meme quand la page
-  // de chat est atteinte sans passer par le hub (reprise apres rechargement).
-  const activeConvProject = activeConv?.project || "";
+  // Un onglet ne s'ouvre que sur une action explicite : le projet demande par
+  // l'URL. Aucune deduction a partir d'une conversation restauree, sans quoi le
+  // projet d'une session precedente rouvrirait son onglet tout seul.
   useEffect(() => {
-    if (activeConvProject) addOpenProject(activeConvProject);
-  }, [activeConvProject, addOpenProject]);
+    if (routeProject) addOpenProject(routeProject);
+  }, [routeProject, addOpenProject]);
 
   // Miroir de activeId dans localStorage : toute ouverture/fermeture de
   // conversation est memorisee pour survivre a un rechargement de page.
@@ -485,9 +493,14 @@ export default function Chat() {
       // ailleurs), on la purge pour ne pas rester bloque sur un fil vide.
       if (!activeIdValidatedRef.current) {
         activeIdValidatedRef.current = true;
-        setActiveId((cur) =>
-          cur && !list.some((c) => c.id === cur) ? null : cur
-        );
+        setActiveId((cur) => {
+          if (!cur) return cur;
+          const conv = list.find((c) => c.id === cur);
+          if (!conv) return null; // conversation supprimee ailleurs
+          // L'URL fait foi : un fil d'un autre projet est ignore.
+          if (routeProject && (conv.project || "") !== routeProject) return null;
+          return cur;
+        });
       }
     } catch (e) {
       setError(formatApiError(e));
@@ -669,18 +682,22 @@ export default function Chat() {
 
   // Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
   // rouvrir, plus l'eventuel premier message a envoyer. Resolu une seule fois.
-  const navResolvedRef = useRef(false);
+  // Resolution memorisee PAR PROJET : changer de projet doit etre resolu a
+  // nouveau, l'ecran n'etant pas forcement remonte.
+  const navResolvedRef = useRef(null);
   useEffect(() => {
-    if (navResolvedRef.current) return;
-    const { convId, project, previewUrl, initialPrompt } = navRef.current || {};
-    if (!convId && !project) return;
+    const { convId, previewUrl, initialPrompt } = navRef.current || {};
+    const project = routeProject || navRef.current?.project || "";
+    const resolveKey = project || convId || "";
+    if (!resolveKey) return;
+    if (navResolvedRef.current === resolveKey) return;
     if (project && previewUrl) {
       setProjectUrls((prev) => ({ ...prev, [project]: previewUrl }));
     }
     if (project) addOpenProject(project);
 
     if (convId) {
-      navResolvedRef.current = true;
+      navResolvedRef.current = resolveKey;
       setMessages([]);
       setActiveId(convId);
       if (initialPrompt) sendMessage(null, { text: initialPrompt, convId });
@@ -690,7 +707,7 @@ export default function Chat() {
     // Reouverture par projet : il faut la liste des conversations pour savoir
     // si un fil existe deja (activeIdValidatedRef passe a true apres le GET).
     if (!activeIdValidatedRef.current) return;
-    navResolvedRef.current = true;
+    navResolvedRef.current = resolveKey;
     const existing = conversations.find((c) => c.project === project);
     if (existing) {
       setMessages([]);
@@ -706,7 +723,7 @@ export default function Chat() {
       })
       .catch((e) => setError(formatApiError(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations]);
+  }, [conversations, routeProject]);
 
   const forkConversation = async () => {
     if (!activeId) return;
@@ -1363,7 +1380,7 @@ export default function Chat() {
   }
 
   // Le chat n'est accessible qu'avec une session ouverte : sinon, retour au hub.
-  if (!activeId && activeIdValidatedRef.current && !navRef.current?.project) {
+  if (!activeId && activeIdValidatedRef.current && !routeProject && !navRef.current?.project) {
     return <Navigate to="/" replace />;
   }
 
