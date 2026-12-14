@@ -524,7 +524,7 @@ function ChatMessage({
     >
       <RobotHead />
       <div className="qf-act flex-1 min-w-0">
-        <div className="text-xs uppercase tracking-[0.2em] text-[#05d9e8] font-bold mb-2 flex items-center gap-2 flex-wrap">
+        <div className="text-[12px] font-medium text-[#9a97b8] mb-2 flex items-center gap-2 flex-wrap">
           <span data-testid={`msg-provider-${message.id}`}>
             {"// "}
             {(message.provider || "claude").toUpperCase().replace("_", " ")}
@@ -532,7 +532,7 @@ function ChatMessage({
           </span>
           {message.fallback_used && (
             <span
-              className="text-[#ffd700] border border-[#ffd700]/50 px-1.5 py-0.5 text-[9px] tracking-normal normal-case"
+              className="rounded-[9px] border border-[#f800e3]/50 px-1.5 py-0.5 text-[10px] text-[#f800e3]"
               title={
                 Array.isArray(message.routing)
                   ? message.routing
@@ -565,7 +565,7 @@ function ChatMessage({
               return (
                 <details
                   key={st.index ?? i}
-                  className="group relative border-2 border-[#05d9e8]/50 bg-[#05d9e8]/5"
+                  className="group relative rounded-[11px] border border-[#2a2f6e] bg-[rgba(20,21,71,.6)]"
                   data-testid={`step-${message.id}-${st.index ?? i}`}
                   onToggle={(e) => {
                     const k = st.index ?? i;
@@ -575,10 +575,10 @@ function ChatMessage({
                   }}
                 >
                   <summary className="px-3 py-1.5 pr-2 flex items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none">
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#05d9e8] transition-transform group-open:rotate-90">
+                    <span className="text-[11px] text-[#27d5f6] transition-transform group-open:rotate-90">
                       {"\u25b6"}
                     </span>
-                    <span className="text-[12px] font-medium text-[#05d9e8]">
+                    <span className="text-[12px] font-medium text-[#27d5f6]">
                       Étape {(st.index ?? i) + 1}
                     </span>
                     {isDone ? (
@@ -604,7 +604,7 @@ function ChatMessage({
                         e.stopPropagation();
                         copyStepGroup(st, st.index ?? i);
                       }}
-                      className="flex items-center gap-1 border border-[#05d9e8]/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[#05d9e8] hover:bg-[#05d9e8]/15 transition-colors"
+                      className="flex items-center gap-1 rounded-[9px] border border-[#2a2f6e] px-2 py-0.5 text-[11px] text-[#9a97b8] hover:border-[#3b41a0] hover:text-white transition-colors"
                       title="Copier cette etape"
                       data-testid={`copy-step-${message.id}-${st.index ?? i}`}
                     >
@@ -633,10 +633,10 @@ function ChatMessage({
                             ).finally(() => setRollbackBusy(false));
                           }
                         }}
-                        className={`flex items-center gap-1 border px-1.5 py-0.5 text-[10px] uppercase tracking-wider transition-colors ${
+                        className={`flex items-center gap-1 rounded-[9px] border px-2 py-0.5 text-[11px] transition-colors ${
                           rollbackBusy
-                            ? "border-gray-500 text-gray-500 cursor-wait"
-                            : "border-[#ff6b6b]/40 text-[#ff6b6b] hover:bg-[#ff6b6b]/15"
+                            ? "border-[#2a2f6e] text-[#9a97b8] cursor-wait"
+                            : "border-[#ff6b6b]/40 text-[#ff6b6b] hover:border-[#ff6b6b]"
                         }`}
                       >
                         <RotateCcw
@@ -647,27 +647,27 @@ function ChatMessage({
                     )}
                   </div>
                   {openSteps[st.index ?? i] && st.intention && (
-                    <div className="px-3 py-2 text-sm text-gray-200 whitespace-pre-wrap border-t border-[#05d9e8]/30 border-b border-[#05d9e8]/20">
+                    <div className="px-3 py-2 text-sm text-gray-200 whitespace-pre-wrap border-t border-[#2a2f6e] border-b border-[#2a2f6e]">
                       {st.intention}
                     </div>
                   )}
                   {openSteps[st.index ?? i] && Array.isArray(st.tools) && st.tools.length > 0 && (
-                    <div className="px-3 py-2 space-y-2 border-t border-[#05d9e8]/20">
+                    <div className="px-3 py-2 space-y-2 border-t border-[#2a2f6e]">
                       {st.tools.map((s, j) => (
-                        <div key={j} className="border-l-2 border-[#ffd700]/50 pl-3">
-                          <div className="text-[#ffd700] font-mono text-xs mb-1 flex items-start gap-2">
+                        <div key={j} className="border-l-2 border-[#27d5f6]/50 pl-3">
+                          <div className="text-[#27d5f6] font-mono text-xs mb-1 flex items-start gap-2">
                             <span className="flex-1 break-all">
                               {"\u2192"} {s.tool}({s.input && (s.input.command || s.input.path || JSON.stringify(s.input))})
                             </span>
                             <button
                               type="button"
                               onClick={() => copyToolStep(s, `g${st.index ?? i}-${j}`)}
-                              className="flex-shrink-0 text-gray-500 hover:text-[#ffd700] transition-colors"
+                              className="flex-shrink-0 text-[#9a97b8] hover:text-[#27d5f6] transition-colors"
                               title="Copier ce bloc"
                               data-testid={`copy-step-group-${message.id}-${st.index ?? i}-${j}`}
                             >
                               {copiedStep === `g${st.index ?? i}-${j}` ? (
-                                <Check className="w-3.5 h-3.5 text-[#ffd700]" />
+                                <Check className="w-3.5 h-3.5 text-[#27d5f6]" />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" />
                               )}
@@ -688,7 +688,7 @@ function ChatMessage({
 
         {!usesOrderedBlocks && (toolSteps.length > 0 || message.tool_steps_count > 0) && (
           <details
-            className="relative mb-2 border-2 border-[#ffd700]/40 bg-[#ffd700]/5 text-sm"
+            className="relative mb-2 rounded-[11px] border border-[#2a2f6e] bg-[rgba(20,21,71,.6)] text-sm"
             data-testid={`tool-steps-${message.id}`}
             onToggle={(e) => {
               const open = e.currentTarget.open;
@@ -696,7 +696,7 @@ function ChatMessage({
               if (open) fetchDetails();
             }}
           >
-            <summary className="cursor-pointer px-3 py-2 pr-2 flex items-center gap-2 text-[#ffd700] font-mono text-xs uppercase tracking-wider">
+            <summary className="cursor-pointer px-3 py-2 pr-2 flex items-center gap-2 text-[12px] font-medium text-[#9a97b8]">
               <Terminal className="w-4 h-4" />
               {(toolSteps.length || message.tool_steps_count || 0)} outil(s) utilisé(s)
             </summary>
@@ -708,7 +708,7 @@ function ChatMessage({
                 e.stopPropagation();
                 copyTools();
               }}
-              className="absolute top-2 right-2 flex items-center gap-1 border border-[#ffd700]/40 px-1.5 py-0.5 text-[10px] normal-case text-[#ffd700] hover:bg-[#ffd700]/15 transition-colors"
+              className="absolute top-2 right-2 flex items-center gap-1 rounded-[9px] border border-[#2a2f6e] px-2 py-0.5 text-[11px] text-[#9a97b8] hover:border-[#3b41a0] hover:text-white transition-colors"
               title="Copier tous les blocs d'outils"
               data-testid={`copy-tools-${message.id}`}
             >
@@ -725,20 +725,20 @@ function ChatMessage({
                 <div className="text-center text-gray-400 text-xs py-4 animate-pulse">Chargement des détails…</div>
               )}
               {toolSteps.map((s, i) => (
-                <div key={i} className="border-l-2 border-[#05d9e8]/50 pl-3">
-                  <div className="text-[#05d9e8] font-mono text-xs mb-1 flex items-start gap-2">
+                <div key={i} className="border-l-2 border-[#27d5f6]/50 pl-3">
+                  <div className="text-[#27d5f6] font-mono text-xs mb-1 flex items-start gap-2">
                     <span className="flex-1 break-all">
                       → {s.tool}({s.input && (s.input.command || s.input.path || JSON.stringify(s.input))})
                     </span>
                     <button
                       type="button"
                       onClick={() => copyToolStep(s, i)}
-                      className="flex-shrink-0 text-gray-500 hover:text-[#ffd700] transition-colors"
+                      className="flex-shrink-0 text-[#9a97b8] hover:text-[#27d5f6] transition-colors"
                       title="Copier ce bloc"
                       data-testid={`copy-tool-step-${message.id}-${i}`}
                     >
                       {copiedStep === i ? (
-                        <Check className="w-3.5 h-3.5 text-[#ffd700]" />
+                        <Check className="w-3.5 h-3.5 text-[#27d5f6]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -783,7 +783,7 @@ function ChatMessage({
               <MarkdownBody>{message.content}</MarkdownBody>
               {message.streaming && (
                 <span
-                  className="inline-block w-2 h-4 align-middle bg-[#05d9e8] stream-caret"
+                  className="inline-block w-2 h-4 align-middle bg-[#27d5f6] stream-caret"
                   data-testid="stream-caret"
                 />
               )}
@@ -873,7 +873,7 @@ function ChatMessage({
 
           {message.stopped && (
             <span
-              className="ml-2 text-[10px] font-mono uppercase tracking-wider text-[#ff2a6d] border border-[#ff2a6d]/50 px-1.5 py-0.5"
+              className="ml-2 rounded-[9px] border border-[#ff2a6d]/50 px-1.5 py-0.5 text-[11px] text-[#ff2a6d]"
               data-testid={`stopped-badge-${message.id}`}
             >
               arrêté
