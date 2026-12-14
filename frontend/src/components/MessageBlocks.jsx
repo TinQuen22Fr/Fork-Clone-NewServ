@@ -283,10 +283,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
         const block = item.block;
         if (block.type === "text") {
           return (
-            <div
-              key={block.seq}
-              className="qf-glass rounded-[14px] border border-[#2a2f6e] bg-[rgba(20,21,71,.6)] px-4 py-3.5 text-[#e8e6f5]"
-            >
+            <div key={block.seq} className="text-[#e8e6f5]">
               <div className="md-body">
                 <MarkdownBody>{block.text}</MarkdownBody>
                 {streaming && block.seq === lastTextSeq && (

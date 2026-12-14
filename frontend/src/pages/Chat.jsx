@@ -19,7 +19,7 @@ import React, {
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import api, { formatApiError, postSSE } from "@/lib/api";
-import ChatMessage from "@/components/ChatMessage";
+import ChatMessage, { RobotHead } from "@/components/ChatMessage";
 import LiveMessage from "@/components/LiveMessage";
 import { toast } from "sonner";
 import { STREAMING_SLOT_KEY } from "@/hooks/useStreamingMessage";
@@ -1651,26 +1651,33 @@ const BOTTOM_TOLERANCE_PX = 8;
               />
             )}
             {sending && !streamingHasContent && (
-              <div className="flex gap-4 mb-6">
-                    <div className="w-10 h-10 border-2 border-white/30 bg-[var(--bg-dock)] flex items-center justify-center flex-shrink-0">
-                      <img src="/logo-64.png" alt="" className="w-7 h-7 pulse-glow" />
-                    </div>
-                    <div className="border-2 border-white/20 p-4 shadow-[4px_4px_0_0_rgba(5,217,232,0.4)] flex items-center gap-4">
-                      <div className="typing-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={abortRequest}
-                        className="text-[11px] font-mono uppercase tracking-wider text-gray-500 hover:text-[#ff2a6d] border border-white/20 hover:border-[#ff2a6d] px-2 py-1 transition-colors"
-                        data-testid="stop-generation-btn"
-                      >
-                        annuler
-                      </button>
-                    </div>
-                  </div>
+              <div className="mb-6 flex items-center gap-3">
+                <RobotHead />
+                <div className="flex items-center gap-3">
+                  <svg
+                    className="qf-spin"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 48 48"
+                    aria-hidden="true"
+                    style={{ filter: "drop-shadow(0 0 10px rgba(248,0,227,.55))" }}
+                  >
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="#1d2160" strokeWidth="4" />
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="#f800e3" strokeWidth="4"
+                      strokeLinecap="round" strokeDasharray="40 86" />
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="#27d5f6" strokeWidth="4"
+                      strokeLinecap="round" strokeDasharray="18 108" strokeDashoffset="-54" />
+                  </svg>
+                  <button
+                    type="button"
+                    onClick={abortRequest}
+                    className="rounded-[9px] border border-[#2a2f6e] px-3 py-1 text-[12px] text-[#9aa0d0] transition-colors hover:border-[#3b41a0] hover:text-white"
+                    data-testid="stop-generation-btn"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
             )}
             <div ref={messagesEndRef} />
           </div>
