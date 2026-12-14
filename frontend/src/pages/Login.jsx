@@ -26,7 +26,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   if (user && user !== false && user !== null) {
-    return <Navigate to="/chat" replace />;
+    return <Navigate to="/" replace />;
   }
 
   const onSubmit = async (e) => {
@@ -38,7 +38,7 @@ export default function Login() {
         ? await login(email, password)
         : await register(email, password, name);
     setLoading(false);
-    if (ok) navigate("/chat");
+    if (ok) navigate("/");
   };
 
   return (

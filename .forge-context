@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-14T01:46:54.524557+00:00
+# Dernière mise à jour : 2026-12-14T02:16:39.290941+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 878776f Retour ancienne page de chargement de la forge après s’être connecter.
+- Git : branche vibecoding-newserv, dernier commit 7e0af7a revert(frontend) : retour à l'état du commit 6923b0d.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,7 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-14T00_38_09_227Z-debug-0.log
   .npm/_logs/2026-12-14T00_38_13_179Z-debug-0.log
   .npm/_logs/2026-12-14T00_38_20_143Z-debug-0.log
   .npm/_logs/2026-12-14T00_38_21_112Z-debug-0.log
@@ -34,6 +33,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-14T01_21_09_840Z-debug-0.log
   .npm/_logs/2026-12-14T01_39_15_715Z-debug-0.log
   .npm/_logs/2026-12-14T01_39_21_680Z-debug-0.log
+  .npm/_logs/2026-12-14T01_47_08_538Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -75,8 +75,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] - ouvrir A, cliquer sur Accueil, revenir sur l'onglet A : A toujours ouvert,
   [regle] [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
   [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
-  [regle] [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
+  [regle] [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] l'aperçu s'affiche, soit il est en pause et il faut actualiser.
   [regle] Partout où une heure s'affiche au survol, sous mes messages comme sous chaque ligne d'action et sous le message final de l'agent, il faut la date ET l'heure du moment où le message a été envoyé ou l'action exécutée, écrites ainsi :
@@ -103,7 +103,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [architecture] contexte (nombre de faits, branche, dernier commit) et le bouton Aperçu.
   [architecture] BARRE DE CONTEXTE La barre fine sous le header, avec le nombre de faits en contexte, la branche et le dernier commit, est conservée telle quelle avec les mêmes fonctions, au style de la V2.
   [architecture] Ne me réponds pas que fond-hub.png serait absent : elle est dans le dépôt, sous frontend/src/assets/hub/fond-hub.png, et elle s'affiche bien en production.
-  [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Le contrat de l'endpoint et son test ne changent pas.
+  [architecture] Monte-le comme router FastAPI dans server.py, retire de server.py l'endpoint GET /api/atelier/status et ses fonctions de sonde qui y font maintenant double emploi, et ajoute le fichier au dépôt.
   [architecture] Pour cette fois, ne traite QUE le point 1, l'architecture.
   [architecture] Sors l'endpoint GET /api/atelier/status et ses fonctions de sonde dans un module dédié, monté par un router FastAPI, sans changer son contrat ni son test.
