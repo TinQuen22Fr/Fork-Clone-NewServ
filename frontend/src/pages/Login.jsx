@@ -24,6 +24,19 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [switching, setSwitching] = useState(false);
+
+  if (switching) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
+        <div className="typing-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    );
+  }
 
   if (user && user !== false && user !== null) {
     return <Navigate to="/" replace />;
@@ -38,7 +51,11 @@ export default function Login() {
         ? await login(email, password)
         : await register(email, password, name);
     setLoading(false);
-    if (ok) navigate("/");
+    if (ok) {
+      setSwitching(true);
+      await new Promise((r) => setTimeout(r, 1000));
+      navigate("/");
+    }
   };
 
   return (
