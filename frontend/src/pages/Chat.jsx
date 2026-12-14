@@ -421,26 +421,26 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runningTurns.length, activeId]);
 
-  // Auto-scroll "intelligent" : on ne ramene en bas QUE si l'utilisateur y est
-  // deja (ou vient d'envoyer un message) et qu'il n'est pas en train de
-  // selectionner du texte. Sinon la vue lui echappe pendant qu'il copie.
-  const nearBottomRef = useRef(true);
-  const prevSendingRef = useRef(false);
-  useEffect(() => {
-    const justSent = sending && !prevSendingRef.current;
-    prevSendingRef.current = sending;
-    const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
-    const container = messagesContainerRef.current;
-    const selecting =
-      sel && !sel.isCollapsed && container && sel.anchorNode && container.contains(sel.anchorNode);
-    if (selecting && !justSent) return;
-    if (!justSent && !nearBottomRef.current) return;
-    messagesEndRef.current?.scrollIntoView({ behavior: sending ? "auto" : "smooth" });
-  }, [messages, sending]);
+  // Suivi du bas de conversation. Par defaut la vue reste collee au bas et
+  // suit tout ce qui arrive : messages, fragments de reponse, lignes d'action.
+  // Des que l'utilisateur remonte (molette, barre de defilement, geste
+  // tactile, clavier : tous emettent un evenement 'scroll'), le suivi se coupe
+  // et ne reprend que lorsqu'il revient de lui-meme en bas, ou clique la
+  // fleche ronde de descente.
+  const followBottomRef = useRef(true);
+
+  const stickToBottom = (smooth = false) => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    // Instantane pendant le suivi : un 'smooth' a chaque fragment recu
+    // cumulerait les animations et ferait glisser la vue en permanence.
+    if (smooth) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    else el.scrollTop = el.scrollHeight;
+  };
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    setShowScrollBottom(false);
+    followBottomRef.current = true;
+    stickToBottom(true);
   };
 
   // Throttle via rAF + skip setState si valeur inchangee : evite Violation 'scroll'
@@ -453,18 +453,41 @@ export default function Chat() {
       const el = messagesContainerRef.current;
       if (!el) return;
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-      const near = distanceFromBottom <= 120;
-      nearBottomRef.current = near;
-      setShowScrollBottom((prev) => (prev === !near ? prev : !near));
+      const atBottom = distanceFromBottom <= BOTTOM_TOLERANCE_PX;
+      // Le suivi ne vise jamais qu'une position : le bas. Tout defilement qui
+      // s'en eloigne vient donc de l'utilisateur, quel qu'en soit le moyen.
+      followBottomRef.current = atBottom;
+      setShowScrollBottom((prev) => (prev === !atBottom ? prev : !atBottom));
     });
   };
 
+  // Colle la vue au bas tant que le suivi est actif, streaming compris : le
+  // contenu grandit sans repasser par [messages] (texte et blocs arrivent dans
+  // LiveMessage), d'ou l'observation de la taille du conteneur interne.
   useEffect(() => {
-    if (!activeId) return;
-    // Defere au prochain paint : evite un reflow synchrone au mount qui se
-    // cumule avec le scroll declenche par [messages] (Violation scroll+reflow).
+    const el = messagesContainerRef.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => {
+      if (!followBottomRef.current) return;
+      const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
+      // On ne deplace pas la vue sous une selection en cours : le suivi ne
+      // doit pas lutter contre l'utilisateur.
+      if (sel && !sel.isCollapsed && sel.anchorNode && el.contains(sel.anchorNode)) return;
+      stickToBottom();
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [activeId]);
+
+  // Changer de conversation (ou de projet, qui remonte l'ecran) repart en bas,
+  // suivi reactive.
+  useEffect(() => {
+    if (!activeId) return undefined;
+    followBottomRef.current = true;
+    // Defere au prochain paint : evite un reflow synchrone au mount.
     const raf = requestAnimationFrame(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      stickToBottom();
       setShowScrollBottom(false);
     });
     return () => cancelAnimationFrame(raf);
@@ -563,6 +586,9 @@ export default function Chat() {
   // (bouton "anciens messages") restent a 150.
   const MESSAGES_FIRST_PAGE = 60;
   const MESSAGES_PAGE = 150;
+// Tolerance pour considerer qu'on est "en bas" : un defilement fluide ne
+// s'arrete jamais au pixel pres.
+const BOTTOM_TOLERANCE_PX = 8;
 
   const loadMessages = async (cid) => {
     setLoadingMsgs(true);

@@ -167,7 +167,7 @@ function HoverIconButton({ onClick, title, testId, children }) {
       title={title}
       aria-label={title}
       data-testid={testId}
-      className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#2a2f6e] bg-transparent text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] border border-[#2a2f6e] bg-transparent p-0 text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
     >
       {children}
     </button>
@@ -182,7 +182,7 @@ function ActionButton({ onClick, title, active, testId, children }) {
       title={title}
       aria-label={title}
       data-testid={testId}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg border bg-transparent transition-colors ${
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] border bg-transparent p-0 transition-colors ${
         active
           ? "border-[#27d5f6] text-[#27d5f6]"
           : "border-[#2a2f6e] text-[#9a97b8] hover:text-white hover:border-[#3b41a0]"

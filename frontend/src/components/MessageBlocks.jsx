@@ -171,9 +171,9 @@ function ToolEntry({ call, output, messageId, stamp }) {
           title="Copier cette action"
           aria-label="Copier cette action"
           data-testid={`copy-tool-entry-${messageId}-${seq}`}
-          className="flex h-6 w-6 items-center justify-center rounded-md border border-[#2a2f6e] bg-transparent text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] border border-[#2a2f6e] bg-transparent p-0 text-[#9a97b8] hover:text-white hover:border-[#3b41a0] transition-colors"
         >
-          {copiedMeta ? <Check className="h-3 w-3 text-[#2ee87a]" /> : <Copy className="h-3 w-3" />}
+          {copiedMeta ? <Check className="h-3.5 w-3.5 text-[#2ee87a]" /> : <Copy className="h-3.5 w-3.5" />}
         </button>
       </div>
       {open && (
