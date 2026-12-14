@@ -281,17 +281,17 @@ body {
 }
 .md-body h1 {
     font-size: 1.5rem;
-    color: #ffd700;
+    color: #e8e6f5;
 }
 .md-body h2 {
     font-size: 1.25rem;
-    color: #05d9e8;
+    color: #27d5f6;
 }
 .md-body h3 {
     font-size: 1.1rem;
 }
 .md-body a {
-    color: #05d9e8;
+    color: #27d5f6;
     text-decoration: underline;
 }
 .md-body a:hover {
@@ -307,19 +307,20 @@ body {
 }
 .md-body code {
     font-family: "JetBrains Mono", monospace;
-    background: #000;
-    color: #ffd700;
+    background: rgba(20, 21, 71, 0.6);
+    color: #e8e6f5;
     padding: 0.1rem 0.35rem;
-    border: 1px solid #333;
+    border: 1px solid #2a2f6e;
+    border-radius: 6px;
     font-size: 0.9em;
 }
 .md-body pre {
-    background: #0a0a0a;
-    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: rgba(20, 21, 71, 0.4);
+    border: 1px solid #2a2f6e;
+    border-radius: 11px;
     padding: 1rem;
     overflow-x: auto;
     margin: 0.75rem 0;
-    box-shadow: 4px 4px 0 0 rgba(5, 217, 232, 0.4);
 }
 /* Evite qu'une URL ou un mot tres long ne fasse deborder l'ecran sur mobile. */
 .md-body {
@@ -341,19 +342,19 @@ body {
     background: transparent;
     border: none;
     padding: 0;
-    color: #e6e6e6;
+    color: #e8e6f5;
 }
 .md-body blockquote {
-    border-left: 4px solid #ff2a6d;
+    border-left: 4px solid #f800e3;
     padding-left: 1rem;
     margin: 0.75rem 0;
-    color: #b3b3b3;
+    color: #9a97b8;
 }
 .md-table-wrap {
     overflow-x: auto;
     margin: 0.9rem 0;
-    border: 2px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 3px 3px 0 0 rgba(5, 217, 232, 0.35);
+    border: 1px solid #2a2f6e;
+    border-radius: 11px;
 }
 .md-body table {
     border-collapse: collapse;
@@ -362,24 +363,24 @@ body {
     font-size: 0.9rem;
 }
 .md-body thead {
-    background: #161616;
+    background: rgba(20, 21, 71, 0.6);
 }
 .md-body th,
 .md-body td {
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid #2a2f6e;
     padding: 0.55rem 0.9rem;
     text-align: left;
     white-space: nowrap;
 }
 .md-body th {
-    background: #161616;
-    color: #ffd700;
+    background: rgba(20, 21, 71, 0.6);
+    color: #e8e6f5;
     font-family: "Unbounded", sans-serif;
     font-weight: 700;
     font-size: 0.8rem;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-    border-bottom: 2px solid #ffd700;
+    border-bottom: 1px solid #2a2f6e;
 }
 .md-body tbody tr {
     background: rgba(255, 255, 255, 0.02);
@@ -389,7 +390,7 @@ body {
     background: rgba(255, 255, 255, 0.045);
 }
 .md-body tbody tr:hover {
-    background: rgba(5, 217, 232, 0.08);
+    background: rgba(39, 213, 246, 0.08);
 }
 .md-body td {
     color: #e6e6e6;
@@ -553,7 +554,7 @@ body {
 }
 [data-theme="light"] .md-body code {
     background: #eaeaea;
-    color: #b8860b;
+    color: #111111;
     border-color: #cfcfcf;
 }
 [data-theme="light"] .md-body pre {

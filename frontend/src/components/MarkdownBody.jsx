@@ -43,14 +43,17 @@ export function MdCodeBlock({ node, children, ...props }) {
     setTimeout(() => setDone(false), 1500);
   };
   return (
-    <div className="md-codeblock relative my-3 border-2 border-white/20 bg-black/50">
-      <div className="flex items-center justify-between px-2 py-1 border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+    <div
+      className="md-codeblock relative my-3 rounded-[11px] border border-[#2a2f6e]"
+      style={{ background: "rgba(20,21,71,.4)" }}
+    >
+      <div className="flex items-center justify-between px-2 py-1 border-b border-[#2a2f6e] text-[11px] text-[#7a77a0]">
         <span>{lang || "code"}</span>
         <button
           type="button"
           onClick={doCopy}
           data-testid="md-code-copy"
-          className="flex items-center gap-1 px-2 py-0.5 border border-white/20 hover:border-[#05d9e8] hover:text-[#05d9e8] transition-colors"
+          className="flex items-center gap-1 rounded-[7px] px-2 py-0.5 border border-[#2a2f6e] text-[#9a97b8] hover:border-[#3b41a0] hover:text-white transition-colors"
         >
           {done ? <Check size={12} /> : <Copy size={12} />}
           {done ? "Copié" : "Copier"}
@@ -73,7 +76,7 @@ export default function MarkdownBody({ children }) {
             <img
               {...props}
               alt={props.alt || ""}
-              className="max-w-full rounded border-2 border-[#05d9e8]/60 shadow-[3px_3px_0_0_#ff2a6d] hover:opacity-90 transition-opacity"
+              className="max-w-full rounded-[11px] border border-[#2a2f6e] hover:opacity-90 transition-opacity"
               loading="lazy"
             />
           </a>
