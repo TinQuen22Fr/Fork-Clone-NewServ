@@ -11,3 +11,13 @@
 - **Intention** : borner la hauteur du cadre déplié d'une ligne d'action à 420 px avec défilement interne, et faire copier au bouton de survol la commande puis la sortie complète.
 - **Friction** : rendu non observable (preview derrière `/login`, aucun pilotage navigateur) ; seules la syntaxe et la compilation sont vérifiées.
 - **Suite** : attendre la validation visuelle du dépliement borné.
+
+## 2026-12-14 — Résumé et fusion de l'historique de conversation
+- **Intention** : Fusionner l'historique ancien avec les 3 derniers tours (isolation des projets par route, uniformisation des boutons d'action, défilement automatique).
+- **Friction** : Tests de rendu visuel/comportemental non exécutés à l'écran (preview derrière login/pas de tests E2E).
+- **Suite** : Attente de la prochaine tâche utilisateur.
+
+## 2026-12-14 — retour arrière écrans de chargement
+- **Intention** : rendre les carrés animés (`typing-dots`) aux 3 écrans pleine page (App.jsx RouteFallback + ProtectedRoute, Chat.jsx l.1399), le cercle y ayant été appliqué à tort.
+- **Friction** : rendu réel non vérifié (preview derrière /login). L'indicateur « l'agent travaille » (Chat.jsx l.1657) garde le cercle, demandé explicitement au tour précédent.
+- **Suite** : attendre validation visuelle avant tout autre habillage.

@@ -1396,7 +1396,11 @@ const BOTTOM_TOLERANCE_PX = 8;
   if (user === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-        <Spinner />
+        <div className="typing-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
       </div>
     );
   }

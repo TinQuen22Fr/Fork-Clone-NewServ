@@ -15,7 +15,6 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShellProvider } from "@/context/ShellContext";
 import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { Spinner } from "@/components/chat/ProjectLoading";
 import { Toaster } from "@/components/ui/sonner";
 
 const Login = lazy(() => import("@/pages/Login"));
@@ -26,7 +25,11 @@ const Account = lazy(() => import("@/pages/Account"));
 function RouteFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-      <Spinner />
+      <div className="typing-dots">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </div>
   );
 }
@@ -36,7 +39,11 @@ function ProtectedRoute({ children }) {
   if (user === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
-        <Spinner />
+        <div className="typing-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
       </div>
     );
   }
