@@ -106,12 +106,16 @@ function ToolEntry({ call, output, messageId, stamp }) {
     setTimeout(() => setCopied(false), 1500);
   };
 
-  // Bouton copier de la barre de survol : copie la ligne d'action elle-meme
-  // (type + chemin ou commande), pas la sortie depliee.
+  // Bouton copier de la barre de survol : copie la commande (ou le chemin) puis,
+  // apres une ligne vide, la sortie complete telle que produite (stderr compris),
+  // sans troncature et sans qu'il soit besoin de deplier la ligne.
   const copyMeta = async (e) => {
     e.stopPropagation();
+    const head = (arg || tool || "").trim();
+    const body = out != null ? String(out) : "";
+    const text = body ? `${head}\n\n${body}` : head;
     try {
-      await navigator.clipboard.writeText(`${meta.label} ${arg || tool || ""}`.trim());
+      await navigator.clipboard.writeText(text);
     } catch {
       // ignore
     }
@@ -178,13 +182,15 @@ function ToolEntry({ call, output, messageId, stamp }) {
       </div>
       {open && (
         <div className="mt-1.5 overflow-hidden rounded-[11px] border border-[#2a2f6e]">
-          {isDiff(out) ? (
-            <DiffView text={out} />
-          ) : (
-            <pre className="m-0 max-h-64 overflow-auto bg-[#07061a] p-3 font-mono text-[12px] leading-[1.6] text-[#b9b6d6] whitespace-pre-wrap break-all">
-              {out != null && out !== "" ? out : "Chargement…"}
-            </pre>
-          )}
+          <div className="max-h-[420px] overflow-auto">
+            {isDiff(out) ? (
+              <DiffView text={out} />
+            ) : (
+              <pre className="m-0 bg-[#07061a] p-3 font-mono text-[12px] leading-[1.6] text-[#b9b6d6] whitespace-pre-wrap break-all">
+                {out != null && out !== "" ? out : "Chargement…"}
+              </pre>
+            )}
+          </div>
           <div className="flex items-center justify-end gap-2 border-t border-[#2a2f6e] bg-[rgba(10,23,71,.5)] px-2 py-1.5">
             <button
               type="button"
