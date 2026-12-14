@@ -130,7 +130,7 @@ const USER_MSG_FOLD_CHARS = 420;
 
 // Bouton d'action rond de la barre qui apparait au survol (classe .qf-meta).
 // Petite tete de robot affichee a gauche des reponses de l'agent.
-export function RobotHead() {
+function RobotHead() {
   return (
     <div
       role="img"
@@ -578,19 +578,17 @@ function ChatMessage({
                     <span className="font-mono text-[11px] uppercase tracking-wider text-[#05d9e8] transition-transform group-open:rotate-90">
                       {"\u25b6"}
                     </span>
-                    <span className="text-[12px] font-medium text-[#05d9e8]">
-                      Étape {(st.index ?? i) + 1}
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#05d9e8]">
+                      Etape {(st.index ?? i) + 1}
                     </span>
-                    {isDone ? (
-                      <span className="text-[11px] text-green-400">terminée</span>
-                    ) : (
-                      <span
-                        className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-sky-400 animate-pulse"
-                        role="img"
-                        aria-label="en cours"
-                      />
-                    )}
-                    <span className="text-[11px] text-[#9aa0d0]">
+                    <span
+                      className={`font-mono text-[10px] uppercase tracking-wider ${
+                        isDone ? "text-green-400" : "text-[#ffd700]"
+                      }`}
+                    >
+                      {isDone ? "terminee" : "en cours"}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-gray-500">
                       {toolCount} outil{toolCount > 1 ? "s" : ""}
                     </span>
                   </summary>
