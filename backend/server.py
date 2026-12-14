@@ -6686,12 +6686,17 @@ def _make_tool_blocks(seq_call: int, seq_out: int, tool_step: dict, step_index: 
         f"\n... [sortie tronquee : {len(raw_out)} caracteres au total]"
         if truncated else ""
     )
+    # Horodatage propre a l'entree d'outil : `finished_at` pose a la fin de
+    # l'etape, sinon l'instant de construction. Meme valeur pour la commande et
+    # sa sortie, afin qu'une ligne d'action porte un horaire unique.
+    at = tool_step.get("finished_at") or now_iso()
     call = {
         "type": "tool_call",
         "seq": seq_call,
         "tool": name,
         "input": tool_step.get("input") or {},
         "step_index": step_index,
+        "at": at,
     }
     output_block = {
         "type": "tool_output",
@@ -6700,6 +6705,7 @@ def _make_tool_blocks(seq_call: int, seq_out: int, tool_step: dict, step_index: 
         "output": out,
         "truncated": truncated,
         "step_index": step_index,
+        "at": at,
     }
     # Refus par le garde-fou (sandbox systeme, chemin interdit, outil non
     # autorise par le skill...) : le frontend s'en sert pour afficher un toast

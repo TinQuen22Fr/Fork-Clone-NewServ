@@ -260,11 +260,10 @@ export default function MessageBlocks({ message, detailData, streaming = false }
 
   const items = pairBlocks(sorted);
 
-  // Horodatage affiche au survol des lignes d'action. Les blocs persistes ne
-  // portent pas d'heure propre : on retombe sur celle du message.
-  // ponytail: plafond = precision au message. Passer a une heure par bloc quand
-  // le backend ajoutera un champ date sur `tool_call` / `tool_output`.
-  const stamp = formatStamp(message.created_at);
+  // Horodatage affiche au survol des lignes d'action : celui du bloc (`at`,
+  // pose par le backend a la fin de l'etape). Les messages deja en base n'ont
+  // pas ce champ : on retombe alors sur la date du message.
+  const messageStamp = formatStamp(message.created_at);
 
   return (
     <div className="flex flex-col gap-2.5" data-testid={`blocks-${message.id}`}>
@@ -276,7 +275,9 @@ export default function MessageBlocks({ message, detailData, streaming = false }
               call={item.call}
               output={item.output}
               messageId={message.id}
-              stamp={stamp}
+              stamp={
+                formatStamp(item.call?.at || item.output?.at) || messageStamp
+              }
             />
           );
         }

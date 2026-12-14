@@ -1460,13 +1460,13 @@ const BOTTOM_TOLERANCE_PX = 8;
             <button
               type="button"
               onClick={() => setContextOpen((o) => !o)}
-              className="flex items-center gap-1.5 py-1.5 sm:py-0 text-gray-500 hover:text-[#05d9e8] transition-colors bg-transparent border-0 p-0 touch-manipulation"
+              className="flex items-center gap-1.5 py-1.5 sm:py-0 text-[#9a97b8] hover:text-[#27d5f6] transition-colors bg-transparent border-0 p-0 touch-manipulation"
               title="Mémoire de contexte du projet (Fetcher)"
               data-testid="context-badge"
             >
               <Brain className="w-3 h-3" />
               <span>contexte</span>
-              <span className="text-[#05d9e8]">{projectContext.count || 0}</span>
+              <span className="text-[#27d5f6]">{projectContext.count || 0}</span>
               <span className="text-gray-600">
                 fait(s)
                 {(projectContext.facts || []).length <
@@ -1500,10 +1500,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                       (f.priority >= 4
                         ? "text-[#ff2a6d]"
                         : f.priority === 3
-                        ? "text-[#ffd700]"
+                        ? "text-[#f800e3]"
                         : f.priority === 2
-                        ? "text-[#05d9e8]"
-                        : "text-gray-600")
+                        ? "text-[#27d5f6]"
+                        : "text-[#7a77a0]")
                     }
                     title={`priorité ${f.priority}`}
                   >
@@ -1577,7 +1577,7 @@ const BOTTOM_TOLERANCE_PX = 8;
                   type="button"
                   onClick={loadOlderMessages}
                   disabled={loadingOlder}
-                  className="text-[11px] font-mono uppercase tracking-wider text-gray-400 hover:text-white border border-white/20 hover:border-white/50 px-3 py-1.5 transition-colors disabled:opacity-50"
+                  className="text-[12px] text-[#9a97b8] hover:text-white border border-[#2a2f6e] hover:border-[#3b41a0] rounded-[9px] px-3 py-1.5 transition-colors disabled:opacity-50"
                   data-testid="load-older-btn"
                 >
                   {loadingOlder ? "chargement…" : "↑ messages plus anciens"}
@@ -1807,7 +1807,7 @@ const BOTTOM_TOLERANCE_PX = 8;
                   <button
                     type="button"
                     onClick={clearAttachments}
-                    className="flex-shrink-0 text-[10px] font-mono uppercase tracking-wider text-gray-500 hover:text-[#ff2a6d] border-2 border-white/20 hover:border-[#ff2a6d] px-2"
+                    className="flex-shrink-0 text-[12px] text-[#9a97b8] hover:text-[#ff2a6d] border border-[#2a2f6e] hover:border-[#ff2a6d] rounded-[9px] px-2"
                     data-testid="clear-all-attachments-btn"
                   >
                     tout retirer

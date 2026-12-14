@@ -11,6 +11,7 @@ import {
   RotateCw,
   ScrollText,
   Share2,
+  Square,
   X,
 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
@@ -105,6 +106,21 @@ export default function ProjectPanel({
     }
   };
 
+  // Arret manuel : libere le conteneur sans attendre son expiration.
+  const stopPreview = async () => {
+    setBusy(true);
+    try {
+      await api.post(
+        `/workspace/projects/${encodeURIComponent(project)}/preview/stop`
+      );
+      await refreshStatus();
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section
       aria-label="Panneau du projet"
@@ -162,6 +178,19 @@ export default function ProjectPanel({
         >
           <RotateCw className="h-4 w-4" />
         </button>
+        {running && (
+          <button
+            type="button"
+            onClick={stopPreview}
+            disabled={busy}
+            aria-label="Arrêter l'aperçu"
+            title="Arrêter l'aperçu"
+            className="qf-round-btn"
+            data-testid="panel-stop-btn"
+          >
+            <Square className="h-4 w-4" strokeWidth={1.8} fill="currentColor" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => url && window.open(url, "_blank", "noreferrer")}

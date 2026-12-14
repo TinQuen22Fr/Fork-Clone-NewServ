@@ -91,7 +91,9 @@ def test_make_tool_blocks_bash_with_exit_code_and_truncation():
     blocks = server._make_tool_blocks(2, 3, step, step_index=1)
     assert len(blocks) == 2
     call, out = blocks
-    assert call == {
+    # `at` est un horodatage non deterministe : on verifie sa presence, pas sa valeur.
+    assert isinstance(call.get("at"), str) and call["at"]
+    assert {k: v for k, v in call.items() if k != "at"} == {
         "type": "tool_call",
         "seq": 2,
         "tool": "bash",
