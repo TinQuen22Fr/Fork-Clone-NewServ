@@ -1429,16 +1429,23 @@ const BOTTOM_TOLERANCE_PX = 8;
 
       {/* Superposition glisser-déposer */}      {dragging && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm pointer-events-none"
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm pointer-events-none"
+          style={{ background: "rgba(5,3,12,.82)" }}
           data-testid="drop-overlay"
         >
-          <div className="border-4 border-dashed border-[#ffd700] px-8 py-10 text-center">
-            <Paperclip className="w-10 h-10 text-[#ffd700] mx-auto mb-4" />
-            <div className="font-heading font-black text-xl sm:text-2xl tracking-tighter">
-              LÂCHE TON FICHIER
+          <div
+            className="flex flex-col items-center gap-3.5 rounded-[16px] border-2 border-dashed border-[#f800e3] px-12 py-8 text-center"
+            style={{
+              background: "rgba(20,21,71,.5)",
+              boxShadow: "0 0 30px rgba(248,0,227,.2)",
+            }}
+          >
+            <Paperclip className="w-[34px] h-[34px] text-[#f800e3]" strokeWidth={1.8} />
+            <div className="font-qf-display text-[19px] font-semibold text-[#e8e6f5]">
+              Déposez votre fichier
             </div>
-            <div className="text-gray-400 text-sm mt-2 font-mono">
-              image, PDF, texte ou code — 16 Mo max
+            <div className="font-qf-mono text-[12px] font-medium text-[#9a97b8]">
+              image, PDF, texte ou code — 16 Mo maximum
             </div>
           </div>
         </div>
@@ -1756,24 +1763,31 @@ const BOTTOM_TOLERANCE_PX = 8;
                 {attachments.map((att) => (
                   <div
                     key={att.id}
-                    className="flex items-center gap-2 border-2 border-[#ffd700] p-1.5 bg-black/40 flex-shrink-0"
+                    className="flex items-center gap-2.5 rounded-[11px] border border-[#2a2f6e] py-[7px] pl-[7px] pr-2.5 flex-shrink-0"
+                    style={{ background: "rgba(20,21,71,.6)" }}
                   >
                     {att.preview ? (
                       <img
                         src={att.preview}
                         alt=""
-                        className="w-10 h-10 object-cover"
+                        className="w-[38px] h-[38px] rounded-[8px] object-cover flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 flex items-center justify-center bg-[#ffd700]/10 border border-[#ffd700]/40">
-                        <FileText className="w-5 h-5 text-[#ffd700]" />
+                      <div
+                        className="w-[38px] h-[38px] flex flex-shrink-0 items-center justify-center rounded-[8px] border border-[#2a2f6e]"
+                        style={{ background: "rgba(39,213,246,.08)" }}
+                      >
+                        <FileText className="w-[17px] h-[17px] text-[#27d5f6]" strokeWidth={1.8} />
                       </div>
                     )}
-                    <div className="text-[11px] font-mono text-[#ffd700] max-w-[150px]">
-                      <div className="truncate" data-testid="attachment-name">
+                    <div className="min-w-0">
+                      <div
+                        className="font-qf-mono text-[12px] font-medium text-[#e8e6f5] max-w-[160px] truncate"
+                        data-testid="attachment-name"
+                      >
                         {att.file.name}
                       </div>
-                      <div className="text-gray-500">
+                      <div className="font-qf-mono text-[11px] font-medium text-[#7a77a0]">
                         {att.file.size < 1024
                           ? `${att.file.size} o`
                           : `${(att.file.size / 1024).toFixed(1)} Ko`}
@@ -1782,10 +1796,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                     <button
                       type="button"
                       onClick={() => removeAttachment(att.id)}
-                      className="btn-ghost text-gray-400 hover:text-[#ff2a6d] p-1"
+                      className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[7px] border border-[#2a2f6e] bg-transparent text-[#9a97b8] transition-colors hover:border-[#3b41a0] hover:text-white"
                       data-testid="clear-image-btn"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-3 h-3" />
                     </button>
                   </div>
                 ))}
