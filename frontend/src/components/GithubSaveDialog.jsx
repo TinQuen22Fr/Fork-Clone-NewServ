@@ -10,11 +10,10 @@ import {
   X,
   CheckCircle2,
   AlertTriangle,
-  GitBranch,
-  FolderGit2,
-  UploadCloud,
+  ArrowUp,
   Sparkles,
 } from "lucide-react";
+import QfSelect from "@/components/QfSelect";
 
 export const GithubSaveDialog = ({ onClose, conversationId }) => {
   const [status, setStatus] = useState(null);
@@ -187,76 +186,70 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
       data-testid="github-dialog"
     >
-      <div className="w-full max-w-lg border-2 border-white/20 bg-[var(--bg-dock)] shadow-[8px_8px_0_0_#05d9e8] max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b-2 border-white/10 px-4 py-3">
-          <div className="flex items-center gap-2 font-heading font-black uppercase tracking-tighter">
-            <Github className="w-5 h-5 text-[#05d9e8]" />
-            Enregistrer sur GitHub
-          </div>
+      <div className="qf-dlg w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="qf-dlg-hd">
+          <Github className="w-[18px] h-[18px] text-[#f800e3] flex-shrink-0" />
+          <span className="qf-dlg-ti">Enregistrer sur GitHub</span>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-[#ff2a6d]"
+            className="qf-dlg-x"
+            aria-label="Fermer"
             data-testid="github-dialog-close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-[13px] h-[13px]" />
           </button>
         </div>
 
-        <div className="p-4 space-y-4 text-sm">
+        <div className="qf-dlg-bd space-y-4 text-sm">
           {status && (
-            <div className="font-mono text-[11px] text-gray-500 space-y-1">
+            <div className="qf-dlg-meta">
               <div data-testid="github-workspace">
-                dossier cible :{" "}
-                <span className="text-gray-300">
-                  {status.workspace || "à choisir"}
-                </span>
+                <b>dossier cible</b>{" "}
+                <span className="v">{status.workspace || "à choisir"}</span>
               </div>
               <div>
-                jeton :{" "}
-                <span className="text-gray-300">
+                <b>jeton</b>{" "}
+                <span className="v">
                   {status.configured
                     ? `${status.login || "ok"} (${status.source === "ui" ? "interface" : ".env"})`
                     : "absent"}
                 </span>
                 {" · "}
-                modifications locales :{" "}
-                <span className="text-[#ffd700]">{status.changes}</span>
+                <b>modifications locales</b>{" "}
+                <span className="n">{status.changes}</span>
               </div>
             </div>
           )}
 
           {projects.length > 0 && (
-            <label className="block space-y-1">
-              <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold flex items-center gap-1">
-                <FolderGit2 className="w-3 h-3" /> Projet ({status?.root})
-              </span>
-              <select
+            <div className="qf-dlg-fld">
+              <span className="qf-dlg-lb">Projet</span>
+              <QfSelect
+                id="github-project"
                 value={project}
-                onChange={(e) => {
-                  setProject(e.target.value);
+                options={[
+                  { v: "", label: "— choisir le dossier projet —" },
+                  ...projects.map((p) => ({ v: p, label: p })),
+                ]}
+                onChange={(v) => {
+                  setProject(v);
                   setResult(null);
                   setError("");
-                  loadStatus(e.target.value);
+                  loadStatus(v);
                 }}
-                className="w-full bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs"
-                id="github-project"
-                  name="github-project"
-                  data-testid="github-project-select"
-              >
-                <option value="">— choisir le dossier projet —</option>
-                {projects.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </label>
+                testid="github-project-select"
+                ariaLabel="Projet"
+                title={status?.root}
+                pillClass="qf-dlg-ctl"
+                menuClass="qf-dlg-menu"
+              />
+            </div>
           )}
 
           {status && !status.configured && (
             <div className="space-y-2">
-              <div className="flex items-start gap-2 text-xs text-[#ffd700]">
-                <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <div className="qf-dlg-note">
+                <AlertTriangle className="w-4 h-4" />
                 <span>
                   Aucun jeton valide. Colle un token GitHub (portée <b>repo</b>) —
                   il est stocké côté serveur, jamais renvoyé au navigateur.
@@ -268,7 +261,7 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   placeholder="ghp_..."
-                  className="flex-1 bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs"
+                  className="qf-dlg-input flex-1"
                   id="github-token"
                   name="github-token"
                   data-testid="github-token-input"
@@ -276,7 +269,7 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
                 <button
                   onClick={saveToken}
                   disabled={busy || !token.trim()}
-                  className="btn-primary px-3"
+                  className="qf-dlg-pri"
                   data-testid="github-token-save"
                 >
                   OK
@@ -287,104 +280,98 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
 
           {status?.configured && (
             <>
-              <label className="block space-y-1">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">
-                  Dépôt
-                </span>
-                <select
-                  value={creatingRepo ? "__new__" : repo}
-                  onChange={(e) => pickRepo(e.target.value)}
-                  className="w-full bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs"
+              <div className="qf-dlg-fld">
+                <span className="qf-dlg-lb">Dépôt</span>
+                <QfSelect
                   id="github-repo"
-                  name="github-repo"
-                  data-testid="github-repo-select"
-                >
-                  <option value="">— choisir —</option>
-                  <option value="__new__">+ Créer un nouveau dépôt…</option>
-                  {repos.map((r) => (
-                    <option key={r.full_name} value={r.full_name}>
-                      {r.full_name}
-                      {r.private ? " (privé)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  value={creatingRepo ? "__new__" : repo}
+                  options={[
+                    { v: "", label: "— choisir —" },
+                    { v: "__new__", label: "+ Créer un nouveau dépôt…" },
+                    ...repos.map((r) => ({
+                      v: r.full_name,
+                      label: `${r.full_name}${r.private ? " (privé)" : ""}`,
+                    })),
+                  ]}
+                  onChange={(v) => pickRepo(v)}
+                  testid="github-repo-select"
+                  ariaLabel="Dépôt"
+                  pillClass="qf-dlg-ctl"
+                  menuClass="qf-dlg-menu"
+                />
+              </div>
 
               {creatingRepo && (
-                <div className="space-y-2 border-2 border-[#ffd700]/40 bg-[#ffd700]/5 p-3">
+                <div className="qf-dlg-box space-y-2">
                   <label className="block space-y-1">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">
+                    <span className="qf-dlg-lb">
                       Nom du nouveau dépôt
                     </span>
                     <input
                       value={newRepoName}
                       onChange={(e) => setNewRepoName(e.target.value)}
                       placeholder={project || "mon-projet"}
-                      className="w-full bg-black/50 border-2 border-white/20 focus:border-[#ffd700] outline-none px-3 py-2 font-mono text-xs"
+                      className="qf-dlg-input"
                       id="github-new-repo"
-                  name="github-new-repo"
-                  data-testid="github-new-repo-input"
+                      name="github-new-repo"
+                      data-testid="github-new-repo-input"
                     />
-                    <span className="block text-[10px] text-gray-500 font-mono">
+                    <span className="qf-dlg-hint">
                       Nom seul → créé sur {status?.login || "ton compte"}. Sinon
                       owner/nom pour une organisation.
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs font-mono text-gray-300 cursor-pointer">
+                  <label className="qf-dlg-chk">
                     <input
                       type="checkbox"
                       checked={privateRepo}
                       onChange={(e) => setPrivateRepo(e.target.checked)}
-                      className="accent-[#ff2a6d] w-4 h-4"
                       id="github-private"
-                  name="github-private"
-                  data-testid="github-private-checkbox"
+                      name="github-private"
+                      data-testid="github-private-checkbox"
                     />
                     Dépôt privé
                   </label>
                 </div>
               )}
 
-              <label className="block space-y-1">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">
-                  Branche
-                </span>
-                <select
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  disabled={!branches.length || creatingRepo}
-                  className="w-full bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs disabled:opacity-40"
+              <div className="qf-dlg-fld">
+                <span className="qf-dlg-lb">Branche</span>
+                <QfSelect
                   id="github-branch"
-                  name="github-branch"
-                  data-testid="github-branch-select"
-                >
-                  {creatingRepo && <option value="main">main</option>}
-                  {branches.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  value={branch}
+                  options={[
+                    ...(creatingRepo ? [{ v: "main", label: "main" }] : []),
+                    ...branches.map((b) => ({ v: b, label: b })),
+                  ]}
+                  onChange={(v) => setBranch(v)}
+                  testid="github-branch-select"
+                  ariaLabel="Branche"
+                  pillClass={`qf-dlg-ctl${
+                    !branches.length || creatingRepo ? " is-disabled" : ""
+                  }`}
+                  menuClass="qf-dlg-menu"
+                />
+              </div>
 
-              <label className="block space-y-1">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold flex items-center gap-1">
-                  <GitBranch className="w-3 h-3" /> Nouvelle branche (optionnel)
-                </span>
+              <div className="qf-dlg-fld">
+                <label className="qf-dlg-lb" htmlFor="github-new-branch">
+                  Nouvelle branche (facultatif)
+                </label>
                 <input
                   value={newBranch}
                   onChange={(e) => setNewBranch(e.target.value)}
                   placeholder="ex. forge-2026-09-21"
-                  className="w-full bg-black/50 border-2 border-white/20 focus:border-[#ffd700] outline-none px-3 py-2 font-mono text-xs"
+                  className="qf-dlg-input"
                   id="github-new-branch"
                   name="github-new-branch"
                   data-testid="github-new-branch-input"
                 />
-              </label>
+              </div>
 
-              <div className="block space-y-1">
-                <span className="flex items-center justify-between gap-2">
-                  <label htmlFor="github-commit-textarea" className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">
+              <div className="qf-dlg-fld">
+                <div className="qf-dlg-rowlb">
+                  <label className="qf-dlg-lb" htmlFor="github-commit-textarea">
                     Message de commit
                   </label>
                   <button
@@ -393,23 +380,23 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
                     disabled={generating || busy || !status?.configured || !status?.workspace}
                     data-testid="github-generate-message"
                     title="Générer le message depuis les changements réels"
-                    className="flex items-center gap-1 text-[10px] uppercase tracking-[0.15em] font-bold px-2 py-1 border-2 border-[#05d9e8]/50 text-[#05d9e8] hover:bg-[#05d9e8]/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="qf-dlg-gen"
                   >
                     {generating ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <Loader2 className="w-[13px] h-[13px] animate-spin" />
                     ) : (
-                      <Sparkles className="w-3 h-3" />
+                      <Sparkles className="w-[13px] h-[13px]" />
                     )}
                     Générer
                   </button>
-                </span>
+                </div>
                 <textarea
                   id="github-commit-textarea"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={"Sauvegarde depuis la Forge\n\nLigne vide puis corps du message sur plusieurs lignes si besoin."}
                   rows={5}
-                  className="w-full bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-3 py-2 font-mono text-xs resize-y leading-relaxed whitespace-pre-wrap"
+                  className="qf-dlg-ta"
                   name="github-commit"
                   data-testid="github-commit-message"
                 />
@@ -419,26 +406,26 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
 
           {error && (
             <div
-              className="border-2 border-[#ff2a6d]/60 bg-[#ff2a6d]/10 px-3 py-2 text-xs text-[#ff8bb0] font-mono break-words"
+              className="qf-dlg-alert"
               data-testid="github-error"
             >
-              {error}
+              <AlertTriangle className="w-4 h-4" />
+              <span>{error}</span>
             </div>
           )}
 
           {conflict && (
             <label
-              className="flex items-start gap-2 border-2 border-[#ffd700]/60 bg-[#ffd700]/5 px-3 py-2 text-xs text-[#ffd700] cursor-pointer"
+              className="qf-dlg-box qf-dlg-chk"
               data-testid="github-force-wrap"
             >
               <input
                 type="checkbox"
                 checked={force}
                 onChange={(e) => setForce(e.target.checked)}
-                className="mt-0.5 accent-[#ffd700]"
                 id="github-force"
-                  name="github-force"
-                  data-testid="github-force-checkbox"
+                name="github-force"
+                data-testid="github-force-checkbox"
               />
               <span>
                 <b>Forcer l&apos;enregistrement</b> (push --force-with-lease) : ecrase
@@ -451,22 +438,21 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
 
           {result && (
             <div
-              className="border-2 border-[#05d9e8]/60 bg-[#05d9e8]/10 px-3 py-2 text-xs font-mono space-y-1"
+              className="qf-dlg-ok"
               data-testid="github-result"
             >
-              <div className="flex items-center gap-2 text-[#05d9e8]">
+              <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" />
                 {result.repo_created ? "Dépôt créé et poussé" : "Poussé"} sur{" "}
                 {result.repo} @ {result.branch}
               </div>
-              <div className="text-gray-400">
+              <div className="text-[#9a97b8]">
                 {result.files_committed} fichier(s) · commit {result.commit || "—"}
               </div>
               <a
                 href={result.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#ffd700] hover:underline"
                 data-testid="github-result-link"
               >
                 Voir sur GitHub →
@@ -475,10 +461,10 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t-2 border-white/10 px-4 py-3">
+        <div className="qf-dlg-ft">
           <button
             onClick={onClose}
-            className="btn-ghost border-2 border-white/20 text-xs"
+            className="qf-dlg-sec"
             data-testid="github-cancel-btn"
           >
             Fermer
@@ -491,13 +477,13 @@ export const GithubSaveDialog = ({ onClose, conversationId }) => {
               !status?.workspace ||
               (creatingRepo ? !newRepoName.trim() : !repo)
             }
-            className="btn-primary flex items-center gap-2 text-xs disabled:opacity-40"
+            className="qf-dlg-pri"
             data-testid="github-push-btn"
           >
             {busy ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-[15px] h-[15px] animate-spin" />
             ) : (
-              <UploadCloud className="w-4 h-4" />
+              <ArrowUp className="w-[15px] h-[15px]" />
             )}
             Pousser
           </button>

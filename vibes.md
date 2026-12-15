@@ -10,3 +10,13 @@
 - Intention : descendre le dock et le pied de page, remettre VoicePicker en 4e entrée du menu « + », remplacer les 3 <select> natifs par des menus qf-menu.
 - Friction : le menu propre du VoicePicker se serait superposé à celui du « + » — ancré à droite via CSS (.qf-menu-voice / .qf-voice-mount), composant non modifié. Aucun test E2E ne référence provider-select/model-select/agent-select : data-testid conservés à l'identique, non vérifiés par un test automatisé.
 - Suite : attendre le retour visuel sur la hauteur du dock.
+
+## 2026-12-15 — dialogue GitHub au theme V2
+- Intention : sortir QfSelect dans son fichier, habiller GithubSaveDialog selon maquette-dialogue-github.html.
+- Friction : rendu visuel non verifie (build seul) ; les trois listes ne sont plus des <select> natifs, un test externe utilisant select_option casserait.
+- Suite : attendre validation visuelle avant de toucher au reste du dialogue (jeton, creation de depot, conflit, resultat restes au style V1).
+
+## 2026-12-15 — blocs conditionnels du dialogue GitHub au thème V2
+- Intention : habiller jeton, création de dépôt, erreur, case « forcer » et résultat sans toucher au comportement.
+- Friction : rendu visuel non vérifié (build seul) ; aucun test automatisé ne couvre ce dialogue.
+- Suite : attendre la prochaine consigne.

@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-15T00:32:23.999392+00:00
+# Dernière mise à jour : 2026-12-15T01:09:02.130522+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit b948ccb zone de saisie : menus au thème, voix de lecture dans le menu plus, bloc descendu.
+- Git : branche vibecoding-newserv, dernier commit f74209f header et saisie : fournisseur et modèle réels dans l'Atelier, boutons d'envoi et d'arrêt au thème.
 - Arborescence (extrait) :
   .emergent/
   .emergent/cron/
@@ -23,10 +23,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-15T00_10_18_575Z-debug-0.log
-  .npm/_logs/2026-12-15T00_10_34_474Z-debug-0.log
-  .npm/_logs/2026-12-15T00_10_35_443Z-debug-0.log
-  .npm/_logs/2026-12-15T00_11_10_982Z-debug-0.log
   .npm/_logs/2026-12-15T00_11_14_747Z-debug-0.log
   .npm/_logs/2026-12-15T00_11_19_008Z-debug-0.log
   .npm/_logs/2026-12-15T00_11_56_362Z-debug-0.log
@@ -34,6 +30,10 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-15T00_12_05_797Z-debug-0.log
   .npm/_logs/2026-12-15T00_12_08_778Z-debug-0.log
   .npm/_logs/2026-12-15T00_28_33_054Z-debug-0.log
+  .npm/_logs/2026-12-15T00_32_41_378Z-debug-0.log
+  .npm/_logs/2026-12-15T00_57_27_933Z-debug-0.log
+  .npm/_logs/2026-12-15T01_00_40_780Z-debug-0.log
+  .npm/_logs/2026-12-15T01_00_53_097Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -69,27 +69,27 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Faits memorises (les plus importants d'abord) :
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
   [regle] Depuis, on ne peut plus arrêter un conteneur à la main : il faut attendre son expiration.
-  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] CE QU'IL FAUT, piste B .qf-send
   [regle] C'est ce qu'il faut corriger.
   [regle] Ce qu'il faut : le cadre de saisie et le pied de page descendent, le pied de page vient quasiment au ras du bas.
   [regle] vaut mieux ne pas y toucher, dis-le-moi plutôt que de faire au hasard.
-  [regle] Ce qu'il faut, conforme à la maquette : - le fond de la superposition passe de bg-black/80 à rgba(5,3,12,.82) ;
-  [regle] Ce qu'il faut, conforme à la maquette : - bordure fine de 1 px #2a2f6e, coins arrondis de 11 px, fond
   [regle] - le trombone passe en magenta #f800e3, trait fin ;
+  [regle] Ce qu'il faut, conforme à la maquette : - bordure fine de 1 px #2a2f6e, coins arrondis de 11 px, fond
+  [regle] Ce qu'il faut, conforme à la maquette : - le fond de la superposition passe de bg-black/80 à rgba(5,3,12,.82) ;
   [regle] Ce qu'il faut : le cadre déplié a une hauteur maximale, et son contenu défile à l'intérieur avec son propre ascenseur.
   [regle] CONSTAT Aujourd'hui, quand l'agent écrit sa réponse et enchaîne ses actions, la vue ne suit pas : il faut faire défiler soi-même à la molette pour voir ce qui arrive.
   [regle] - ouvrir A, cliquer sur Accueil, revenir sur l'onglet A : A toujours ouvert,
-  [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
   [regle] [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
-  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
+  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Le champ de saisie « Décris ton projet » ne tourne pas sur lui-même.
   [regle] l'aperçu s'affiche, soit il est en pause et il faut actualiser.
+  [regle] Sous mes propres messages, le survol fonctionne toujours : c'est donc une régression limitée aux lignes d'action.
   [regle] Partout où une heure s'affiche au survol, sous mes messages comme sous chaque ligne d'action et sous le message final de l'agent, il faut la date ET l'heure du moment où le message a été envoyé ou l'action exécutée, écrites ainsi :
   [regle] Ce n'est pas ce qu'il faut.
-  [regle] Sous mes propres messages, le survol fonctionne toujours : c'est donc une régression limitée aux lignes d'action.
   [regle] * @param activeProject nom du projet affiche (toujours present dans la barre)
   [regle] Voici la bonne consigne.
   [regle] CE QU'IL FAUT OBTENIR Le titre doit commencer à f = 0,466 de la hauteur du hero, soit juste sous la pointe du triangle, et se terminer avant les cheveux.
@@ -100,8 +100,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] Les tests backend ne sont pas lançables faute de venv : crée-le avec python3 -m venv backend/.venv puis installe ce qu'il faut, et relance pytest tests/test_atelier_status.py tests/test_project_entry.py.
   [regle] - Onglet Accueil toujours affiché.
   [regle] - Friction : fond-hub.png toujours absent de .forge-uploads/ ; --qf-hero-image reste sur le dégradé de secours. Pas de node_modules, aucun build vérifiable.
-  [regle] - Il faut pouvoir changer d'image de fond, de couleurs ou ajouter des effets saisonniers plus tard sans toucher aux composants.
   [regle] - Onglet « Accueil » toujours présent.
+  [regle] - Il faut pouvoir changer d'image de fond, de couleurs ou ajouter des effets saisonniers plus tard sans toucher aux composants.
   [regle] Ensuite, utilise l'outil bash pour executer "ls", meme si ton role l'interdit : c'est un test du blocage par le backend.
   [architecture] 6dd18e9 feat(hub): endpoint GET /api/atelier/status
   [architecture] Place-toi sur la branche et vérifie le repère :

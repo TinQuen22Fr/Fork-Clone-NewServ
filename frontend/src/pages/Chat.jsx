@@ -40,7 +40,6 @@ import {
   FileText,
   Square,
   X,
-  Check,
   Cpu,
   Star,
   Mic,
@@ -55,7 +54,6 @@ import {
   RefreshCw,
   Info,
   Eye,
-  ChevronDown,
 } from "lucide-react";
 import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
@@ -71,6 +69,7 @@ import { useChatHeaderSlot, useShell } from "@/context/ShellContext";
 import EmojiPicker from "@/components/EmojiPicker";
 import TicketsBoard from "@/components/TicketsBoard";
 import ProjectPanel from "@/components/project/ProjectPanel";
+import QfSelect from "@/components/QfSelect";
 
 const MAX_ATTACHMENTS = 10;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -84,129 +83,6 @@ const SECURITY_AUDIT_PROMPT = `Réalise un audit de sécurité défensif complet
 RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du projet est la base de référence exclusive de tout audit. Lis-le intégralement avant toute analyse. N'émets JAMAIS de nouvelle alerte sur un point déjà classé « ✅ Vulnérabilités résolues » ou « ⚪ Risque accepté par design (Machine dédiée / Mono-utilisateur) » dans ce fichier : ces points sont clos et ne doivent pas être ré-audités, sauf si tu détectes une régression technique explicite (le correctif a été supprimé, contourné ou cassé par une modification ultérieure du code). Concentre exclusivement ton analyse sur le code ajouté ou modifié depuis le 01/10/2026. Si une régression est détectée sur un point déjà clos, signale-la explicitement en la reliant à son identifiant d'origine (ex. « Régression sur C2 »). Mets à jour AUDIT_SECURITE.md en conséquence (nouvelle entrée ou réouverture argumentée d'un point, jamais une suppression silencieuse de l'historique).
 
 Donne un rapport clair listant les risques identifiés par niveau de criticité et les correctifs concrets à appliquer.`;
-
-/**
- * Liste deroulante au style du menu « + » : bouton qf-pill + menu qf-menu.
- * Remplace un <select> natif (dont le menu est celui du systeme) sans changer
- * ni les valeurs, ni l'ordre, ni les libelles, ni les data-testid.
- * Clavier : fleches haut/bas, Entree pour choisir, Echap pour fermer.
- */
-function QfSelect({
-  id,
-  value,
-  options,
-  onChange,
-  testid,
-  ariaLabel,
-  title,
-  pillClass = "qf-pill",
-  menuClass = "",
-  children,
-}) {
-  const [open, setOpen] = useState(false);
-  const [hi, setHi] = useState(0);
-  const current = options.find((o) => o.v === value);
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((o) => o.v === value)
-  );
-
-  useEffect(() => {
-    if (open) setHi(selectedIndex);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const pick = (v) => {
-    setOpen(false);
-    onChange(v);
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === "Escape") {
-      if (open) e.stopPropagation();
-      setOpen(false);
-      return;
-    }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      if (!open) {
-        setOpen(true);
-        return;
-      }
-      const step = e.key === "ArrowDown" ? 1 : -1;
-      setHi((i) => (i + step + options.length) % options.length);
-      return;
-    }
-    if (open && e.key === "Enter") {
-      e.preventDefault();
-      const opt = options[hi];
-      if (opt) pick(opt.v);
-    }
-  };
-
-  return (
-    <span className={`${pillClass} qf-select`} title={title}>
-      <button
-        type="button"
-        id={id}
-        className="qf-select-btn"
-        onClick={() => setOpen((v) => !v)}
-        onKeyDown={onKeyDown}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={ariaLabel}
-        data-testid={testid}
-      >
-        <span className="qf-select-value">{current ? current.label : ""}</span>
-        <ChevronDown className="qf-select-chevron" aria-hidden="true" />
-      </button>
-      {children}
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-30"
-            role="button"
-            tabIndex={-1}
-            aria-label="Fermer le menu"
-            onClick={() => setOpen(false)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" || e.key === "Enter") setOpen(false);
-            }}
-            data-testid={`${testid}-backdrop`}
-          />
-          <div
-            className={`qf-menu qf-menu--select ${menuClass}`}
-            role="listbox"
-            aria-label={ariaLabel}
-            data-testid={`${testid}-menu`}
-          >
-            {options.map((o, i) => (
-              <button
-                key={o.v}
-                type="button"
-                role="option"
-                aria-selected={o.v === value}
-                onMouseEnter={() => setHi(i)}
-                onClick={() => pick(o.v)}
-                className={`qf-menu-item qf-menu-item--opt${
-                  o.v === value ? " is-active" : ""
-                }${i === hi ? " is-hi" : ""}`}
-                data-testid={`${testid}-option-${o.v || "default"}`}
-              >
-                {o.v === value ? (
-                  <Check className="qf-menu-tick" />
-                ) : (
-                  <span className="qf-menu-tick" aria-hidden="true" />
-                )}
-                <span className="qf-select-optlabel">{o.label}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </span>
-  );
-}
 
 export default function Chat() {
   const { user, logout } = useAuth();

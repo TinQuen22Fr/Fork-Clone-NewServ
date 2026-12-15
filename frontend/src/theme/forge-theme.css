@@ -1006,3 +1006,335 @@
 .qf-code .token.inserted {
   color: #2ee87a;
 }
+
+/* ------------------------------------------------------------------
+   Fenetre « Enregistrer sur GitHub » (maquette-dialogue-github.html).
+   ------------------------------------------------------------------ */
+.qf-dlg {
+  border: 1px solid #2a2f6e;
+  border-radius: 18px;
+  background: rgba(10, 12, 38, 0.92);
+  backdrop-filter: var(--qf-glass-blur, blur(16px) saturate(140%));
+  -webkit-backdrop-filter: var(--qf-glass-blur, blur(16px) saturate(140%));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(248, 0, 227, 0.08);
+  color: #e8e6f5;
+}
+.qf-dlg-hd {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #2a2f6e;
+}
+.qf-dlg-ti {
+  flex: 1;
+  font-family: var(--qf-font-display, "Chakra Petch", sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #e8e6f5;
+}
+.qf-dlg-x {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid #2a2f6e;
+  background: transparent;
+  color: #9a97b8;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.qf-dlg-x:hover {
+  border-color: #3b41a0;
+  color: #e8e6f5;
+}
+.qf-dlg-bd {
+  padding: 16px 18px 6px;
+}
+.qf-dlg-meta {
+  border: 1px solid #2a2f6e;
+  border-radius: 11px;
+  background: rgba(20, 21, 71, 0.4);
+  padding: 9px 12px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.75;
+  color: #7a77a0;
+  word-break: break-all;
+}
+.qf-dlg-meta b {
+  color: #9a97b8;
+  font-weight: 500;
+}
+.qf-dlg-meta .v {
+  color: #e8e6f5;
+}
+.qf-dlg-meta .n {
+  color: #f800e3;
+}
+.qf-dlg-fld {
+  display: block;
+}
+.qf-dlg-lb {
+  display: block;
+  margin: 0 0 6px;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: #9a97b8;
+}
+.qf-dlg-rowlb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.qf-dlg-rowlb .qf-dlg-lb {
+  margin: 0;
+}
+/* Bouton des listes deroulantes du dialogue : pleine largeur, coins 11 px. */
+.qf-dlg-ctl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #2a2f6e;
+  border-radius: 11px;
+  background: rgba(5, 3, 12, 0.6);
+  color: #e8e6f5;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 500;
+}
+.qf-dlg-ctl .qf-select-btn {
+  width: 100%;
+  justify-content: space-between;
+}
+.qf-dlg-ctl .qf-select-chevron {
+  color: #7a77a0;
+}
+.qf-dlg-ctl.is-disabled {
+  opacity: 0.4;
+}
+.qf-dlg-ctl.is-disabled .qf-select-btn {
+  pointer-events: none;
+}
+.qf-dlg-menu {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.qf-dlg-input,
+.qf-dlg-ta {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #2a2f6e;
+  border-radius: 11px;
+  background: rgba(5, 3, 12, 0.6);
+  color: #e8e6f5;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 500;
+  outline: none;
+}
+.qf-dlg-input {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.qf-dlg-ta {
+  min-height: 92px;
+  padding: 11px 12px;
+  border-color: #3b41a0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+.qf-dlg-input::placeholder,
+.qf-dlg-ta::placeholder {
+  color: #5c5a7a;
+}
+.qf-dlg-input:focus,
+.qf-dlg-ta:focus {
+  border-color: #3b41a0;
+}
+.qf-dlg-gen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid #2a2f6e;
+  border-radius: 9px;
+  background: transparent;
+  color: #9a97b8;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.qf-dlg-gen:hover:not(:disabled) {
+  border-color: #3b41a0;
+  color: #e8e6f5;
+}
+.qf-dlg-gen:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.qf-dlg-gen svg {
+  color: #27d5f6;
+}
+.qf-dlg-ft {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid #2a2f6e;
+  margin-top: 10px;
+}
+.qf-dlg-sec {
+  padding: 9px 16px;
+  border: 1px solid #2a2f6e;
+  border-radius: 11px;
+  background: transparent;
+  color: #9a97b8;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.qf-dlg-sec:hover {
+  border-color: #3b41a0;
+  color: #e8e6f5;
+}
+.qf-dlg-pri {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid #f800e3;
+  border-radius: 11px;
+  background: rgba(248, 0, 227, 0.14);
+  color: #f800e3;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(248, 0, 227, 0.3);
+}
+.qf-dlg-pri:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+
+/* Blocs conditionnels du dialogue GitHub : jeton, creation de depot,
+   alerte, confirmation de forcage, resultat. */
+.qf-dlg-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #9a97b8;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.qf-dlg-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #f800e3;
+}
+.qf-dlg-box {
+  border: 1px solid #2a2f6e;
+  border-radius: 11px;
+  background: rgba(20, 21, 71, 0.4);
+  padding: 12px;
+}
+.qf-dlg-hint {
+  display: block;
+  color: #5c5a7a;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.qf-dlg-chk {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #9a97b8;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.qf-dlg-chk input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  accent-color: #f800e3;
+  cursor: pointer;
+}
+.qf-dlg-chk b {
+  color: #e8e6f5;
+  font-weight: 600;
+}
+.qf-dlg-alert,
+.qf-dlg-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: #e8e6f5;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.qf-dlg-alert {
+  border: 1px solid #ff2a6d;
+  background: rgba(255, 42, 109, 0.1);
+}
+.qf-dlg-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #ff2a6d;
+}
+.qf-dlg-ok {
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #2ee87a;
+  background: rgba(46, 232, 122, 0.1);
+}
+.qf-dlg-ok svg {
+  flex-shrink: 0;
+  color: #2ee87a;
+}
+.qf-dlg-ok a {
+  color: #27d5f6;
+}
+.qf-dlg-ok a:hover {
+  text-decoration: underline;
+}
