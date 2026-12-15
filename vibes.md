@@ -30,3 +30,8 @@
 - **Intention** : rendre le menu de QfSelect via createPortal vers document.body, position fixed ancree sur le bouton, recalage anti-rognage.
 - **Friction** : largeur du menu mesuree sur `menuRef.offsetWidth` au premier passage (menu rendu `visibility:hidden` donc mesurable) ; rendu visuel non verifie, build seul.
 - **Suite** : confirmer a l'ecran le placement dans la fenetre GitHub et dans le dock.
+
+## 2026-12-15 — QfSelect : premier placement
+- Intention : placer le menu en useLayoutEffect pour que le premier clic soit juste.
+- Friction : --qf-menu-anchor-w retombait sur 100% du body au premier rendu ; ResizeObserver + setPos bouclaient sans comparaison préalable. Rendu visuel non vérifié.
+- Suite : confirmer à l'écran les trois cas (dialogue, dock, réouverture).

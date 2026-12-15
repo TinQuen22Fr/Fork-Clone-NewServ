@@ -7,7 +7,7 @@
  * toute version ultérieure. Il est distribué SANS AUCUNE GARANTIE.
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -65,23 +65,59 @@ function QfSelect({
     const left = Math.round(
       Math.max(edge, Math.min(r.left, vw - w - edge))
     );
-    setPos({
+    const next = {
       position: "fixed",
       left,
       top: up ? undefined : Math.round(Math.min(r.bottom + gap, vh - edge)),
       bottom: up ? Math.round(vh - r.top + gap) : undefined,
       maxHeight: Math.round(room),
       "--qf-menu-anchor-w": `${Math.round(r.width)}px`,
+    };
+    /* Comparaison avant ecriture : le ResizeObserver rappelle `place` a chaque
+       changement de taille du menu, dont celui provoque par `maxHeight`. Sans
+       ce garde-fou la paire observateur/etat bouclerait. */
+    setPos((prev) => {
+      if (
+        prev &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.bottom === next.bottom &&
+        prev.maxHeight === next.maxHeight &&
+        prev["--qf-menu-anchor-w"] === next["--qf-menu-anchor-w"]
+      ) {
+        return prev;
+      }
+      return next;
     });
   }, []);
 
-  useEffect(() => {
-    if (!open) return undefined;
+  /* Placement en `useLayoutEffect` : le menu est deja monte (donc mesurable)
+     et le navigateur n'a pas encore peint, d'ou un premier clic juste, sans
+     saut visible. La largeur de l'ancre est posee sur le noeud avant la
+     mesure, sinon `.qf-dlg-menu` retombe sur son `100%` de repli — c'est-a-dire
+     la largeur du body, le portail etant enfant de `document.body` — et le
+     recalage horizontal part faux au premier affichage. */
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return undefined;
+    }
+    const menu = menuRef.current;
+    const el = wrapRef.current;
+    if (!menu || !el) return undefined;
     setHi(selectedIndex);
+    menu.style.setProperty(
+      "--qf-menu-anchor-w",
+      `${Math.round(el.getBoundingClientRect().width)}px`
+    );
     place();
+    const ro =
+      typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    if (ro) ro.observe(menu);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
+      if (ro) ro.disconnect();
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
