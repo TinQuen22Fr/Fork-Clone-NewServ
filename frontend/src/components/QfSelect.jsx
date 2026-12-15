@@ -8,6 +8,7 @@
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 /**
@@ -31,6 +32,7 @@ function QfSelect({
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const wrapRef = useRef(null);
+  const menuRef = useRef(null);
   const [pos, setPos] = useState(null);
   const current = options.find((o) => o.v === value);
   const selectedIndex = Math.max(
@@ -38,23 +40,36 @@ function QfSelect({
     options.findIndex((o) => o.v === value)
   );
 
-  /* Direction d'ouverture mesuree a l'ouverture : vers le bas s'il y a la
-     place sous le bouton, vers le haut sinon. Position `fixed` ancree sur le
-     bouton pour qu'aucun conteneur a `overflow` ne puisse rogner le menu. */
+  /* Position relevee sur le bouton a chaque ouverture, puis au defilement et
+     au redimensionnement. Le menu part dans un portail vers document.body :
+     aucun conteneur a `overflow` ne peut le rogner. Il s'ouvre sous le bouton
+     s'il y a la place, au-dessus sinon, et se recale pour rester entierement
+     visible plutot que d'etre coupe. */
   const place = useCallback(() => {
     const el = wrapRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) {
+      setOpen(false);
+      return;
+    }
     const gap = 10;
-    const below = window.innerHeight - r.bottom - gap - 8;
-    const above = r.top - gap - 8;
+    const edge = 8;
+    const below = vh - r.bottom - gap - edge;
+    const above = r.top - gap - edge;
     const up = below < Math.min(320, above);
     const room = Math.max(140, Math.min(320, up ? above : below));
+    const w = menuRef.current?.offsetWidth || r.width;
+    const left = Math.round(
+      Math.max(edge, Math.min(r.left, vw - w - edge))
+    );
     setPos({
       position: "fixed",
-      left: Math.round(r.left),
-      top: up ? undefined : Math.round(r.bottom + gap),
-      bottom: up ? Math.round(window.innerHeight - r.top + gap) : undefined,
+      left,
+      top: up ? undefined : Math.round(Math.min(r.bottom + gap, vh - edge)),
+      bottom: up ? Math.round(vh - r.top + gap) : undefined,
       maxHeight: Math.round(room),
       "--qf-menu-anchor-w": `${Math.round(r.width)}px`,
     });
@@ -118,10 +133,11 @@ function QfSelect({
         <ChevronDown className="qf-select-chevron" aria-hidden="true" />
       </button>
       {children}
-      {open && (
-        <>
+      {open &&
+        createPortal(
+          <>
           <div
-            className="fixed inset-0 z-30"
+            className="fixed inset-0 z-[69]"
             role="button"
             tabIndex={-1}
             aria-label="Fermer le menu"
@@ -133,7 +149,8 @@ function QfSelect({
           />
           <div
             className={`qf-menu qf-menu--select qf-menu--fixed ${menuClass}`}
-            style={pos || { visibility: "hidden" }}
+            ref={menuRef}
+            style={pos || { position: "fixed", visibility: "hidden" }}
             role="listbox"
             aria-label={ariaLabel}
             data-testid={`${testid}-menu`}
@@ -160,8 +177,9 @@ function QfSelect({
               </button>
             ))}
           </div>
-        </>
-      )}
+          </>,
+          document.body
+        )}
     </span>
   );
 }

@@ -25,3 +25,8 @@
 - **Intention** : QfSelect choisit sa direction d'ouverture selon la place mesuree sous le bouton et s'ancre en `position: fixed` pour echapper aux conteneurs a `overflow` ; VoicePicker passe au theme V2 (panneau, titre, QfSelect, boutons) et son panneau s'aligne sur le bord haut du menu « + ».
 - **Friction** : rendu visuel non verifie (pas de navigateur) ; l'alignement a 1 px pres du panneau de voix repose sur le remplissage de `.qf-menu` (6 px) et sa bordure (1 px), non mesure a l'ecran.
 - **Suite** : verifier a l'ecran les trois menus du dialogue GitHub en fenetre basse (direction vers le haut) et le panneau de voix.
+
+## 2026-12-15 — QfSelect : menu en portail
+- **Intention** : rendre le menu de QfSelect via createPortal vers document.body, position fixed ancree sur le bouton, recalage anti-rognage.
+- **Friction** : largeur du menu mesuree sur `menuRef.offsetWidth` au premier passage (menu rendu `visibility:hidden` donc mesurable) ; rendu visuel non verifie, build seul.
+- **Suite** : confirmer a l'ecran le placement dans la fenetre GitHub et dans le dock.
