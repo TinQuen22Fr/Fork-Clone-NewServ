@@ -20,3 +20,8 @@
 - Intention : habiller jeton, création de dépôt, erreur, case « forcer » et résultat sans toucher au comportement.
 - Friction : rendu visuel non vérifié (build seul) ; aucun test automatisé ne couvre ce dialogue.
 - Suite : attendre la prochaine consigne.
+
+## 2026-12-15 — menus QfSelect adaptatifs + VoicePicker au theme V2
+- **Intention** : QfSelect choisit sa direction d'ouverture selon la place mesuree sous le bouton et s'ancre en `position: fixed` pour echapper aux conteneurs a `overflow` ; VoicePicker passe au theme V2 (panneau, titre, QfSelect, boutons) et son panneau s'aligne sur le bord haut du menu « + ».
+- **Friction** : rendu visuel non verifie (pas de navigateur) ; l'alignement a 1 px pres du panneau de voix repose sur le remplissage de `.qf-menu` (6 px) et sa bordure (1 px), non mesure a l'ecran.
+- **Suite** : verifier a l'ecran les trois menus du dialogue GitHub en fenetre basse (direction vers le haut) et le panneau de voix.

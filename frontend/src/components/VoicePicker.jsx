@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { speak, stopSpeech, getVoice, setVoice as persistVoice } from "@/lib/tts";
 import { Volume2, Loader2 } from "lucide-react";
+import QfSelect from "@/components/QfSelect";
 
 // Voix mises en avant : Kokoro (local) puis voix neurales edge-tts gratuites.
 const PINNED = [
@@ -73,10 +74,10 @@ export const VoicePicker = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`btn-ghost border-2 ${
+        className={`btn-ghost border ${
           open
-            ? "border-[#05d9e8] text-[#05d9e8]"
-            : "border-white/20 hover:border-[#05d9e8] hover:text-[#05d9e8]"
+            ? "border-[#27d5f6] text-[#27d5f6]"
+            : "border-[#2a2f6e] hover:border-[#3b41a0] hover:text-white"
         }`}
         title={`Voix de lecture : ${voice || "par défaut"}`}
         data-testid="voice-picker-btn"
@@ -98,10 +99,10 @@ export const VoicePicker = () => {
             data-testid="voice-picker-backdrop"
           />
           <div
-            className="absolute z-40 bottom-full mb-2 left-0 w-72 border-2 border-white/20 bg-[var(--bg-dock)] shadow-[6px_6px_0_0_#05d9e8] p-3 space-y-2"
+            className="qf-voice-panel absolute z-40 bottom-full mb-2 left-0 w-72 p-3 space-y-2"
             data-testid="voice-picker-menu"
           >
-            <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">
+            <div className="qf-voice-ti">
               Voix de lecture {provider && `· ${provider}`}
             </div>
             {loading ? (
@@ -109,26 +110,22 @@ export const VoicePicker = () => {
                 <Loader2 className="w-3 h-3 animate-spin" /> chargement…
               </div>
             ) : (
-              <select
+              <QfSelect
                 id="voice-select"
-                name="voice"
                 value={voice}
-                onChange={(e) => pick(e.target.value)}
-                className="w-full bg-black/50 border-2 border-white/20 focus:border-[#05d9e8] outline-none px-2 py-2 font-mono text-xs"
-                data-testid="voice-select"
-              >
-                {voices.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+                options={voices.map((v) => ({ v, label: v }))}
+                onChange={(v) => pick(v)}
+                testid="voice-select"
+                ariaLabel="Voix de lecture"
+                pillClass="qf-dlg-ctl"
+                menuClass="qf-dlg-menu"
+              />
             )}
             <button
               type="button"
               onClick={test}
               disabled={testing}
-              className="w-full btn-ghost border-2 border-white/20 hover:border-[#ffd700] hover:text-[#ffd700] text-xs flex items-center justify-center gap-2"
+              className="qf-voice-test w-full text-xs flex items-center justify-center gap-2"
               data-testid="voice-test-btn"
             >
               {testing ? (

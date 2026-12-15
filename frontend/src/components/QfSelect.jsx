@@ -7,7 +7,7 @@
  * toute version ultérieure. Il est distribué SANS AUCUNE GARANTIE.
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 /**
@@ -30,14 +30,46 @@ function QfSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
+  const wrapRef = useRef(null);
+  const [pos, setPos] = useState(null);
   const current = options.find((o) => o.v === value);
   const selectedIndex = Math.max(
     0,
     options.findIndex((o) => o.v === value)
   );
 
+  /* Direction d'ouverture mesuree a l'ouverture : vers le bas s'il y a la
+     place sous le bouton, vers le haut sinon. Position `fixed` ancree sur le
+     bouton pour qu'aucun conteneur a `overflow` ne puisse rogner le menu. */
+  const place = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const gap = 10;
+    const below = window.innerHeight - r.bottom - gap - 8;
+    const above = r.top - gap - 8;
+    const up = below < Math.min(320, above);
+    const room = Math.max(140, Math.min(320, up ? above : below));
+    setPos({
+      position: "fixed",
+      left: Math.round(r.left),
+      top: up ? undefined : Math.round(r.bottom + gap),
+      bottom: up ? Math.round(window.innerHeight - r.top + gap) : undefined,
+      maxHeight: Math.round(room),
+      "--qf-menu-anchor-w": `${Math.round(r.width)}px`,
+    });
+  }, []);
+
   useEffect(() => {
-    if (open) setHi(selectedIndex);
+    if (!open) return undefined;
+    setHi(selectedIndex);
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -70,7 +102,7 @@ function QfSelect({
   };
 
   return (
-    <span className={`${pillClass} qf-select`} title={title}>
+    <span className={`${pillClass} qf-select`} title={title} ref={wrapRef}>
       <button
         type="button"
         id={id}
@@ -100,7 +132,8 @@ function QfSelect({
             data-testid={`${testid}-backdrop`}
           />
           <div
-            className={`qf-menu qf-menu--select ${menuClass}`}
+            className={`qf-menu qf-menu--select qf-menu--fixed ${menuClass}`}
+            style={pos || { visibility: "hidden" }}
             role="listbox"
             aria-label={ariaLabel}
             data-testid={`${testid}-menu`}
