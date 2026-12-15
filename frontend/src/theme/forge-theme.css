@@ -678,7 +678,7 @@
   font-weight: 700;
 }
 
-/* Envoi : rond magenta, fleche vers le haut, sans libelle. */
+/* Envoi : rond magenta creux, fleche vers le haut, sans libelle. */
 .qf-send {
   display: flex;
   align-items: center;
@@ -687,11 +687,11 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: none;
-  background: #f800e3;
-  color: #05030c;
+  border: 1px solid #f800e3;
+  background: rgba(248, 0, 227, 0.14);
+  color: #f800e3;
   cursor: pointer;
-  box-shadow: 0 0 18px rgba(248, 0, 227, 0.6);
+  box-shadow: 0 0 12px rgba(248, 0, 227, 0.3);
   transition: opacity 0.18s;
 }
 .qf-send:disabled {
@@ -700,8 +700,21 @@
   box-shadow: none;
 }
 .qf-send--stop {
-  background: #ff2a6d;
-  box-shadow: 0 0 18px rgba(255, 42, 109, 0.6);
+  border-color: #27d5f6;
+  background: rgba(39, 213, 246, 0.12);
+  color: #27d5f6;
+  box-shadow: 0 0 12px rgba(39, 213, 246, 0.25);
+  animation: qf-send-pulse 1.8s ease-in-out infinite;
+}
+@keyframes qf-send-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qf-send--stop {
+    animation: none;
+  }
 }
 
 /* Menu du bouton « + » : s'ouvre au-dessus du cadre. */

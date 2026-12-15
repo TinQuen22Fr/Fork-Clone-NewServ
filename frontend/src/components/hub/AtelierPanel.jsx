@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import api from "@/lib/api";
+import { useShell } from "@/context/ShellContext";
 
 /* Couleur du voyant selon l'etat renvoye par GET /api/atelier/status.
    Aucune valeur en dur : tout vient de forge-theme.css. */
@@ -34,6 +35,18 @@ const AUTO_CLOSE_MS = 8000;
 
 /** Pilule « Atelier » + panneau d'etat, interroge a l'ouverture seulement. */
 export default function AtelierPanel() {
+  // La selection courante arrive par le chatSlot deja publie par Chat.jsx :
+  // hors du chat il vaut null, d'ou le tiret.
+  const { chatSlot } = useShell();
+  const selection = React.useMemo(() => {
+    if (!chatSlot) return "—";
+    const { provider, activeModel, modelOverride } = chatSlot;
+    const label = activeModel?.label || (provider === "auto" ? "Auto" : provider);
+    const model = modelOverride || activeModel?.model || "";
+    if (!label) return "—";
+    return model ? `${label} · ${model}` : label;
+  }, [chatSlot]);
+
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -160,13 +173,13 @@ export default function AtelierPanel() {
               color: "var(--qf-muted-2)",
             }}
           >
-            <span>MODÈLE</span>
+            <span>Fournisseur et modèle</span>
             <span
               className="ml-2 truncate"
               style={{ color: "var(--qf-cyan)" }}
               data-testid="hub-atelier-model"
             >
-              {status?.model || "—"}
+              {selection}
             </span>
           </div>
         </div>
