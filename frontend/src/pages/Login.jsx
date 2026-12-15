@@ -13,7 +13,6 @@ import { Navigate, useNavigate } from "react-router-dom";
 import RouteRing from "@/components/RouteRing";
 import sparks from "@/components/hub/sparks";
 import { useAuth } from "@/context/AuthContext";
-import fondLogin from "@/assets/login/fond-login.jpg";
 
 export default function Login() {
   const { user, error, setError, login, register } = useAuth();
@@ -55,7 +54,6 @@ export default function Login() {
       {/* Gauche : le visuel */}
       <section
         className="qf-login-visuel"
-        style={{ backgroundImage: `url(${fondLogin})` }}
         data-testid="login-hero-image"
       >
         <p className="qf-login-accroche">

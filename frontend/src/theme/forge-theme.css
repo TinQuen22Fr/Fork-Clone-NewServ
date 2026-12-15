@@ -89,7 +89,7 @@
   --qf-shadow-card-hover: 0 24px 50px -18px rgba(248, 0, 227, 0.55);
 
   /* Hero */
-  --qf-hero-image: url("../assets/hub/fond-hub.png");
+  --qf-hero-image: url("/assets/hub/fond-hub.jpg");
   --qf-hero-position: center top;
   --qf-hero-size: cover;
   /* Hauteur du hero FIGEE (pas une min-height) : elle ne depend plus du
@@ -99,7 +99,7 @@
      saisie et les onglets sont en px fixes) et il deborderait. */
   --qf-hero-h: max(62vw, 780px);
   /* Position du titre calee sur l'IMAGE de fond. Mesures inspecteur : le hero
-     (ratio 1,685) est PLUS HAUT que fond-hub.png (1239x694, ratio 1,7853),
+     (ratio 1,685) est PLUS HAUT que fond-hub.jpg (1239x694, ratio 1,7853),
      donc en cover l'image est mise a l'echelle sur la HAUTEUR : sa hauteur
      affichee = celle du hero, elle est rognee lateralement. Un repere a la
      fraction f de l'image est donc a f x hauteur du hero.
@@ -140,6 +140,7 @@
   --qf-card-glow-1: rgba(248, 0, 227, 0.28);
   --qf-card-glow-2: rgba(39, 213, 246, 0.08);
   --qf-thumb-icon-glow: drop-shadow(0 0 8px rgba(39, 213, 246, 0.7));
+  --qf-login-visuel-bg: #1c2249;
   --qf-footer-halo: radial-gradient(
     ellipse at 50% 115%,
     rgba(248, 0, 227, 0.2),
@@ -396,7 +397,7 @@
  * Source : docs maquettes « projet - chargement / conversation ».
  * ------------------------------------------------------------------ */
 .qf-theme {
-  --qf-projet-image: url("../assets/projet/fond-projet.jpg");
+  --qf-projet-image: url("/assets/projet/fond-projet.jpg");
   --qf-projet-position: center;
   --qf-projet-size: cover;
   --qf-projet-veil: linear-gradient(180deg, rgba(5, 3, 12, 0.9), rgba(5, 3, 12, 0.95));
@@ -1406,6 +1407,8 @@
 .qf-login-visuel {
   position: relative;
   flex: 1 1 50%;
+  background-color: var(--qf-login-visuel-bg);
+  background-image: url("/assets/login/fond-login.jpg");
   background-size: cover;
   background-position: center;
   display: flex;
