@@ -51,7 +51,7 @@ export default function Login() {
   };
 
   return (
-    <div className="qf-login">
+    <div className="qf-theme qf-login">
       {/* Gauche : le visuel */}
       <section
         className="qf-login-visuel"
