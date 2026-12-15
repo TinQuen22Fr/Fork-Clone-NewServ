@@ -180,3 +180,128 @@ _Aucun risque moyen ouvert à ce jour._
 **Aucun risque ouvert ne reste à traiter.** L'audit est clos : tous les risques critiques, élevés, moyens et faibles identifiés ont été soit corrigés dans le code, soit formellement acceptés par design pour cette instance locale mono-utilisateur (voir la section « ⚪ Risque accepté par design »).
 > Le SSRF (C2), le verrou anti-secrets de l'outil bash (E1), le rate limiting de l'authentification (E3), le stockage des jetons GitHub (E4), la configuration CORS (M1), la fuite de détails internes dans les erreurs de génération IA (F1), la validation des paramètres `rate`/`pitch` du TTS (F2) et la fuite d'infra via `/workspace/preview-map` (F3), ainsi que la regex de détection des jetons GitHub (F5) sont résolus — voir la section « ✅ Vulnérabilités résolues ».
 > Le sandboxage des previews (C1), l'absence de cloisonnement multi-utilisateurs au niveau du système de fichiers (E2), l'absence de contrôle de rôle admin sur `/workspace/preview-map/refresh` (M2), l'exécution de `PREVIEW_MAP_REFRESH_CMD` (M3), le fallback du token JWT en `localStorage` (M4) et le rôle `admin` sans effet (F4) sont volontairement exclus de cette liste : risques acceptés par design (machine dédiée / mono-utilisateur, inscriptions publiques désactivées).
+
+---
+
+## Audit du 15/12/2026 - refonte V2 (hub, panneau projet, vue code, captures)
+
+**Perimetre reel** : 54 commits depuis le 08/12/2026 (`e5b8548` -> `74a8e73`), soit
+`backend/` +535 lignes (`server.py`, `atelier.py` nouveau, `agent_sandbox.py`) et
+`frontend/` +6207 lignes. Diff obtenu par `git diff e5b8548 HEAD`.
+
+**Reserve de methode** : l'historique git de ce depot est tronque - `e5b8548` est le
+commit racine (`git rev-list --max-parents=0`). Les correctifs anterieurs (C2, E1, E3,
+E4, M1, F1-F5) ne sont donc **pas tracables par `git log -S`** : leur etat est verifie
+par **lecture du code courant uniquement**, pas par comparaison avec l'avant/apres.
+
+**Verifications executees** : `python3 -m py_compile server.py atelier.py agent_sandbox.py`
+OK ; `pytest tests/test_atelier_status.py tests/test_project_entry.py
+tests/test_commit_message.py` -> 15 passed ; `PYTHONPATH=. pytest
+backend/tests/test_screenshot_image.py` -> 1 passed ; `npm run build` -> `built in 3.34s` ;
+`eslint` sur les fichiers neufs -> 0 erreur ; recherche de secrets en dur dans le diff -> 0.
+
+### Points clos verifies sans regression
+C2 (`_validate_public_url` + revalidation a chaque redirection), E3, E4 (Fernet),
+M1 (`allow_origins` + `allow_origin_regex` local, jamais `*` avec `credentials`),
+F1, F2, F3, F5 (`gh[prous]_[A-Za-z0-9_]+` l. 2369), F6. Aucune injection SQL/NoSQL,
+aucun `eval`, aucun secret en dur introduit. `_valid_project_name` (l. 7970) et
+`resolve().relative_to(root.resolve())` couvrent correctement les nouveaux endpoints.
+
+### E1 - REOUVERT (ecart entre le correctif documente et le code)
+- **Fichier** : `backend/server.py` l. 1988, `_BASH_SENSITIVE_FILE_RE`.
+- **Constat** : l'entree E1 affirme que le verrou « detecte toute occurrence de `.env`,
+  `.pem`, `id_rsa`, `id_ed25519`, `.key` dans le texte de la commande ». Le code reel est :
+  `re.compile(r"\b(cat|tac|less|more)\s+[^;&|]*\.env(\b|\.)", re.I)`.
+  Il ne couvre **ni `.pem`, ni `.key`, ni `id_rsa`, ni `id_ed25519`**, et ne couvre que
+  quatre binaires. Banc d'essai sur la regex reelle : `cat .env` -> BLOCK, mais
+  `head .env`, `tail -5 .env`, `grep X .env`, `sed -n 1p .env`, `awk '{print}' .env`,
+  `strings .env`, `xxd .env`, `cp .env /tmp/x`, `python3 -c "print(open('.env').read())"`,
+  `cat id_rsa`, `cat key.pem`, `cat id_ed25519`, `cat server.key` -> **tous PASS**.
+- **Regression ou documentation inexacte ?** Indecidable techniquement : l'historique
+  etant tronque au 08/12, il est impossible de prouver que la regex a ete reduite apres
+  le 30/09. L'ecart constat/code est en revanche certain et doit etre trace.
+- **Attenuation reelle** : `redact_secrets` s'applique a toute sortie d'outil
+  (`_run_tool` l. 2410) ; `SECRET_ASSIGN` masque les affectations dont la cle contient
+  `KEY|TOKEN|SECRET|PASSWORD|PASSWD|PAT|CREDENTIAL|DSN|MONGO_URL`. Une cle privee PEM
+  est couverte par le motif `-----BEGIN ... PRIVATE KEY-----`. La fuite residuelle porte
+  sur les variables dont le nom echappe a ces motifs (ex. `DATABASE_URL`, `SMTP_PASS`).
+- **Gravite** : MOYENNE. `shell=True` et la liberte des binaires restent acceptes par
+  design (arbitrage E1 maintenu) ; seule la barriere anti-lecture est en cause.
+- **Correctif a appliquer** : aligner la regex sur son enonce, en deux motifs -
+  un motif de fichier `(\.env(\.|\b)|\.pem\b|\.key\b|id_rsa\b|id_ed25519\b)` teste
+  independamment du binaire, plutot qu'une liste fermee de quatre commandes.
+- **Statut** : **REOUVERT le 15/12/2026.**
+
+### F7. `GET /workspace/projects/{name}/file` lit les fichiers de secrets du projet
+- **Fichier** : `backend/server.py` l. 8425-8470 (endpoint neuf, vue code du panneau projet).
+- **Constat** : le garde-fou de traversee est correct (`resolved.relative_to(root.resolve())`,
+  rejet des liens sortants, plafond `_CODE_VIEW_MAX_BYTES = 400_000`, detection binaire).
+  Mais **aucun filtre de nom de fichier** : `?path=.env` renvoie le contenu du `.env` du
+  projet. Cet endpoint contourne donc la politique posee par `_BASH_SENSITIVE_FILE_RE`
+  (bash) et par la zone de lecture de `_tool_read_file` - memes secrets, autre porte.
+- **Attenuation** : `redact_secrets(text)` est bien applique a la reponse (l. 8469), avec
+  la meme couverture partielle que celle decrite en E1.
+- **Gravite** : FAIBLE. Client authentifie, instance mono-utilisateur, secrets partiellement
+  masques. A distinguer de E2 : il ne s'agit pas de cloisonnement inter-utilisateurs mais
+  d'une surface de lecture nouvelle sur les secrets.
+- **Correctif a appliquer** : refuser les noms sensibles avant lecture (`.env*`, `*.pem`,
+  `*.key`, `id_rsa`, `id_ed25519`) avec un 403 explicite, en reutilisant un motif commun
+  avec E1 plutot qu'une seconde liste.
+- **Statut** : identifie le 15/12/2026, OUVERT.
+
+### F8. L'assertion « aucun `dangerouslySetInnerHTML` dans le frontend » est caduque
+- **Fichier** : `frontend/src/components/project/CodeView.jsx` l. 257 (fichier neuf).
+- **Constat** : la section « Points deja bien proteges » affirme « aucun
+  `dangerouslySetInnerHTML`/`innerHTML` dans le frontend ». La vue code en introduit un.
+- **Analyse d'exploitabilite** : **non exploitable en l'etat.** Deux chemins seulement
+  alimentent `__html` (l. 283-293) : la sortie de `Prism.highlight`, qui echappe le texte
+  en construisant ses jetons, et, si aucune grammaire ne correspond, un echappement
+  manuel `&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`. `ReactMarkdown` reste sans
+  `rehype-raw` (verifie : 0 occurrence dans `frontend/src` et `package.json`).
+  Prism est force en mode manuel (`lib/prismManual.js`) pour ne pas recoloriser les
+  messages. Aucune regression XSS constatee.
+- **Gravite** : FAIBLE (documentaire). Le point reste a surveiller : toute future source
+  alimentant `__html` sans passer par Prism ou par cet echappement serait, elle, exploitable.
+- **Correctif a appliquer** : aucun sur le code. Mettre a jour l'assertion de la section
+  « Points deja bien proteges » (fait ci-dessous) pour qu'elle cesse d'etre fausse.
+- **Statut** : identifie le 15/12/2026, documentaire.
+
+### Rectification de la section « Points deja bien proteges »
+Deux affirmations de cette section ne correspondent plus au code et sont rectifiees ici
+sans etre supprimees de l'historique ci-dessus :
+1. « aucun `dangerouslySetInnerHTML`/`innerHTML` dans le frontend » -> il en existe **un**,
+   `CodeView.jsx` l. 257, alimente uniquement par du contenu echappe (voir F8).
+2. « `_tool_read_file` refuse `.env`, `.key`, `.pem`, `id_rsa`, etc. » -> **inexact** :
+   `_tool_read_file_raw` (l. 2061) ne filtre **aucun nom de fichier**. Il borne la
+   lecture a `agent_read_root()` via `_agent_path_denied` et aux chemins de
+   `AGENT_FORBIDDEN_PATHS`, ce qui exclut la production (`/var/www/forge`, `/etc/*`)
+   mais **pas** le `.env` du projet actif. Rattache a E1/F7.
+
+### Points neufs examines sans reserve
+- `backend/atelier.py` : les trois URL sondees sont des constantes (`PROBES`), aucune
+  entree utilisateur - pas de SSRF. `probe()` ne renvoie que `type(exc).__name__`, jamais
+  de chemin ni de stacktrace. Auth conservee via `Depends(get_current_user)` injecte par
+  `make_router`. Contrat de reponse identique a l'ancien code de `server.py`.
+- `stage_attachments_on_disk` (l. 3856) : `_safe_upload_name` applique `os.path.basename`,
+  substitue `[^A-Za-z0-9._-]+` et retire les points de tete - pas de traversee, pas de
+  nom exotique, longueur bornee a 120. Ecriture confinee a `<projet>/.forge-uploads/`,
+  dans le bind RW de la sandbox. Reserve mineure : deux pieces jointes de meme nom
+  s'ecrasent (pas d'impact securite), et `_ensure_gitignored` modifie le `.gitignore`
+  du projet - effet de bord assume et journalise.
+- `_tool_image` / `_image_followup` / `_anthropic_tool_content` / `_gemini_image_parts` :
+  la capture est relue par `_SHOT_RE = /api/screenshots/([0-9a-f]{32}\.png)`, motif qui
+  interdit toute traversee vers un autre fichier que les captures generees. Plafond
+  `SCREENSHOT_MAX_BYTES` a 3,75 Mo. Consequence a assumer, non un defaut : le contenu
+  visuel des pages capturees est desormais transmis au provider IA.
+- `agent_sandbox._dns_ro_binds()` : monte `/run/systemd/resolve`, `/run/resolvconf`,
+  `/run/NetworkManager` et le parent reel de `/etc/resolv.conf` en **lecture seule**
+  (`--ro-bind-try`), apres les tmpfs. Elargit la zone de lecture de la sandbox hors
+  workspace, mais a des fichiers de resolution de noms sans secret. Les identifiants
+  Wi-Fi de NetworkManager residant dans `/etc/NetworkManager/system-connections` sont
+  hors de ces binds. Acceptable.
+
+### Priorisation issue de cet audit
+1. **E1 (reouvert, MOYEN)** - aligner `_BASH_SENSITIVE_FILE_RE` sur son enonce.
+2. **F7 (FAIBLE)** - filtrer les noms sensibles dans `/workspace/projects/{name}/file`,
+   avec le meme motif que E1.
+3. **F8 (documentaire)** - rectification faite ci-dessus, aucun code a modifier.
