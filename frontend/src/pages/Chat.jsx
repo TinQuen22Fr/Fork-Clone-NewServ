@@ -55,6 +55,7 @@ import {
   RefreshCw,
   Info,
   Eye,
+  ChevronDown,
 } from "lucide-react";
 import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
@@ -83,6 +84,129 @@ const SECURITY_AUDIT_PROMPT = `Réalise un audit de sécurité défensif complet
 RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du projet est la base de référence exclusive de tout audit. Lis-le intégralement avant toute analyse. N'émets JAMAIS de nouvelle alerte sur un point déjà classé « ✅ Vulnérabilités résolues » ou « ⚪ Risque accepté par design (Machine dédiée / Mono-utilisateur) » dans ce fichier : ces points sont clos et ne doivent pas être ré-audités, sauf si tu détectes une régression technique explicite (le correctif a été supprimé, contourné ou cassé par une modification ultérieure du code). Concentre exclusivement ton analyse sur le code ajouté ou modifié depuis le 01/10/2026. Si une régression est détectée sur un point déjà clos, signale-la explicitement en la reliant à son identifiant d'origine (ex. « Régression sur C2 »). Mets à jour AUDIT_SECURITE.md en conséquence (nouvelle entrée ou réouverture argumentée d'un point, jamais une suppression silencieuse de l'historique).
 
 Donne un rapport clair listant les risques identifiés par niveau de criticité et les correctifs concrets à appliquer.`;
+
+/**
+ * Liste deroulante au style du menu « + » : bouton qf-pill + menu qf-menu.
+ * Remplace un <select> natif (dont le menu est celui du systeme) sans changer
+ * ni les valeurs, ni l'ordre, ni les libelles, ni les data-testid.
+ * Clavier : fleches haut/bas, Entree pour choisir, Echap pour fermer.
+ */
+function QfSelect({
+  id,
+  value,
+  options,
+  onChange,
+  testid,
+  ariaLabel,
+  title,
+  pillClass = "qf-pill",
+  menuClass = "",
+  children,
+}) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const current = options.find((o) => o.v === value);
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((o) => o.v === value)
+  );
+
+  useEffect(() => {
+    if (open) setHi(selectedIndex);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const pick = (v) => {
+    setOpen(false);
+    onChange(v);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") {
+      if (open) e.stopPropagation();
+      setOpen(false);
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setHi((i) => (i + step + options.length) % options.length);
+      return;
+    }
+    if (open && e.key === "Enter") {
+      e.preventDefault();
+      const opt = options[hi];
+      if (opt) pick(opt.v);
+    }
+  };
+
+  return (
+    <span className={`${pillClass} qf-select`} title={title}>
+      <button
+        type="button"
+        id={id}
+        className="qf-select-btn"
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={onKeyDown}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        data-testid={testid}
+      >
+        <span className="qf-select-value">{current ? current.label : ""}</span>
+        <ChevronDown className="qf-select-chevron" aria-hidden="true" />
+      </button>
+      {children}
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-30"
+            role="button"
+            tabIndex={-1}
+            aria-label="Fermer le menu"
+            onClick={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" || e.key === "Enter") setOpen(false);
+            }}
+            data-testid={`${testid}-backdrop`}
+          />
+          <div
+            className={`qf-menu qf-menu--select ${menuClass}`}
+            role="listbox"
+            aria-label={ariaLabel}
+            data-testid={`${testid}-menu`}
+          >
+            {options.map((o, i) => (
+              <button
+                key={o.v}
+                type="button"
+                role="option"
+                aria-selected={o.v === value}
+                onMouseEnter={() => setHi(i)}
+                onClick={() => pick(o.v)}
+                className={`qf-menu-item qf-menu-item--opt${
+                  o.v === value ? " is-active" : ""
+                }${i === hi ? " is-hi" : ""}`}
+                data-testid={`${testid}-option-${o.v || "default"}`}
+              >
+                {o.v === value ? (
+                  <Check className="qf-menu-tick" />
+                ) : (
+                  <span className="qf-menu-tick" aria-hidden="true" />
+                )}
+                <span className="qf-select-optlabel">{o.label}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </span>
+  );
+}
 
 export default function Chat() {
   const { user, logout } = useAuth();
@@ -197,6 +321,8 @@ export default function Chat() {
   const [projectContext, setProjectContext] = useState(null);
   const [contextOpen, setContextOpen] = useState(false);
   const fileInputRef = useRef(null);
+  // Rangee « Voix de lecture » du menu « + » : relaie le clic au VoicePicker.
+  const voiceRowRef = useRef(null);
   const abortRef = useRef(null);
   // Vrai des que le tour a recu son evenement terminal : plus aucune
   // resynchronisation ni toast d'erreur ne doit suivre (Brique B).
@@ -1236,8 +1362,7 @@ const BOTTOM_TOLERANCE_PX = 8;
     else localStorage.removeItem("forge_model_override");
   };
 
-  const handleProviderChange = (e) => {
-    const value = e.target.value;
+  const handleProviderChange = (value) => {
     setProvider(value);
     localStorage.setItem("forge_provider", value);
     // Un modèle choisi pour un provider n'a aucun sens pour un autre.
@@ -1245,8 +1370,7 @@ const BOTTOM_TOLERANCE_PX = 8;
     localStorage.removeItem("forge_model_override");
   };
 
-  const handleModelChange = (e) => {
-    const value = e.target.value;
+  const handleModelChange = (value) => {
     setModelOverride(value);
     if (value) localStorage.setItem("forge_model_override", value);
     else localStorage.removeItem("forge_model_override");
@@ -1723,14 +1847,14 @@ const BOTTOM_TOLERANCE_PX = 8;
         )}
 
         {/* Input dock */}
-        <div className="px-3 sm:px-4 lg:px-8 pt-2 safe-bottom flex-shrink-0">
+        <div className="px-3 sm:px-4 lg:px-8 pt-2 sm:pt-1 safe-bottom sm:pb-[max(0.375rem,env(safe-area-inset-bottom))] flex-shrink-0">
           <div className={`${wrapW} mx-auto relative`}>
             {favorites.length > 0 && (
               <div
                 className="mb-2 flex gap-1.5 overflow-x-auto pb-1"
                 data-testid="favorites-bar"
               >
-                <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 flex items-center flex-shrink-0 pr-1">
+                <span className="text-[11px] text-[#7a77a0] flex items-center flex-shrink-0 pr-1">
                   favoris
                 </span>
                 {favorites.map((fav) => {
@@ -1741,10 +1865,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                       key={`${fav.provider}:${fav.model}`}
                       type="button"
                       onClick={() => applyFavorite(fav)}
-                      className={`flex-shrink-0 text-[11px] font-mono px-2 py-1 border-2 transition-colors ${
+                      className={`flex-shrink-0 text-[11px] font-mono px-2 py-1 border rounded-[9px] transition-colors ${
                         active
-                          ? "border-[#ffd700] text-[#ffd700] bg-[#ffd700]/10"
-                          : "border-white/20 text-gray-400 hover:border-[#ffd700]/60 hover:text-[#ffd700]"
+                          ? "border-[#f800e3] text-[#e8e6f5] bg-[rgba(248,0,227,.14)] shadow-[0_0_10px_rgba(248,0,227,.25)]"
+                          : "border-[#2a2f6e] text-[#9a97b8] bg-[rgba(5,3,12,.6)] hover:border-[#3b41a0] hover:text-white"
                       }`}
                       title={`${fav.provider} · ${fav.label}`}
                       data-testid={`favorite-chip-${fav.provider}-${fav.model || "default"}`}
@@ -1881,8 +2005,8 @@ const BOTTOM_TOLERANCE_PX = 8;
               {/* EmojiPicker sans bouton : popover piloté par Ctrl+E (Cmd+E). */}
               <EmojiPicker onPick={insertEmoji} disabled={sending} triggerless />
               {/* Rangée unique de commandes : + · micro · fournisseur · modèle ·
-                  agent · effort · envoi. EN SOMMEIL ici : VoicePicker (synthèse),
-                  EmojiPicker, favoris (étoile), sonde de modèle (onde). */}
+                  agent · effort · envoi. VoicePicker est dans le menu « + ».
+                  EN SOMMEIL ici : EmojiPicker, favoris (étoile), sonde (onde). */}
               <div className="qf-dock-row">
                 <div className="relative flex-shrink-0">
                   <button
@@ -1951,6 +2075,37 @@ const BOTTOM_TOLERANCE_PX = 8;
                           )}
                           Forker ce chat
                         </button>
+                        {/* Quatrieme entree : VoicePicker reutilise tel quel.
+                            Son propre bouton sert d'icone ; la rangee entiere
+                            le declenche. Son menu est repositionne en CSS a
+                            droite du menu « + » pour ne pas le recouvrir. */}
+                        <div
+                          className="qf-menu-item qf-menu-voice"
+                          role="menuitem"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            // Tout clic a l'interieur du VoicePicker (son bouton,
+                            // son menu) lui appartient : on ne relaie rien.
+                            if (e.target.closest(".qf-voice-mount")) return;
+                            voiceRowRef.current
+                              ?.querySelector('[data-testid="voice-picker-btn"]')
+                              ?.click();
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key !== "Enter" && e.key !== " ") return;
+                            e.preventDefault();
+                            voiceRowRef.current
+                              ?.querySelector('[data-testid="voice-picker-btn"]')
+                              ?.click();
+                          }}
+                          ref={voiceRowRef}
+                          data-testid="menu-voice-picker"
+                        >
+                          <span className="qf-voice-mount">
+                            <VoicePicker />
+                          </span>
+                          <span>Voix de lecture</span>
+                        </div>
                       </div>
                     </>
                   )}
@@ -1972,48 +2127,36 @@ const BOTTOM_TOLERANCE_PX = 8;
                     <Mic className="w-4 h-4" />
                   )}
                 </button>
-                <span className="qf-pill" title="Choisir le fournisseur d'IA">
-                  <label htmlFor="chat-provider" className="sr-only">
-                    Fournisseur
-                  </label>
-                  <select
-                    value={provider}
-                    onChange={handleProviderChange}
-                    id="chat-provider"
-                    name="provider"
-                    data-testid="provider-select"
-                  >
-                    <option value="auto">Auto</option>
-                    {models.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                        {m.available === false ? " (non configuré)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </span>
+                <QfSelect
+                  id="chat-provider"
+                  value={provider}
+                  onChange={handleProviderChange}
+                  testid="provider-select"
+                  ariaLabel="Fournisseur"
+                  title="Choisir le fournisseur d'IA"
+                  options={[
+                    { v: "auto", label: "Auto" },
+                    ...models.map((m) => ({
+                      v: m.id,
+                      label: `${m.label}${m.available === false ? " (non configuré)" : ""}`,
+                    })),
+                  ]}
+                />
                 {catalog.length > 0 && (
-                  <span
-                    className="qf-pill qf-pill--model"
+                  <QfSelect
+                    id="chat-model"
+                    value={modelOverride}
+                    onChange={handleModelChange}
+                    testid="model-select"
+                    ariaLabel="Modèle"
                     title="Choisir un modèle précis chez ce fournisseur"
+                    pillClass="qf-pill qf-pill--model"
+                    menuClass="qf-menu--scroll"
+                    options={[
+                      { v: "", label: `défaut (${activeModel?.model})` },
+                      ...catalog.map((m) => ({ v: m, label: m })),
+                    ]}
                   >
-                    <label htmlFor="chat-model" className="sr-only">
-                      Modèle
-                    </label>
-                    <select
-                      value={modelOverride}
-                      onChange={handleModelChange}
-                      id="chat-model"
-                      name="model"
-                      data-testid="model-select"
-                    >
-                      <option value="">défaut ({activeModel?.model})</option>
-                      {catalog.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
                     <button
                       type="button"
                       onClick={() => loadModels(true)}
@@ -2026,26 +2169,17 @@ const BOTTOM_TOLERANCE_PX = 8;
                         className={`w-3.5 h-3.5 ${refreshingModels ? "animate-spin" : ""}`}
                       />
                     </button>
-                  </span>
+                  </QfSelect>
                 )}
-                <span className="qf-pill" title="Profil d'agent (règles injectées au system prompt)">
-                  <label htmlFor="chat-agent" className="sr-only">
-                    Agent
-                  </label>
-                  <select
-                    value={agent}
-                    onChange={(e) => handleAgentChange(e.target.value)}
-                    id="chat-agent"
-                    name="agent"
-                    data-testid="agent-select"
-                  >
-                    {AGENT_OPTIONS.map((o) => (
-                      <option key={o.v} value={o.v}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </span>
+                <QfSelect
+                  id="chat-agent"
+                  value={agent}
+                  onChange={handleAgentChange}
+                  testid="agent-select"
+                  ariaLabel="Agent"
+                  title="Profil d'agent (règles injectées au system prompt)"
+                  options={AGENT_OPTIONS}
+                />
                 <span
                   className="qf-effort"
                   role="group"
@@ -2106,7 +2240,7 @@ const BOTTOM_TOLERANCE_PX = 8;
                 )}
               </div>
             </form>
-            <div className="hidden sm:block text-center text-[10px] uppercase tracking-[0.3em] text-gray-600 mt-3 font-mono">
+            <div className="hidden sm:block text-center text-[10px] uppercase tracking-[0.3em] text-gray-600 mt-1 font-mono">
               quentin_unchained_zerodollar_forge // raw output, verify before trusting
             </div>
           </div>

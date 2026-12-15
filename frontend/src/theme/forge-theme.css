@@ -748,6 +748,114 @@
   height: 16px;
 }
 
+/* Listes deroulantes du dock (fournisseur, modele, agent) : meme gabarit que
+   le menu du bouton « + ». Le bouton garde l'apparence de .qf-pill. */
+.qf-select {
+  position: relative;
+}
+.qf-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  outline: none;
+  cursor: pointer;
+}
+.qf-select-btn:focus-visible {
+  outline: 1px solid #3b41a0;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+.qf-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qf-select-chevron {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+}
+.qf-menu--select {
+  width: max-content;
+  min-width: 190px;
+  max-width: 320px;
+}
+/* Le catalogue de modeles peut compter plusieurs dizaines d'entrees. */
+.qf-menu--scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.qf-menu-item--opt {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  padding: 8px 10px;
+}
+.qf-menu-item--opt.is-hi {
+  background: rgba(59, 65, 160, 0.35);
+}
+.qf-menu-item--opt.is-active {
+  background: rgba(248, 0, 227, 0.14);
+  color: #e8e6f5;
+}
+.qf-menu-tick {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: #f800e3;
+}
+.qf-select-optlabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Entree « Voix de lecture » du menu « + » : le VoicePicker fournit son
+   bouton comme icone, son propre menu s'ouvre a droite pour ne pas recouvrir
+   le menu « + ». */
+.qf-menu-voice {
+  cursor: pointer;
+}
+.qf-menu-voice [data-testid="voice-picker-btn"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #27d5f6;
+}
+.qf-menu-voice [data-testid="voice-picker-btn"] svg {
+  width: 16px;
+  height: 16px;
+}
+/* On neutralise le contexte d'empilement interne du VoicePicker pour ancrer
+   son menu sur la rangee entiere : il sort alors a droite du menu « + ». */
+.qf-menu-voice {
+  position: relative;
+}
+.qf-voice-mount,
+.qf-voice-mount > div {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+.qf-menu-voice [data-testid="voice-picker-menu"] {
+  bottom: auto;
+  top: -6px;
+  left: calc(100% + 10px);
+  margin-bottom: 0;
+}
+
 /* Fleche ronde de descente : au-dessus du cadre, centree. */
 .qf-theme .scroll-bottom-btn {
   width: 38px;
