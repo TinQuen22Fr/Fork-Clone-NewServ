@@ -135,3 +135,8 @@
 - **Intention** : vérifier le branchement Tailwind, fiabiliser le port du proxy /api et confirmer le passage de `kind` au backend.
 - **Friction** : repli du proxy en port fixe 8200, corrigé par FORGE_PREVIEW_PORT + 100 ; la case « gabarit » n'existe plus, le sélecteur PROJECT_TYPES fait seul foi.
 - **Suite** : relancer pytest ciblé et le build frontend.
+
+## 2026-12-16 01:48
+- **Intention** : outils write_file/edit_file avec diff unifie backend, skills 9router installes.
+- **Friction** : NINEROUTER_URL/KEY non valorisees dans .env (non testable en reel) ; tests/test_regression.py toujours inlançable (module requests absent du venv).
+- **Suite** : renseigner NINEROUTER_URL/NINEROUTER_KEY dans backend/.env, puis exercer un skill 9router.

@@ -2,7 +2,7 @@
 name: vibe-planner
 description: Architecte et ordonnanceur. Conçoit, découpe, séquence. Écriture limitée à plans/.
 mode: plan
-allowed-tools: [read_file, bash, web_search, fetch_url]
+allowed-tools: [read_file, edit_file, write_file, bash, web_search, fetch_url]
 perimeter: plans
 ---
 

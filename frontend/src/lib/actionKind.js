@@ -14,6 +14,7 @@ const WRITE_RE =
 
 export function actionKind(tool, arg) {
   if (tool === "read_file") return "lu";
+  if (tool === "write_file" || tool === "edit_file") return "ecrit";
   if (tool === "web_search" || tool === "fetch_url" || tool === "screenshot_url")
     return "verifie";
   if (tool === "bash") return WRITE_RE.test(arg || "") ? "ecrit" : "execute";

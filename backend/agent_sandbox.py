@@ -144,6 +144,7 @@ def build_bwrap_argv(
     cfg: SandboxConfig,
     extra_ro_binds: Iterable[tuple[str, str]] = (),
     extra_rw_binds: Iterable[tuple[str, str]] = (),
+    extra_env: Optional[dict[str, str]] = None,
 ) -> list[str]:
     """Construit la ligne de commande bwrap pour `command` dans `work_root`.
 
@@ -207,6 +208,12 @@ def build_bwrap_argv(
     argv += ["--setenv", "HOME", wr]
     argv += ["--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
     argv += ["--setenv", "LANG", os.environ.get("LANG", "C.UTF-8")]
+    # Variables explicitement destinees aux agents (ex. NINEROUTER_URL /
+    # NINEROUTER_KEY utilisees par les skills 9router). Elles sont les seules
+    # reinjectees apres --clearenv, en plus du minimum vital.
+    for k, v in (extra_env or {}).items():
+        if v:
+            argv += ["--setenv", str(k), str(v)]
     # Commande.
     argv += ["--", "bash", "-lc", command]
     return argv
@@ -219,6 +226,7 @@ def run_bash_confined(
     cfg: Optional[SandboxConfig] = None,
     extra_ro_binds: Iterable[tuple[str, str]] = (),
     extra_rw_binds: Iterable[tuple[str, str]] = (),
+    extra_env: Optional[dict[str, str]] = None,
 ) -> SandboxResult:
     """Execute `command` dans bwrap si possible, sinon selon `cfg.mode`.
 
@@ -254,7 +262,9 @@ def run_bash_confined(
         )
 
     if use_bwrap:
-        argv = build_bwrap_argv(work_root, command, cfg, extra_ro_binds, extra_rw_binds)
+        argv = build_bwrap_argv(
+            work_root, command, cfg, extra_ro_binds, extra_rw_binds, extra_env
+        )
         engine = "bwrap"
     else:
         # Mode auto/none sans bwrap : execution classique, cwd=work_root.
@@ -274,6 +284,11 @@ def run_bash_confined(
             stdin=subprocess.DEVNULL,
             timeout=timeout,
             cwd=str(work_root) if engine == "unconfined" else None,
+            env=(
+                {**os.environ, **{k: str(v) for k, v in (extra_env or {}).items() if v}}
+                if engine == "unconfined" and extra_env
+                else None
+            ),
         )
         return SandboxResult(
             returncode=proc.returncode,

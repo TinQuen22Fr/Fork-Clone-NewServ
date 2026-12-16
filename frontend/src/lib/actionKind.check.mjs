@@ -39,4 +39,11 @@ assert.equal(outputLanguage("web_search", "a.py", fakeLang), "");
 assert.equal(outputLanguage("screenshot_url", "https://x", fakeLang), "");
 assert.equal(outputLanguage("read_file", "a.py", null), "");
 
+// write_file / edit_file : ecriture annoncee par l'outil, pas devinee.
+assert.equal(actionKind("write_file", "src/App.jsx"), "ecrit");
+assert.equal(actionKind("edit_file", "src/App.jsx"), "ecrit");
+// La devinette sur bash reste en place pour ce qui ecrit encore par shell.
+assert.equal(actionKind("bash", "mkdir -p src/x"), "ecrit");
+assert.equal(actionKind("bash", "ls -la"), "execute");
+
 console.log("actionKind.check: OK");

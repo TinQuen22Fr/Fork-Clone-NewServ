@@ -34,6 +34,7 @@ import time
 from html import unescape
 import asyncio
 import base64
+import difflib
 import shlex
 import shutil
 import subprocess
@@ -265,6 +266,12 @@ class Settings:
         self.google_cse_key: str = _env("GOOGLE_CSE_KEY")
         self.google_cse_cx: str = _env("GOOGLE_CSE_CX")
         self.fetch_url_max_chars: int = int(_env("FETCH_URL_MAX_CHARS", "12000"))
+        # --- Passerelle 9Router exposee AUX AGENTS -------------------------
+        # Les skills 9router/* appellent la passerelle en curl depuis bash :
+        # ces deux variables sont les seules valeurs de configuration
+        # reinjectees dans l'environnement de la sandbox (voir agent_env()).
+        self.ninerouter_url: str = _env("NINEROUTER_URL")
+        self.ninerouter_key: str = _env("NINEROUTER_KEY")
         # Chromium headless est lourd : desactivable sur petite machine.
         self.enable_screenshot: bool = _env_bool("ENABLE_SCREENSHOT", True)
         self.screenshot_retention_hours: int = int(
@@ -936,6 +943,64 @@ TOOLS = [
                 }
             },
             "required": ["path"],
+        },
+    },
+    {
+        "name": "write_file",
+        "description": (
+            "Écrit un fichier DU PROJET ACTIF, en entier (le contenu "
+            "précédent est remplacé). Crée les dossiers parents manquants. "
+            "Tout chemin hors de la zone de travail (code de la Forge en "
+            "production, autres projets, OS) est refusé. Renvoie le diff "
+            "unifié des modifications."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": (
+                        "Chemin du fichier, relatif à la racine du projet actif."
+                    ),
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Contenu complet du fichier à écrire.",
+                },
+            },
+            "required": ["path", "content"],
+        },
+    },
+    {
+        "name": "edit_file",
+        "description": (
+            "Remplace une occurrence unique dans un fichier DU PROJET ACTIF. "
+            "Échoue si old_string est absent, ou présent plus d'une fois : "
+            "jamais d'écriture partielle ni ambiguë. Tout chemin hors de la "
+            "zone de travail (code de la Forge en production, autres projets, "
+            "OS) est refusé. Renvoie le diff unifié des modifications."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": (
+                        "Chemin du fichier, relatif à la racine du projet actif."
+                    ),
+                },
+                "old_string": {
+                    "type": "string",
+                    "description": (
+                        "Texte exact à remplacer, unique dans le fichier."
+                    ),
+                },
+                "new_string": {
+                    "type": "string",
+                    "description": "Texte de remplacement.",
+                },
+            },
+            "required": ["path", "old_string", "new_string"],
         },
     },
     {
@@ -2012,6 +2077,19 @@ def _truncate_lines(text: str, head: int = 50, tail: int = 50) -> str:
     )
 
 
+def agent_env() -> dict[str, str]:
+    """Variables transmises a l'environnement bash des agents.
+
+    `--clearenv` efface tout l'environnement du backend (secrets compris) :
+    seules ces entrees, destinees aux skills, sont reinjectees. Une variable
+    vide n'est pas transmise.
+    """
+    env = {
+        "NINEROUTER_URL": settings.ninerouter_url,
+        "NINEROUTER_KEY": settings.ninerouter_key,
+    }
+    return {k: v for k, v in env.items() if v}
+
 def _tool_bash(command: str) -> str:
     if not command:
         return "Erreur: commande vide."
@@ -2042,6 +2120,7 @@ def _tool_bash(command: str) -> str:
     _timeout = 180 if any(k in _low for k in ("build", "vite", "npm")) else 30
     result = agent_run_bash_confined(
         cwd, command, timeout=_timeout, extra_ro_binds=extra_ro,
+        extra_env=agent_env(),
     )
     if result.engine == "refused":
         return (
@@ -2090,6 +2169,120 @@ def _tool_read_file_raw(path: str) -> str:
     except Exception as e:  # noqa: BLE001
         return f"Erreur de lecture: {e}"
 
+
+def _agent_resolve_write_path(path: str) -> tuple[Optional[Path], str]:
+    """Resout un chemin d'ECRITURE dans la zone de l'agent.
+
+    Memes garde-fous que `_tool_read_file` (chemins interdits, pas de sortie de
+    la zone), plus la contrainte d'ecriture : la cible doit tomber dans
+    `write_root` (identique a read_root en perimetre `project`, limite a
+    `<projet>/plans/` en perimetre `plans`, comme pour bash).
+
+    Retourne (chemin, "") si autorise, sinon (None, message de refus).
+    """
+    if not path:
+        return None, "Erreur: chemin vide."
+    read_root, write_root = agent_zone()
+    try:
+        p = Path(path).expanduser()
+        if not p.is_absolute():
+            p = write_root / p
+        if _agent_path_denied(p):
+            return None, (
+                f"Refusé: {path} est hors de ta zone de lecture ({read_root}). "
+                f"Écris uniquement dans le projet actif, en chemins relatifs."
+            )
+        try:
+            p.resolve().relative_to(write_root.resolve())
+        except ValueError:
+            return None, (
+                f"Refusé: {path} est hors de ta zone d'écriture ({write_root}). "
+                f"Écris uniquement dans le projet actif, en chemins relatifs."
+            )
+    except OSError as e:
+        return None, f"Erreur de chemin: {e}"
+    return p, ""
+
+def _unified_diff(path: str, before: str, after: str) -> str:
+    """Diff unifie au format git, reconnu par isDiff()/DiffView cote frontend.
+
+    Un fichier cree part du vide : `--- /dev/null`.
+    """
+    a_label = "/dev/null" if before is None else f"a/{path}"
+    b_label = f"b/{path}"
+    before_lines = (before or "").splitlines(keepends=True)
+    after_lines = (after or "").splitlines(keepends=True)
+    body = "".join(
+        difflib.unified_diff(
+            before_lines, after_lines, fromfile=a_label, tofile=b_label, n=3
+        )
+    )
+    if body and not body.endswith("\n"):
+        body += "\n"
+    header = f"diff --git a/{path} b/{path}\n"
+    if before is None:
+        header += "new file mode 100644\n"
+    if not body:
+        return header + "(aucune modification)"
+    return header + body
+
+def _tool_write_file(path: str, content: str) -> str:
+    target, refusal = _agent_resolve_write_path(path)
+    if target is None:
+        return refusal
+    if content is None:
+        content = ""
+    try:
+        existed = target.is_file()
+        before = target.read_text(errors="replace") if existed else None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
+    except IsADirectoryError:
+        return f"Erreur: {path} est un dossier."
+    except Exception as e:  # noqa: BLE001
+        return f"Erreur d'écriture: {e}"
+    rel = _agent_display_path(target)
+    return _unified_diff(rel, before, content)
+
+def _tool_edit_file(path: str, old_string: str, new_string: str) -> str:
+    target, refusal = _agent_resolve_write_path(path)
+    if target is None:
+        return refusal
+    if not old_string:
+        return "Erreur: old_string vide. Utilise write_file pour créer un fichier."
+    if new_string is None:
+        new_string = ""
+    if not target.is_file():
+        return f"Erreur: fichier introuvable: {path}"
+    try:
+        before = target.read_text(errors="replace")
+    except Exception as e:  # noqa: BLE001
+        return f"Erreur de lecture: {e}"
+    occurrences = before.count(old_string)
+    if occurrences == 0:
+        return (
+            f"Erreur: old_string absent de {path}. Aucune écriture effectuée. "
+            f"Relis le fichier et copie le texte exact."
+        )
+    if occurrences > 1:
+        return (
+            f"Erreur: old_string apparaît {occurrences} fois dans {path}. "
+            f"Aucune écriture effectuée : élargis old_string pour le rendre unique."
+        )
+    after = before.replace(old_string, new_string, 1)
+    try:
+        target.write_text(after)
+    except Exception as e:  # noqa: BLE001
+        return f"Erreur d'écriture: {e}"
+    rel = _agent_display_path(target)
+    return _unified_diff(rel, before, after)
+
+def _agent_display_path(target: Path) -> str:
+    """Chemin relatif a la zone d'ecriture, pour un diff lisible."""
+    try:
+        return str(target.resolve().relative_to(agent_work_root().resolve()))
+    except (ValueError, OSError):
+        return target.name
 
 def _tool_web_search(query: str, max_results: int = 5) -> str:
     """
@@ -2436,6 +2629,16 @@ def _run_tool_raw(name: str, tool_input: dict) -> str:
         return _tool_bash(tool_input.get("command", ""))
     if name == "read_file":
         return _tool_read_file(tool_input.get("path", ""))
+    if name == "write_file":
+        return _tool_write_file(
+            tool_input.get("path", ""), tool_input.get("content", "")
+        )
+    if name == "edit_file":
+        return _tool_edit_file(
+            tool_input.get("path", ""),
+            tool_input.get("old_string", ""),
+            tool_input.get("new_string", ""),
+        )
     if name == "web_search":
         return _tool_web_search(
             tool_input.get("query", ""), tool_input.get("max_results", 5)

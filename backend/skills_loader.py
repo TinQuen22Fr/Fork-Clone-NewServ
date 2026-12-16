@@ -44,10 +44,13 @@ VALID_MODES = frozenset({"read", "write", "plan"})
 VALID_PERIMETERS = frozenset({"project", "scratch", "plans"})
 
 # Outils reconnus par le backend. Un skill ne peut autoriser que ceux-ci.
-KNOWN_TOOLS = frozenset({"bash", "read_file", "web_search", "fetch_url", "screenshot_url"})
+KNOWN_TOOLS = frozenset({
+    "bash", "read_file", "write_file", "edit_file",
+    "web_search", "fetch_url", "screenshot_url",
+})
 
 # Outils en ecriture (interdits en mode `read`).
-WRITE_TOOLS = frozenset({"bash"})  # read_file est en lecture seule
+WRITE_TOOLS = frozenset({"bash", "write_file", "edit_file"})  # read_file est en lecture seule
 
 
 @dataclass(frozen=True)
