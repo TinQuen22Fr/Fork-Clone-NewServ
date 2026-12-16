@@ -3,9 +3,31 @@ import os
 import pytest
 import requests
 
-BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://fork-clone-1.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://127.0.0.1:8001").rstrip("/")
 ADMIN_EMAIL = "admin@forge.dev"
 ADMIN_PASSWORD = "ForgeAdmin2026!"
+
+
+# Test d'integration : il faut un backend joignable sur BASE_URL.
+# Si l'adresse ne repond pas, on ignore le module plutot que de le faire
+# echouer : un rouge faute de serveur masque les vrais echecs.
+def _backend_injoignable():
+    try:
+        requests.get(f"{BASE_URL}/api/", timeout=3)
+    except requests.RequestException as exc:
+        return str(exc.__class__.__name__)
+    return None
+
+
+_INJOIGNABLE = _backend_injoignable()
+if _INJOIGNABLE:
+    pytest.skip(
+        f"backend injoignable sur {BASE_URL} ({_INJOIGNABLE}) - lancer "
+        "`cd backend && .venv/bin/python -m uvicorn server:app --port 8001` "
+        "ou definir REACT_APP_BACKEND_URL",
+        allow_module_level=True,
+    )
+
 
 
 @pytest.fixture(scope="module")

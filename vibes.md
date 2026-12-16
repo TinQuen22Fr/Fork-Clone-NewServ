@@ -128,7 +128,7 @@
 
 ## 2026-12-16 — gabarit App Web : proxy + type de projet
 - **Intention** : brancher le proxy /api du gabarit sur un port variabilise et remplacer le booleen scaffold par le type `kind` du hub.
-- **Friction** : /tmp non persistant entre appels shell (venv jetable recree a la racine, puis supprime) ; tests/test_regression.py non lancable (module `requests` absent du venv).
+- **Friction** : /tmp non persistant entre appels shell (venv jetable recree a la racine, puis supprime) ; tests/test_regression.py non lance (constat errone : `requests` 2.34.2 est bien installe dans backend/.venv ; le test echoue en realite sur un BASE_URL distant inaccessible).
 - **Suite** : rien en attente, verification terminee (pytest + npm run build).
 
 ## 2026-12-16 — Tailwind, proxy API et type de projet
@@ -138,10 +138,25 @@
 
 ## 2026-12-16 01:48
 - **Intention** : outils write_file/edit_file avec diff unifie backend, skills 9router installes.
-- **Friction** : NINEROUTER_URL/KEY non valorisees dans .env (non testable en reel) ; tests/test_regression.py toujours inlançable (module requests absent du venv).
+- **Friction** : NINEROUTER_URL/KEY non valorisees dans .env (non testable en reel) ; tests/test_regression.py toujours non lance (constat errone : `requests` est installe ; echec reel = BASE_URL distant).
 - **Suite** : renseigner NINEROUTER_URL/NINEROUTER_KEY dans backend/.env, puis exercer un skill 9router.
 
 ## 2026-12-16 02:40
 - **Intention** : supprimer NINEROUTER_KEY, basculer les neuf skills 9Router sur ROUTER9_API_KEY, documenter la cohabitation des deux URL.
 - **Friction** : la cle n'est plus un champ propre de Settings mais `free_providers["9router"]["api_key"]`, le test a du etre reecrit ; routeur non appele (pas d'acces garanti depuis la sandbox).
 - **Suite** : renseigner NINEROUTER_URL et ROUTER9_API_KEY dans backend/.env, puis exercer un skill 9router.
+
+## 2026-12-16 — Verification du constat `requests`
+- **Intention** : relancer `tests/test_regression.py` et verifier l'absence reelle du module `requests`.
+- **Friction** : `requests` 2.34.2 est bien installe dans `backend/.venv` ; le constat « ModuleNotFoundError » etait une reprise d'entree ancienne, non reverifiee. Echec reel : 2 failed, 3 errors, 1 passed, tous en HTTP 404 sur `BASE_URL` = https://fork-clone-1.preview.emergentagent.com (hote distant, hors sandbox).
+- **Suite** : lancer ce test avec `REACT_APP_BACKEND_URL` pointant sur une instance locale joignable, sinon le laisser hors perimetre.
+
+## 2026-12-16 — Sortie des renvois vers Emergent
+- **Intention** : basculer les quatre tests d'integration sur `http://127.0.0.1:8001`, leur ajouter une garde de joignabilite, supprimer `design_guidelines.json` et `test_reports/`, et recenser le reste des occurrences `emergent`.
+- **Friction** : `README_DEDIBOX_ORIGINAL.md` laisse en l'etat sur demande ; `.emergent/` et `.gitconfig` listes mais non touches (doute sur leur usage par l'hote). 4 modules de tests non collectables (`PIL`, `backend` absent) : situation prealable, hors perimetre.
+- **Suite** : decider du sort de `README_DEDIBOX_ORIGINAL.md`, de `.emergent/` et de `.gitconfig`.
+
+## 2026-12-16 — Suppression du README Dedibox et diagnostic des 5 echecs
+- **Intention** : supprimer `README_DEDIBOX_ORIGINAL.md`, puis dater precisement chacun des 5 echecs au lieu de les qualifier en bloc de « pre-existants ».
+- **Friction** : mon classement precedent etait faux. `test_project_scaffold` etait bien casse par un changement de cette nuit (`_scaffold_app_web`, commit 881aac9) : `ROOT_DIR = Path(__file__).parent` restait non resolu, donc `backend/tests/../templates` quand un autre module de test importait `server` en premier via `sys.path.insert(..., "tests/..")`. Corrige par `.resolve()`. Les 4 autres echecs sont bien anterieurs (chemins `/app` codes en dur, `from backend.server`, `importlib.reload` apres un `del sys.modules`), verifies par `git stash` et par datation `git log -S`.
+- **Suite** : decider du sort des chemins `/app` dans `test_kokoro_optional.py` et `test_deps_regression.py`, qui ne verifient rien ici.

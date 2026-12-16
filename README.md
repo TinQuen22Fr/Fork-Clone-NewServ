@@ -11,8 +11,8 @@ projets isolées (dogfooding).
 
 > 📘 La procédure de déploiement complète (migration, dumps MongoDB, Nginx, certbot)
 > est dans **[`PROCEDURE_DEPLOIEMENT_OVH.md`](./PROCEDURE_DEPLOIEMENT_OVH.md)**.
-> Une copie du README d'origine (ère Dedibox) est conservée dans
-> **[`README_DEDIBOX_ORIGINAL.md`](./README_DEDIBOX_ORIGINAL.md)**.
+> Nginx, réinitialisation d'un mot de passe et captures Playwright sont dans
+> **[`DEPLOIEMENT.md`](./DEPLOIEMENT.md)**.
 
 ---
 

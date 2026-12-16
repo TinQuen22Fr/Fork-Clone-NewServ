@@ -326,6 +326,11 @@ NVIDIA NIM → build.nvidia.com · OpenRouter → openrouter.ai/keys.
 
 ## 5. Nginx (uniquement si la config a changé)
 
+`deploy/nginx-forge.conf` est un gabarit de référence, pas la vérité absolue :
+la config réellement en place a été adaptée à la main lors de l'installation
+initiale (le certificat TLS n'existait pas encore, `nginx -t` échouait sur le
+gabarit brut). Compare toujours avant d'appliquer :
+
 ```bash
 diff /var/www/forge/deploy/nginx-forge.conf /etc/nginx/sites-available/forge
 ```
@@ -394,6 +399,10 @@ Dans l'interface (https://forge.quentin-astro.fr) :
 ---
 
 ## 7. Réinitialiser le mot de passe admin (si besoin)
+
+Le compte admin n'est créé qu'au tout premier démarrage (voir `ADMIN_EMAIL` /
+`ADMIN_PASSWORD` dans `backend/.env`). Pour changer un mot de passe existant
+sans toucher au `.env` :
 
 ```bash
 cd /var/www/forge/backend
