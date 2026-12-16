@@ -8,7 +8,7 @@ perimeter: project
 
 # 9Router — Chat
 
-Requires `NINEROUTER_URL` (and `NINEROUTER_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
+Requires `NINEROUTER_URL` (and `ROUTER9_API_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
 
 ## Endpoints
 
@@ -29,7 +29,7 @@ Combos (e.g. `vip`, `mycodex`) auto-fallback through multiple providers.
 
 ```bash
 curl -X POST $NINEROUTER_URL/v1/chat/completions \
-  -H "Authorization: Bearer $NINEROUTER_KEY" \
+  -H "Authorization: Bearer $ROUTER9_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"openai/gpt-5","messages":[{"role":"user","content":"Hi"}],"stream":false}'
 ```
@@ -38,7 +38,7 @@ JS (OpenAI SDK):
 
 ```js
 import OpenAI from "openai";
-const client = new OpenAI({ baseURL: `${process.env.NINEROUTER_URL}/v1`, apiKey: process.env.NINEROUTER_KEY });
+const client = new OpenAI({ baseURL: `${process.env.NINEROUTER_URL}/v1`, apiKey: process.env.ROUTER9_API_KEY });
 const res = await client.chat.completions.create({
   model: "openai/gpt-5",
   messages: [{ role: "user", content: "Hi" }],
@@ -51,7 +51,7 @@ for await (const chunk of res) process.stdout.write(chunk.choices[0]?.delta?.con
 
 ```bash
 curl -X POST $NINEROUTER_URL/v1/messages \
-  -H "Authorization: Bearer $NINEROUTER_KEY" \
+  -H "Authorization: Bearer $ROUTER9_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{"model":"cc/claude-opus-4-7","max_tokens":1024,"messages":[{"role":"user","content":"Hi"}]}'

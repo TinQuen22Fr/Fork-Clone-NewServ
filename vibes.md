@@ -140,3 +140,8 @@
 - **Intention** : outils write_file/edit_file avec diff unifie backend, skills 9router installes.
 - **Friction** : NINEROUTER_URL/KEY non valorisees dans .env (non testable en reel) ; tests/test_regression.py toujours inlançable (module requests absent du venv).
 - **Suite** : renseigner NINEROUTER_URL/NINEROUTER_KEY dans backend/.env, puis exercer un skill 9router.
+
+## 2026-12-16 02:40
+- **Intention** : supprimer NINEROUTER_KEY, basculer les neuf skills 9Router sur ROUTER9_API_KEY, documenter la cohabitation des deux URL.
+- **Friction** : la cle n'est plus un champ propre de Settings mais `free_providers["9router"]["api_key"]`, le test a du etre reecrit ; routeur non appele (pas d'acces garanti depuis la sandbox).
+- **Suite** : renseigner NINEROUTER_URL et ROUTER9_API_KEY dans backend/.env, puis exercer un skill 9router.

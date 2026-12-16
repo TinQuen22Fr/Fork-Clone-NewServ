@@ -267,11 +267,12 @@ class Settings:
         self.google_cse_cx: str = _env("GOOGLE_CSE_CX")
         self.fetch_url_max_chars: int = int(_env("FETCH_URL_MAX_CHARS", "12000"))
         # --- Passerelle 9Router exposee AUX AGENTS -------------------------
-        # Les skills 9router/* appellent la passerelle en curl depuis bash :
-        # ces deux variables sont les seules valeurs de configuration
-        # reinjectees dans l'environnement de la sandbox (voir agent_env()).
+        # Les skills 9router/* appellent la passerelle en curl depuis bash.
+        # NINEROUTER_URL est la racine du routeur, SANS /v1 : les skills
+        # ecrivent eux-memes /v1/... et appellent aussi /api/health, hors /v1.
+        # La cle est celle du provider 9Router (ROUTER9_API_KEY), il n'y en a
+        # qu'une. Voir agent_env() pour ce qui est reinjecte dans la sandbox.
         self.ninerouter_url: str = _env("NINEROUTER_URL")
-        self.ninerouter_key: str = _env("NINEROUTER_KEY")
         # Chromium headless est lourd : desactivable sur petite machine.
         self.enable_screenshot: bool = _env_bool("ENABLE_SCREENSHOT", True)
         self.screenshot_retention_hours: int = int(
@@ -2086,7 +2087,10 @@ def agent_env() -> dict[str, str]:
     """
     env = {
         "NINEROUTER_URL": settings.ninerouter_url,
-        "NINEROUTER_KEY": settings.ninerouter_key,
+        # Cle commune au provider 9Router et aux skills : une seule valeur.
+        "ROUTER9_API_KEY": settings.free_providers.get("9router", {}).get(
+            "api_key", ""
+        ),
     }
     return {k: v for k, v in env.items() if v}
 

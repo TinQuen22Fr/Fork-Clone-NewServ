@@ -8,7 +8,7 @@ perimeter: project
 
 # 9Router — Speech-to-Text
 
-Requires `NINEROUTER_URL` (and `NINEROUTER_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
+Requires `NINEROUTER_URL` (and `ROUTER9_API_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
 
 ## Discover
 
@@ -37,7 +37,7 @@ curl "$NINEROUTER_URL/v1/models/info?id=openai/whisper-1"
 
 ```bash
 curl -X POST "$NINEROUTER_URL/v1/audio/transcriptions" \
-  -H "Authorization: Bearer $NINEROUTER_KEY" \
+  -H "Authorization: Bearer $ROUTER9_API_KEY" \
   -F "model=openai/whisper-1" \
   -F "file=@audio.mp3" \
   -F "language=vi"
@@ -52,7 +52,7 @@ form.append("model", "groq/whisper-large-v3-turbo");
 form.append("file", new Blob([await (await import("node:fs/promises")).readFile("audio.mp3")]), "audio.mp3");
 const r = await fetch(`${process.env.NINEROUTER_URL}/v1/audio/transcriptions`, {
   method: "POST",
-  headers: { "Authorization": `Bearer ${process.env.NINEROUTER_KEY}` },
+  headers: { "Authorization": `Bearer ${process.env.ROUTER9_API_KEY}` },
   body: form,
 });
 const { text } = await r.json();

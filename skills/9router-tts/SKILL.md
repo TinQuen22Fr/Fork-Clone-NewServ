@@ -8,7 +8,7 @@ perimeter: project
 
 # 9Router — Text-to-Speech
 
-Requires `NINEROUTER_URL` (and `NINEROUTER_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
+Requires `NINEROUTER_URL` (and `ROUTER9_API_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
 
 ## Discover
 
@@ -40,7 +40,7 @@ Save MP3:
 
 ```bash
 curl -X POST "$NINEROUTER_URL/v1/audio/speech" \
-  -H "Authorization: Bearer $NINEROUTER_KEY" \
+  -H "Authorization: Bearer $ROUTER9_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"openai/tts-1","input":"Hello world"}' \
   --output speech.mp3
@@ -52,7 +52,7 @@ JS (save file):
 import { writeFile } from "node:fs/promises";
 const r = await fetch(`${process.env.NINEROUTER_URL}/v1/audio/speech`, {
   method: "POST",
-  headers: { "Authorization": `Bearer ${process.env.NINEROUTER_KEY}`, "Content-Type": "application/json" },
+  headers: { "Authorization": `Bearer ${process.env.ROUTER9_API_KEY}`, "Content-Type": "application/json" },
   body: JSON.stringify({ model: "el/eleven_multilingual_v2", input: "Xin chào" }),
 });
 await writeFile("speech.mp3", Buffer.from(await r.arrayBuffer()));

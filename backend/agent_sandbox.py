@@ -209,7 +209,7 @@ def build_bwrap_argv(
     argv += ["--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
     argv += ["--setenv", "LANG", os.environ.get("LANG", "C.UTF-8")]
     # Variables explicitement destinees aux agents (ex. NINEROUTER_URL /
-    # NINEROUTER_KEY utilisees par les skills 9router). Elles sont les seules
+    # ROUTER9_API_KEY utilisees par les skills 9router). Elles sont les seules
     # reinjectees apres --clearenv, en plus du minimum vital.
     for k, v in (extra_env or {}).items():
         if v:

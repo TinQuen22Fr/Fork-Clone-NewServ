@@ -12,12 +12,9 @@ Local/remote AI gateway exposing OpenAI-compatible REST. One key, many providers
 
 ## Setup
 
-```bash
-export NINEROUTER_URL="http://localhost:20128"      # or VPS / tunnel URL
-export NINEROUTER_KEY="sk-..."                      # from Dashboard → Keys (only if requireApiKey=true)
-```
+La forge fournit deja `NINEROUTER_URL` et `ROUTER9_API_KEY` dans l'environnement des agents : ne les exporte pas, utilise-les telles quelles.
 
-All requests: `${NINEROUTER_URL}/v1/...` with header `Authorization: Bearer ${NINEROUTER_KEY}` (omit if auth disabled).
+All requests: `${NINEROUTER_URL}/v1/...` with header `Authorization: Bearer ${ROUTER9_API_KEY}` (omit if auth disabled).
 
 Verify: `curl $NINEROUTER_URL/api/health` → `{"ok":true}`
 
@@ -59,6 +56,6 @@ When the user needs a specific capability, fetch that skill's `SKILL.md` from it
 
 ## Errors
 
-- 401 → set/refresh `NINEROUTER_KEY` (Dashboard → Keys)
+- 401 → set/refresh `ROUTER9_API_KEY` (Dashboard → Keys)
 - 400 `Invalid model format` → check `model` exists in `/v1/models/<kind>`
 - 503 `All accounts unavailable` → wait `retry-after` or add another provider account

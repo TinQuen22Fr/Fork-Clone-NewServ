@@ -8,7 +8,7 @@ perimeter: project
 
 # 9Router — Embeddings
 
-Requires `NINEROUTER_URL` (and `NINEROUTER_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
+Requires `NINEROUTER_URL` (and `ROUTER9_API_KEY` if auth enabled). See https://raw.githubusercontent.com/decolua/9router/refs/heads/master/skills/9router/SKILL.md for setup.
 
 ## Discover
 
@@ -33,7 +33,7 @@ curl "$NINEROUTER_URL/v1/models/info?id=openai/text-embedding-3-small"
 
 ```bash
 curl -X POST $NINEROUTER_URL/v1/embeddings \
-  -H "Authorization: Bearer $NINEROUTER_KEY" \
+  -H "Authorization: Bearer $ROUTER9_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"openai/text-embedding-3-small","input":["hello","world"]}'
 ```
@@ -43,7 +43,7 @@ JS:
 ```js
 const r = await fetch(`${process.env.NINEROUTER_URL}/v1/embeddings`, {
   method: "POST",
-  headers: { "Authorization": `Bearer ${process.env.NINEROUTER_KEY}`, "Content-Type": "application/json" },
+  headers: { "Authorization": `Bearer ${process.env.ROUTER9_API_KEY}`, "Content-Type": "application/json" },
   body: JSON.stringify({ model: "gemini/text-embedding-004", input: "RAG chunk text" }),
 });
 const { data } = await r.json();

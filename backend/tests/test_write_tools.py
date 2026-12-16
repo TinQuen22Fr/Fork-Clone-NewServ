@@ -127,13 +127,17 @@ def test_ninerouter_skills_load_with_valid_header():
 
 def test_ninerouter_env_forwarded_to_agent_bash(monkeypatch):
     monkeypatch.setattr(s.settings, "ninerouter_url", "http://localhost:20128")
-    monkeypatch.setattr(s.settings, "ninerouter_key", "k-test")
+    providers = dict(s.settings.free_providers)
+    providers["9router"] = {**providers.get("9router", {}), "api_key": "k-test"}
+    monkeypatch.setattr(s.settings, "free_providers", providers)
     assert s.agent_env() == {
         "NINEROUTER_URL": "http://localhost:20128",
-        "NINEROUTER_KEY": "k-test",
+        "ROUTER9_API_KEY": "k-test",
     }
-    monkeypatch.setattr(s.settings, "ninerouter_key", "")
-    assert "NINEROUTER_KEY" not in s.agent_env()
+    providers["9router"] = {**providers["9router"], "api_key": ""}
+    monkeypatch.setattr(s.settings, "free_providers", providers)
+    assert "ROUTER9_API_KEY" not in s.agent_env()
+    assert not hasattr(s.settings, "ninerouter_key")
 
     from agent_sandbox import SandboxConfig, build_bwrap_argv
 
