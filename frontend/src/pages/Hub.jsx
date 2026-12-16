@@ -20,11 +20,12 @@ export default function Hub() {
   const [error, setError] = React.useState("");
 
   // Creation : conversation neuve + prompt passe au chat, qui l'enverra.
-  const startTask = async (prompt, project) => {
+  const startTask = async (prompt, project, kind = "web") => {
     try {
       const { data } = await api.post("/conversations", {
         title: prompt.slice(0, 60),
         project: project || null,
+        kind,
       });
       if (project) addOpenProject(project);
       navigate(project ? `/chat/${encodeURIComponent(project)}` : "/chat", {

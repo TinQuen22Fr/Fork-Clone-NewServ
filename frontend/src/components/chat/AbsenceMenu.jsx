@@ -32,7 +32,7 @@ export default function AbsenceMenu({ runningTurns = [], statusTurns = [], onDis
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono text-gray-400 hover:text-[#05d9e8] bg-transparent border border-white/10 rounded touch-manipulation"
+        className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono text-gray-400 hover:text-[var(--qf-cyan)] bg-transparent border border-white/10 rounded touch-manipulation"
         aria-expanded={open}
         aria-label="Actions du mode autonome pendant l'absence"
         data-testid="absence-menu-toggle"
@@ -43,7 +43,7 @@ export default function AbsenceMenu({ runningTurns = [], statusTurns = [], onDis
           }`}
         />
         <span className="hidden sm:inline">{running ? "En cours" : "Absence"}</span>
-        <span className="text-[#05d9e8]">{count}</span>
+        <span className="text-[var(--qf-cyan)]">{count}</span>
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 

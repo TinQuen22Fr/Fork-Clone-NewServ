@@ -456,6 +456,7 @@ class Settings:
         )
         # Repli mono-projet (dev local) si la racine ci-dessus n'existe pas.
         self.workspace_dir: str = _env("WORKSPACE_DIR", str(ROOT_DIR.parent))
+        self.templates_root: str = _env("TEMPLATES_ROOT", "templates/")
         self.git_author_name: str = _env("GIT_AUTHOR_NAME", "Quentin Unchained Forge")
         # Preview automatique : wildcard DNS *.<suffixe> -> cette machine.
         # OVH migration : suffixe temporaire "preview-ovh" (la Dedibox garde
@@ -762,11 +763,17 @@ class LoginRequest(BaseModel):
 class CreateConversationRequest(BaseModel):
     title: Optional[str] = "New Chat"
     project: Optional[str] = None
+    kind: str = "web"
+
 
 
 class CreateProjectRequest(BaseModel):
     name: str
     preview_url: Optional[str] = None
+    # Type de projet choisi dans le hub : web, mobile, site, chip, media.
+    # Seul "web" dispose d'un gabarit ; les autres restent des dossiers vides.
+    kind: str = "web"
+
 
 
 class ProjectUpdateRequest(BaseModel):
@@ -5529,8 +5536,10 @@ async def create_conversation(
     }
     if payload.project:
         name = _valid_project_name(payload.project)
-        _ensure_project_dir(name)
-        await _assign_project_meta(current_user["id"], name)
+        _ensure_project_dir(name, _valid_project_kind(payload.kind))
+        await _assign_project_meta(
+            current_user["id"], name, kind=_valid_project_kind(payload.kind)
+        )
         doc["project"] = name
     await database.conversations.insert_one(doc)
     # Fetcher : consolidation de la memoire du projet. JAMAIS bloquante : elle
@@ -7977,12 +7986,35 @@ def _valid_project_name(name: str) -> str:
     return n
 
 
-def _ensure_project_dir(name: str) -> Path:
+PROJECT_KINDS = ("web", "mobile", "site", "chip", "media")
+DEFAULT_PROJECT_KIND = "web"
+
+def _valid_project_kind(kind: Optional[str]) -> str:
+    """Normalise le type de projet ; tout inconnu/absent vaut "web"."""
+    k = (kind or "").strip().lower()
+    return k if k in PROJECT_KINDS else DEFAULT_PROJECT_KIND
+
+def _ensure_project_dir(name: str, kind: str = DEFAULT_PROJECT_KIND) -> Path:
+    """Cree le dossier du projet ; pose le gabarit App Web si kind == "web",
+    uniquement quand le dossier vient d'etre cree et qu'il est vide."""
     root = Path(settings.workspace_root)
     root.mkdir(parents=True, exist_ok=True)
     d = root / name
+    was_created = not d.exists()
     d.mkdir(exist_ok=True)
+    if _valid_project_kind(kind) == "web" and was_created and not any(d.iterdir()):
+        _scaffold_app_web(d)
     return d
+
+
+def _scaffold_app_web(d: Path) -> None:
+    templates_root = Path(settings.templates_root)
+    if not templates_root.is_absolute():
+        templates_root = ROOT_DIR.parent / templates_root
+    source = templates_root / "app-web"
+    if not source.is_dir():
+        raise HTTPException(status_code=500, detail="Gabarit App Web introuvable.")
+    shutil.copytree(source, d, dirs_exist_ok=True)
 
 
 def _default_preview_url(name: str) -> str:
@@ -8090,12 +8122,18 @@ def _schedule_preview_map_refresh() -> None:
 
 
 async def _assign_project_meta(
-    user_id: str, name: str, preview_url: Optional[str] = None
+    user_id: str, name: str, preview_url: Optional[str] = None,
+    kind: Optional[str] = None,
 ) -> dict:
-    """Cree/complete les metadonnees : URL de preview + port interne dedie."""
+    """Cree/complete les metadonnees : URL de preview + port interne dedie.
+
+    `kind` (type de projet) n'est ecrit qu'a la creation : les projets
+    existants qui n'en ont pas sont lus comme "web", sans migration.
+    """
     database = get_db()
     doc = await database.projects.find_one({"user_id": user_id, "name": name}, {"_id": 0})
     if doc and doc.get("preview_port") and (doc.get("preview_url") or not preview_url):
+        doc["kind"] = _valid_project_kind(doc.get("kind"))
         if preview_url and preview_url != doc.get("preview_url"):
             await database.projects.update_one(
                 {"user_id": user_id, "name": name},
@@ -8122,17 +8160,21 @@ async def _assign_project_meta(
         )
 
     url = preview_url or (doc or {}).get("preview_url") or _default_preview_url(name)
+    pkind = _valid_project_kind(kind or (doc or {}).get("kind"))
     await database.projects.update_one(
         {"user_id": user_id, "name": name},
         {
-            "$set": {"preview_url": url, "preview_port": port, "updated_at": now_iso()},
+            "$set": {
+                "preview_url": url, "preview_port": port,
+                "kind": pkind, "updated_at": now_iso(),
+            },
             "$setOnInsert": {"created_at": now_iso()},
         },
         upsert=True,
     )
     # Nouveau projet / nouveau port / nouvelle URL -> map Nginx a regenerer.
     _schedule_preview_map_refresh()
-    return {"name": name, "preview_url": url, "preview_port": port}
+    return {"name": name, "preview_url": url, "preview_port": port, "kind": pkind}
 
 
 async def _projects_meta(user_id: str) -> dict:
@@ -8183,6 +8225,7 @@ async def workspace_projects(current_user: dict = Depends(get_current_user)):
         m = meta.get(p["name"]) or {}
         p["preview_url"] = m.get("preview_url") or ""
         p["preview_port"] = m.get("preview_port")
+        p["kind"] = _valid_project_kind(m.get("kind"))
         p["conversations"] = conv_count
         if p["preview_port"]:
             st = preview_mgr().status(p["name"], p["preview_port"])
@@ -8197,10 +8240,12 @@ async def create_project(
 ):
     """Cree le sous-dossier du projet dans WORKSPACE_ROOT."""
     name = _valid_project_name(payload.name)
-    d = _ensure_project_dir(name)
+    kind = _valid_project_kind(payload.kind)
+    d = _ensure_project_dir(name, kind)
     invalidate_project_snapshot(name)
     meta = await _assign_project_meta(
-        current_user["id"], name, (payload.preview_url or "").strip() or None
+        current_user["id"], name, (payload.preview_url or "").strip() or None,
+        kind=kind,
     )
     # Fetcher : ouverture d'un nouveau projet -> premier snapshot memorise.
     try:
@@ -8212,6 +8257,7 @@ async def create_project(
         "path": str(d),
         "preview_url": meta.get("preview_url", ""),
         "preview_port": meta.get("preview_port"),
+        "kind": _valid_project_kind(meta.get("kind")),
         "is_git_repo": (d / ".git").exists(),
         "conversations": 0,
     }
@@ -8309,6 +8355,7 @@ async def import_project(
         "path": str(root / pname),
         "preview_url": meta.get("preview_url", ""),
         "preview_port": meta.get("preview_port"),
+        "kind": _valid_project_kind(meta.get("kind")),
         "is_git_repo": (root / pname / ".git").exists(),
         "conversations": 0,
     }
@@ -8335,6 +8382,7 @@ async def update_project(
         "name": pname,
         "preview_url": meta.get("preview_url", ""),
         "preview_port": meta.get("preview_port"),
+        "kind": _valid_project_kind(meta.get("kind")),
     }
 
 
@@ -8840,9 +8888,10 @@ async def link_conversation_project(
 ):
     """Rattache une conversation a un projet (cree le dossier si besoin)."""
     name = _valid_project_name(payload.name)
-    _ensure_project_dir(name)
+    kind = _valid_project_kind(payload.kind)
+    _ensure_project_dir(name, kind)
     invalidate_project_snapshot(name)
-    meta = await _assign_project_meta(current_user["id"], name)
+    meta = await _assign_project_meta(current_user["id"], name, kind=kind)
     res = await get_db().conversations.update_one(
         {"id": conv_id, "user_id": current_user["id"]},
         {"$set": {"project": name, "updated_at": now_iso()}},
@@ -8857,7 +8906,11 @@ async def link_conversation_project(
     # Toujours resynchroniser la map, meme si le projet existait deja : un lien
     # conversation<->projet fait hors du flux normal laissait la map perimee.
     _schedule_preview_map_refresh()
-    return {"id": conv_id, "project": name, "preview_url": meta.get("preview_url", "")}
+    return {
+        "id": conv_id, "project": name,
+        "preview_url": meta.get("preview_url", ""),
+        "kind": _valid_project_kind(meta.get("kind")),
+    }
 
 
 async def _gh_post(token: str, path: str, payload: dict):

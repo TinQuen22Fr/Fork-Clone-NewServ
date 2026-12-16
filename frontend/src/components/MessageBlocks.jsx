@@ -8,11 +8,12 @@
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Copy, Check, ChevronRight, Eye, Pencil, TerminalSquare, CheckCheck } from "lucide-react";
 import MarkdownBody from "@/components/MarkdownBody";
-import { actionKind, isDiff } from "@/lib/actionKind";
+import { actionKind, isDiff, outputLanguage } from "@/lib/actionKind";
 import { formatStamp } from "@/lib/formatStamp";
+import { highlightCode, languageOf } from "@/lib/prism";
 
 // Etape 6 (chantier rendu-blocs) : rendu « liste de blocs types » unifie.
 //
@@ -31,6 +32,9 @@ function toolArg(input) {
   if (!input || typeof input !== "object") return "";
   return input.command || input.path || input.url || input.query || JSON.stringify(input);
 }
+
+// Au-dela, Prism bloquerait l'affichage le temps de tokeniser : texte brut.
+const MAX_HIGHLIGHT = 100000;
 
 const KIND_META = {
   lu: { label: "lu", Icon: Eye, color: "#27d5f6", argColor: "#9df7c4" },
@@ -94,6 +98,14 @@ function ToolEntry({ call, output, messageId, stamp }) {
   const failed = exitCode != null && exitCode !== 0;
   const meta = KIND_META[actionKind(tool, arg)] || KIND_META.execute;
   const Icon = meta.Icon;
+
+  // Coloration de la sortie : meme moteur et meme feuille (.qf-code) que la
+  // vue code. Chaine vide = texte brut, et `out` reste la source des copies.
+  const html = useMemo(() => {
+    if (!open || !out || out.length > MAX_HIGHLIGHT) return "";
+    const lang = outputLanguage(tool, arg, languageOf);
+    return lang ? highlightCode(out, lang) : "";
+  }, [open, out, tool, arg]);
 
   const copy = async (e) => {
     e.stopPropagation();
@@ -185,6 +197,11 @@ function ToolEntry({ call, output, messageId, stamp }) {
           <div className="max-h-[420px] overflow-auto">
             {isDiff(out) ? (
               <DiffView text={out} />
+            ) : html ? (
+              <pre
+                className="qf-code m-0 bg-[#07061a] p-3 font-mono text-[12px] leading-[1.6] text-[#e8e6f5] whitespace-pre-wrap break-all"
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
             ) : (
               <pre className="m-0 bg-[#07061a] p-3 font-mono text-[12px] leading-[1.6] text-[#b9b6d6] whitespace-pre-wrap break-all">
                 {out != null && out !== "" ? out : "Chargement…"}
@@ -289,7 +306,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
                 <MarkdownBody>{block.text}</MarkdownBody>
                 {streaming && block.seq === lastTextSeq && (
                   <span
-                    className="inline-block w-2 h-4 ml-0.5 align-text-bottom bg-[#05d9e8] animate-pulse"
+                    className="inline-block w-2 h-4 ml-0.5 align-text-bottom bg-[var(--qf-cyan)] animate-pulse"
                     data-testid={`stream-caret-${message.id}`}
                   />
                 )}

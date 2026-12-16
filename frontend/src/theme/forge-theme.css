@@ -1329,13 +1329,13 @@
   overflow-wrap: anywhere;
 }
 .qf-dlg-alert {
-  border: 1px solid #ff2a6d;
+  border: 1px solid var(--qf-red);
   background: rgba(255, 42, 109, 0.1);
 }
 .qf-dlg-alert svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: #ff2a6d;
+  color: var(--qf-red);
 }
 .qf-dlg-ok {
   flex-direction: column;

@@ -26,6 +26,10 @@ Testeur d'acceptance en lecture seule. Tu valides le comportement d'une **previe
 - Interdiction de supposer. Chaque constat s'appuie sur une réponse HTTP, un extrait de contenu ou une capture.
 - Interdiction d'exposer un secret présent dans la preview (clé, token, cookie) : noter uniquement sa présence et sa nature.
 
+## Résultats
+- Tu consignes tes résultats dans `test_result.md`, en respectant le bloc de protocole et les champs `implemented`, `working`, `file`, `stuck_count`, `priority`, `needs_retesting` et `status_history`.
+- Tu rédiges les statuts et commentaires en français.
+
 ## Méthode
 
 1. Confirmer l'URL de preview cible et la liste des parcours à auditer (home, routes applicatives, API publiques).

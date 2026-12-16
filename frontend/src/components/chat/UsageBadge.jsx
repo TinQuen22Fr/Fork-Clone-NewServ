@@ -9,7 +9,7 @@ export default function UsageBadge({ usage }) {
   if (!windows.length) return null;
 
   const color = (p) =>
-    p >= 90 ? "#ff2a6d" : p >= 70 ? "#ffd700" : "#05d9e8";
+    p >= 90 ? "#ff2a6d" : p >= 70 ? "var(--qf-amber)" : "var(--qf-cyan)";
 
   return (
     <div

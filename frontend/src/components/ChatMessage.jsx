@@ -826,7 +826,7 @@ function ChatMessage({
           </ActionButton>
           {ttsError && (
             <span
-              className="text-[10px] font-mono text-[#ff2a6d]"
+              className="text-[10px] font-mono text-[var(--qf-magenta)]"
               data-testid={`tts-error-${message.id}`}
             >
               {ttsError}
@@ -873,7 +873,7 @@ function ChatMessage({
 
           {message.stopped && (
             <span
-              className="ml-2 rounded-[9px] border border-[#ff2a6d]/50 px-1.5 py-0.5 text-[11px] text-[#ff2a6d]"
+              className="ml-2 rounded-[9px] border border-[var(--qf-magenta)]/50 px-1.5 py-0.5 text-[11px] text-[var(--qf-magenta)]"
               data-testid={`stopped-badge-${message.id}`}
             >
               arrêté

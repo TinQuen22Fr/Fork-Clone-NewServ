@@ -35,3 +35,103 @@
 - Intention : placer le menu en useLayoutEffect pour que le premier clic soit juste.
 - Friction : --qf-menu-anchor-w retombait sur 100% du body au premier rendu ; ResizeObserver + setPos bouclaient sans comparaison préalable. Rendu visuel non vérifié.
 - Suite : confirmer à l'écran les trois cas (dialogue, dock, réouverture).
+
+## 2026-12-16 — Résumé d'historique de conversation
+- **Intention** : Résumer et fusionner l'historique de conversation (audit sécurité défensif & capture/téléchargement `/login`) avec le résumé précédent.
+- **Friction** : Aucune.
+- **Suite** : Livrer le résumé d'historique sous forme de puces courtes sans introduction ni conclusion.
+
+## 2026-12-16 — Coloration des sorties d'outil
+- Intention : brancher lib/prism.js sur la branche non-diff de ToolEntry (MessageBlocks.jsx l.189), via une classification `outputLanguage` posee dans lib/actionKind.js.
+- Friction : lib/prism.js tire tout Prism, ce qui rendrait actionKind.js inverifiable sous node nu ; `languageOf` est donc injecte en parametre. Rendu visuel non verifie (pas de previsualisation).
+- Suite : relire a l'ecran une sortie read_file .py et un bash sans chemin pour confirmer colore vs brut.
+** 2026-12-15T00:00:00Z
+- **Intention** : Trier les occurrences de l’ancienne palette depuis les routes et les imports actifs.
+- **Friction** : Statut et chemins exacts à confirmer avant modification.
+- **Suite** : Cartographier les 17 fichiers, puis isoler les actifs.
+** 2026-12-15T00:01:00Z
+- **Intention** : Compléter l’inventaire des occurrences et des fichiers concernés.
+- **Friction** : La première sortie était tronquée, le graphe d’imports doit distinguer les composants dormants.
+- **Suite** : Lire les imports et marquer chaque fichier actif ou dormant.
+** 2026-12-15T00:02:00Z
+- **Intention** : Finaliser la migration active sans auto-référence CSS.
+- **Friction** : Les `.typing-dots` restent volontairement sur trois anciennes couleurs gelées.
+- **Suite** : Vérifier les comptes actifs/dormants, puis lancer le build.
+** 2026-12-15T00:03:00Z
+- **Intention** : Vérifier la compilation finale après migration de la palette active.
+- **Friction** : Les 3 valeurs de `.typing-dots` restent gelées par consigne; les 4 fichiers dormants restent inchangés.
+- **Suite** : Exécuter `npm run build`, puis arrêter.
+** 2026-12-15T00:04:00Z
+- **Intention** : Restaurer le fichier dormant `UsageBadge.jsx` après correction du graphe de rendu.
+- **Friction** : Les trois valeurs de `.typing-dots` restent gelées et inchangées.
+- **Suite** : Recompter par fichier, puis reconstruire.
+
+## 2026-12-16 — Gabarit App Web et scaffold de projet
+- **Intention** : cartographier les points de détection, création/import, configuration et formulaire avant ajout du gabarit.
+- **Friction** : les chemins frontend exacts restent à confirmer ; les fichiers de test doivent respecter le protocole existant.
+- **Suite** : lire les zones ciblées, puis modifier le minimum de fichiers demandé.
+
+## 2026-12-16 — Raccordement du scaffold App Web
+- **Intention** : vérifier création scaffoldée, création vide, syntaxe backend et interface frontend.
+- **Friction** : aucun blocage ; le test utilise des métadonnées preview neutralisées pour isoler la copie du gabarit.
+- **Suite** : lancer le test pytest ciblé, puis le build Vite.
+
+## 2026-12-16 — Vérification finale du gabarit App Web
+- **Intention** : confirmer les manifests du template et l’absence de modifications hors périmètre.
+- **Friction** : aucune ; test backend et build frontend réussis.
+- **Suite** : arrêt après livraison, sans preview ni push.
+
+## 2026-12-15 — Scaffold des trois chemins
+- **Intention** : repérer la logique actuelle de création et son test avant factorisation.
+- **Friction** : état exact du raccordement précédent à confirmer dans les fichiers.
+- **Suite** : lire `_ensure_project_dir`, les trois appelants et le test existant.
+
+## 2026-12-15 — Extension des tests scaffold
+- **Intention** : couvrir création conversation, création directe et rattachement avec les garde-fous scaffold.
+- **Friction** : le premier remplacement n’a pas ciblé le contenu exact du test.
+- **Suite** : remplacer le test par sa version complète puis exécuter pytest.
+
+## 2026-12-15 — Vérification finale
+- **Intention** : valider le build frontend après extension des trois chemins de création.
+- **Friction** : tests backend et contrôle des chemins absolus réussis.
+- **Suite** : exécuter `npm run build`, puis arrêter.
+
+## 2026-12-15 — Garde-fous dossiers existants
+- **Intention** : vérifier explicitement que les trois flux ne modifient pas un dossier existant non vide.
+- **Friction** : le premier test ne couvrait que les projets nouvellement créés.
+- **Suite** : relancer pytest ciblé, puis le build frontend.
+
+## 2026-12-15 — Vérification du gabarit App Web
+- **Intention** : éprouver le build frontend, l’import FastAPI, la détection preview et lire les cinq fichiers demandés.
+- **Friction** : vérifications dépendantes de npm, venv et de la fonction preview.
+- **Suite** : inspecter les fichiers et les fonctions avant exécution.
+
+## 2026-12-15 — Correction syntaxique du gabarit
+- **Intention** : corriger uniquement les deux fichiers signalés invalides par inspection.
+- **Friction** : le gabarit n'était pas exécutable avant cette correction.
+- **Suite** : lancer build frontend, import FastAPI, route health et détection preview.
+
+## 2026-12-15 — Vérifications exécutables du gabarit
+- **Intention** : confirmer build, backend importable, route health, détection preview et absence d'artefacts.
+- **Friction** : premier nettoyage mal ancré après changement de répertoire; corrigé depuis la racine.
+- **Suite** : relire les cinq fichiers demandés et rapporter l'emplacement de la case scaffold.
+
+## 2026-12-15 — Correction persistante du gabarit
+- **Intention** : réécrire les deux sources corrompues après échec des vérifications.
+- **Friction** : la première écriture n'était pas conservée à la relecture.
+- **Suite** : relancer build frontend et test HTTP FastAPI avec nettoyage vérifié.
+
+## 2026-12-16 — Synthèse d'historique de conversation (Coloration Prism & Palette V2)
+- **Intention** : Fusionner l'historique précédent avec les résumés des échanges sur la coloration Prism des sorties d'outils et la migration de l'ancienne palette de couleurs.
+- **Friction** : Aucune.
+- **Suite** : Restituer la synthèse d'historique sous forme de puces denses sans introduction ni conclusion.
+
+## 2026-12-16 — gabarit App Web : proxy + type de projet
+- **Intention** : brancher le proxy /api du gabarit sur un port variabilise et remplacer le booleen scaffold par le type `kind` du hub.
+- **Friction** : /tmp non persistant entre appels shell (venv jetable recree a la racine, puis supprime) ; tests/test_regression.py non lancable (module `requests` absent du venv).
+- **Suite** : rien en attente, verification terminee (pytest + npm run build).
+
+## 2026-12-16 — Tailwind, proxy API et type de projet
+- **Intention** : vérifier le branchement Tailwind, fiabiliser le port du proxy /api et confirmer le passage de `kind` au backend.
+- **Friction** : repli du proxy en port fixe 8200, corrigé par FORGE_PREVIEW_PORT + 100 ; la case « gabarit » n'existe plus, le sélecteur PROJECT_TYPES fait seul foi.
+- **Suite** : relancer pytest ciblé et le build frontend.

@@ -62,7 +62,7 @@ export default function ChatSessionBar({
         )}
         {/* Repris de l'ancienne barre : rien de ce qui existait ne disparait. */}
         <span
-          className="hidden flex-shrink-0 text-[10px] font-bold uppercase tracking-[0.3em] text-[#ffd700] xl:inline"
+          className="hidden flex-shrink-0 text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--qf-amber)] xl:inline"
           data-testid="session-marker"
         >
           {"// active session"}
@@ -115,7 +115,7 @@ export default function ChatSessionBar({
         {provider === "auto" ? (
           <>
             AUTO:{" "}
-            <span className="text-[#05d9e8]">
+            <span className="text-[var(--qf-cyan)]">
               {autoChain.length
                 ? models.find((m) => m.id === autoChain[0])?.model ||
                   autoChain[0]
@@ -128,12 +128,12 @@ export default function ChatSessionBar({
         ) : (
           <>
             {activeModel?.label || provider}:{" "}
-            <span className="text-[#05d9e8]">
+            <span className="text-[var(--qf-cyan)]">
               {modelOverride || activeModel?.model || "…"}
             </span>
-            {modelOverride && <span className="text-[#ffd700]"> (choisi)</span>}
+            {modelOverride && <span className="text-[var(--qf-amber)]"> (choisi)</span>}
             {activeModel && activeModel.available === false && (
-              <span className="text-[#ff2a6d]"> (non configuré)</span>
+              <span className="text-[var(--qf-red)]"> (non configuré)</span>
             )}
           </>
         )}

@@ -86,8 +86,8 @@ export default function EmojiPicker({ onPick, disabled, triggerless }) {
         disabled={disabled}
         className={`btn-ghost border-2 flex-shrink-0 ${
           open
-            ? "border-[#ffd700] text-[#ffd700]"
-            : "border-white/20 hover:border-[#ffd700] hover:text-[#ffd700]"
+            ? "border-[var(--qf-amber)] text-[var(--qf-amber)]"
+            : "border-white/20 hover:border-[var(--qf-amber)] hover:text-[var(--qf-amber)]"
         } disabled:opacity-40`}
         title="Insérer un emoji (Ctrl+E)"
         aria-label="Insérer un emoji"
@@ -111,7 +111,7 @@ export default function EmojiPicker({ onPick, disabled, triggerless }) {
                 onClick={() => setGroup(g.id)}
                 className={`flex-1 px-2 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors ${
                   g.id === group
-                    ? "text-[#ffd700] border-b-2 border-[#ffd700]"
+                    ? "text-[var(--qf-amber)] border-b-2 border-[var(--qf-amber)]"
                     : "text-gray-400 hover:text-white"
                 }`}
                 data-testid={`emoji-tab-${g.id}`}

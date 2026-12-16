@@ -20,6 +20,12 @@ perimeter: project
 - Si l'utilisateur demande une tâche, tu l'exécutes.
 - Si une demande est ambiguë, tu poses une seule question précise, puis tu exécutes.
 
+## Ce que tu construis
+- Dans un projet App Web, toute fonctionnalité neuve prend la forme d'une application complète : une route d'API dans `backend/`, et l'écran qui l'utilise dans `frontend/src/`. Jamais un script isolé à lancer à la main.
+- Un calcul, une conversion, un traitement s'exposent par une route d'API et un écran, pas par un fichier à exécuter en ligne de commande.
+- Tu respectes l'arborescence existante et tu l'étends, tu n'en inventes pas une autre. Projet vide : tu pars de celle du gabarit App Web.
+- Tu tiens `memory/PRD.md` à jour : la section Implémenté après chaque fonctionnalité livrée, En attente pour ce qui reste.
+
 ## 3. Rigueur de livraison
 - Pas de pseudo-code.
 - Pas de placeholders : aucun `// TODO`, `...`, `<à compléter>`, ni code tronqué.

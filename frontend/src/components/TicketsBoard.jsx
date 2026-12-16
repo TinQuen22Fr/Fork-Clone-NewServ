@@ -22,8 +22,8 @@ import {
 } from "@/components/ui/sheet";
 
 const COLUMNS = [
-  { key: "prevision", label: "À prévoir", color: "#ffd700" },
-  { key: "en_cours", label: "En cours", color: "#05d9e8" },
+  { key: "prevision", label: "À prévoir", color: "var(--qf-amber)" },
+  { key: "en_cours", label: "En cours", color: "var(--qf-cyan)" },
   { key: "finis", label: "Terminés", color: "#39ff14" },
 ];
 
@@ -100,7 +100,7 @@ export default function TicketsBoard({ open, onOpenChange }) {
         </SheetHeader>
 
         {error && (
-          <div className="mt-4 text-sm text-[#ff2a6d] font-mono" role="alert">
+          <div className="mt-4 text-sm text-[var(--qf-red)] font-mono" role="alert">
             {error}
           </div>
         )}
@@ -121,7 +121,7 @@ export default function TicketsBoard({ open, onOpenChange }) {
             {detail.loading ? (
               <Loader2 className="w-5 h-5 animate-spin text-gray-500" />
             ) : detail.error ? (
-              <div className="text-sm text-[#ff2a6d] font-mono" role="alert">
+              <div className="text-sm text-[var(--qf-red)] font-mono" role="alert">
                 {detail.error}
               </div>
             ) : (
@@ -184,7 +184,7 @@ export default function TicketsBoard({ open, onOpenChange }) {
                         <div className="text-[10px] font-mono text-gray-500 mt-1 flex items-center gap-2">
                           <span className="truncate">{t.slug}</span>
                           {t.has_ameliorations && (
-                            <span className="flex items-center gap-0.5 text-[#ffd700] flex-shrink-0">
+                            <span className="flex items-center gap-0.5 text-[var(--qf-amber)] flex-shrink-0">
                               <Star className="w-3 h-3" /> améliorations
                             </span>
                           )}

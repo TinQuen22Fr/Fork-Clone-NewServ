@@ -33,10 +33,10 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
 
   const PHASES = {
     stopped: { label: "arrêtée", color: "#6b7280" },
-    installing: { label: "installation…", color: "#ffd700" },
-    starting: { label: "démarrage…", color: "#ffd700" },
-    running: { label: "en ligne", color: "#05d9e8" },
-    error: { label: "erreur", color: "#ff2a6d" },
+    installing: { label: "installation…", color: "var(--qf-amber)" },
+    starting: { label: "démarrage…", color: "var(--qf-amber)" },
+    running: { label: "en ligne", color: "var(--qf-cyan)" },
+    error: { label: "erreur", color: "var(--qf-red)" },
   };
 
   const previewAction = async (p, action) => {
@@ -153,7 +153,10 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
     setBusy(true);
     setError("");
     try {
-      const { data } = await api.post("/workspace/projects", { name });
+      const { data } = await api.post("/workspace/projects", {
+        name,
+        kind: projectType,
+      });
       setProjects((prev) => [data, ...prev.filter((p) => p.name !== data.name)]);
       setProject(data.name);
       setNewName("");
@@ -177,7 +180,11 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
     setBusy(true);
     try {
       const label = PROJECT_TYPES.find((t) => t.id === projectType)?.label;
-      await onStart(label ? `[Type : ${label}]\n${p}` : p, project || null);
+      await onStart(
+        label ? `[Type : ${label}]\n${p}` : p,
+        project || null,
+        projectType,
+      );
     } finally {
       setBusy(false);
     }
@@ -218,7 +225,7 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
           className="relative mx-auto mt-4 w-full max-w-3xl px-6 sm:px-10 lg:px-16"
           data-testid="hub-error"
         >
-          <div className="border-2 border-[#ff2a6d]/60 bg-[#ff2a6d]/10 px-3 py-2 text-xs font-mono text-[#ff8bb0]">
+          <div className="border-2 border-[var(--qf-red)]/60 bg-[var(--qf-red)]/10 px-3 py-2 text-xs font-mono text-[#ff8bb0]">
             {error || externalError}
           </div>
         </div>
@@ -270,20 +277,20 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
           }}
         >
           <div
-            className="w-full max-w-sm border-2 border-[#ff2a6d]/60 bg-[var(--bg-dock)] p-5"
+            className="w-full max-w-sm border-2 border-[var(--qf-red)]/60 bg-[var(--bg-dock)] p-5"
             role="presentation"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             data-testid="hub-delete-confirm-dialog"
           >
-            <div className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#ff2a6d]">
+            <div className="text-[10px] font-mono uppercase tracking-[0.3em] text-[var(--qf-red)]">
               {"// suppression"}
             </div>
             <h2 className="mt-2 font-heading text-lg font-black uppercase tracking-tight">
               Supprimer « {confirmDelete.name} » ?
             </h2>
             <p className="mt-2 text-xs text-gray-400">
-              Cette action est <span className="text-[#ff2a6d] font-semibold">irréversible</span> :
+              Cette action est <span className="text-[var(--qf-red)] font-semibold">irréversible</span> :
               le dossier du projet, ses conversations et ses données seront
               définitivement effacés. Confirmez-vous ?
             </p>
@@ -301,7 +308,7 @@ export const ProjectHub = ({ onStart, onOpenProject, externalError = "" }) => {
                 type="button"
                 onClick={() => deleteProject(confirmDelete)}
                 disabled={deleting}
-                className="border-2 border-[#ff2a6d] bg-[#ff2a6d]/10 hover:bg-[#ff2a6d]/20 text-[#ff2a6d] text-xs font-semibold px-4 py-2 flex items-center gap-2 disabled:opacity-40"
+                className="border-2 border-[var(--qf-red)] bg-[var(--qf-red)]/10 hover:bg-[var(--qf-red)]/20 text-[var(--qf-red)] text-xs font-semibold px-4 py-2 flex items-center gap-2 disabled:opacity-40"
                 data-testid="hub-delete-confirm-yes"
               >
                 {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

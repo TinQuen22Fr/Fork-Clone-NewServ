@@ -15,8 +15,8 @@ import api from "@/lib/api";
 
 function engineLabel(engine) {
   if (engine === "bwrap") return { label: "confiné", color: "#22c55e", Icon: Shield };
-  if (engine === "refused") return { label: "bloqué", color: "#ff2a6d", Icon: ShieldOff };
-  return { label: "non confiné", color: "#ffd700", Icon: ShieldAlert };
+  if (engine === "refused") return { label: "bloqué", color: "var(--qf-red)", Icon: ShieldOff };
+  return { label: "non confiné", color: "var(--qf-amber)", Icon: ShieldAlert };
 }
 
 function modeLabel(mode) {

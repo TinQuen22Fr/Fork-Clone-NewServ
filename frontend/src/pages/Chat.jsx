@@ -1498,7 +1498,7 @@ const BOTTOM_TOLERANCE_PX = 8;
                     className={
                       "flex-shrink-0 px-1 rounded-sm " +
                       (f.priority >= 4
-                        ? "text-[#ff2a6d]"
+                        ? "text-[var(--qf-magenta)]"
                         : f.priority === 3
                         ? "text-[#f800e3]"
                         : f.priority === 2
@@ -1711,7 +1711,7 @@ const BOTTOM_TOLERANCE_PX = 8;
         {error && (
           <div className="px-3 sm:px-4 lg:px-8 pb-2 flex-shrink-0">
             <div
-              className={`${wrapW} mx-auto border-2 border-[#ff2a6d] bg-[#ff2a6d]/10 text-[#ff2a6d] p-3 text-sm font-mono flex items-center justify-between`}
+              className={`${wrapW} mx-auto border-2 border-[var(--qf-red)] bg-[var(--qf-red)]/10 text-[var(--qf-magenta)] p-3 text-sm font-mono flex items-center justify-between`}
               data-testid="chat-error"
             >
               <span>{error}</span>
@@ -1807,7 +1807,7 @@ const BOTTOM_TOLERANCE_PX = 8;
                   <button
                     type="button"
                     onClick={clearAttachments}
-                    className="flex-shrink-0 text-[12px] text-[#9a97b8] hover:text-[#ff2a6d] border border-[#2a2f6e] hover:border-[#ff2a6d] rounded-[9px] px-2"
+                    className="flex-shrink-0 text-[12px] text-[#9a97b8] hover:text-[var(--qf-magenta)] border border-[#2a2f6e] hover:border-[var(--qf-magenta)] rounded-[9px] px-2"
                     data-testid="clear-all-attachments-btn"
                   >
                     tout retirer

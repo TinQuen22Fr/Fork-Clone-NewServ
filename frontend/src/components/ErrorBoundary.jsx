@@ -42,8 +42,8 @@ export default class ErrorBoundary extends React.Component {
     const msg = String(this.state.error?.message || this.state.error || "");
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg-main)] text-white p-6">
-        <div className="max-w-lg w-full border border-[#ff2a6d]/40 rounded-sm bg-white/[0.02] p-5 font-mono text-xs">
-          <div className="flex items-center gap-2 text-[#ff2a6d] mb-3">
+        <div className="max-w-lg w-full border border-[var(--qf-red)]/40 rounded-sm bg-white/[0.02] p-5 font-mono text-xs">
+          <div className="flex items-center gap-2 text-[var(--qf-red)] mb-3">
             <AlertTriangle className="w-4 h-4" />
             <span className="uppercase tracking-wide">Erreur d&apos;interface</span>
           </div>
@@ -57,7 +57,7 @@ export default class ErrorBoundary extends React.Component {
           <button
             type="button"
             onClick={this.handleReload}
-            className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#05d9e8]/40 text-[#05d9e8] rounded-sm hover:bg-[#05d9e8]/10 transition-colors"
+            className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--qf-cyan)]/40 text-[var(--qf-cyan)] rounded-sm hover:bg-[var(--qf-cyan)]/10 transition-colors"
             data-testid="error-reload"
           >
             <RotateCcw className="w-3.5 h-3.5" />

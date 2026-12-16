@@ -10,9 +10,6 @@
     --bg-surface: #1a1a1a;
     --bg-dock: #0a0a0a;
     --bg-dock-90: rgba(10, 10, 10, 0.9);
-    --accent-pink: #ff2a6d;
-    --accent-yellow: #ffd700;
-    --accent-cyan: #05d9e8;
     --border-default: #2a2a2a;
 }
 
@@ -72,20 +69,20 @@ body {
 
 /* Neo-brutalist hard shadow utilities */
 .shadow-brutal-pink {
-    box-shadow: 6px 6px 0 0 #ff2a6d;
+    box-shadow: 6px 6px 0 0 var(--qf-magenta);
 }
 .shadow-brutal-yellow {
-    box-shadow: 6px 6px 0 0 #ffd700;
+    box-shadow: 6px 6px 0 0 var(--qf-amber);
 }
 .shadow-brutal-cyan {
-    box-shadow: 6px 6px 0 0 #05d9e8;
+    box-shadow: 6px 6px 0 0 var(--qf-cyan);
 }
 .shadow-brutal-white {
     box-shadow: 4px 4px 0 0 #ffffff;
 }
 
 .btn-primary {
-    background: #ff2a6d;
+    background: var(--qf-magenta);
     color: #fff;
     font-weight: 800;
     text-transform: uppercase;
@@ -97,9 +94,9 @@ body {
     cursor: pointer;
 }
 .btn-primary:hover {
-    background: #ffd700;
+    background: var(--qf-amber);
     color: #000;
-    box-shadow: 6px 6px 0 0 #ff2a6d;
+    box-shadow: 6px 6px 0 0 var(--qf-magenta);
     transform: translate(-2px, -2px);
 }
 .btn-primary:disabled {
@@ -143,7 +140,7 @@ body {
     background: var(--bg-dock-90);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    box-shadow: 5px 5px 0 0 #ff2a6d;
+    box-shadow: 5px 5px 0 0 var(--qf-magenta);
     /* visible : les menus (+, voix) s'ouvrent vers le haut, hors de la carte.
        Les coins arrondis sont repris par la barre de statut et la toolbar. */
     overflow: visible;
@@ -166,12 +163,12 @@ body {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #05d9e8;
+    background: var(--qf-cyan);
     box-shadow: 0 0 6px 1px rgba(5, 217, 232, 0.7);
     flex-shrink: 0;
 }
 .chat-status-dot.is-busy {
-    background: #ffd700;
+    background: var(--qf-amber);
     box-shadow: 0 0 6px 1px rgba(255, 215, 0, 0.7);
     animation: caret-blink 1s steps(2, start) infinite;
 }
@@ -197,7 +194,7 @@ body {
     width: 100%;
     resize: none;
     color: #ffffff;
-    caret-color: #ffd700;
+    caret-color: var(--qf-amber);
     font-family: "Outfit", sans-serif;
     font-size: 0.95rem;
     line-height: 1.5;
@@ -219,7 +216,7 @@ body {
 }
 [data-theme="light"] .chat-dock {
     border-color: rgba(0, 0, 0, 0.2);
-    box-shadow: 8px 8px 0 0 #ff2a6d;
+    box-shadow: 8px 8px 0 0 var(--qf-magenta);
 }
 [data-theme="light"] .chat-status-bar {
     color: #6b7280;
@@ -246,8 +243,8 @@ body {
     color: #666;
 }
 .input-brutal:focus {
-    border-color: #ffd700;
-    box-shadow: 4px 4px 0 0 #ff2a6d;
+    border-color: var(--qf-amber);
+    box-shadow: 4px 4px 0 0 var(--qf-magenta);
 }
 
 /* Scrollbar */
@@ -263,7 +260,7 @@ body {
     border: 1px solid #444;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: #ff2a6d;
+    background: var(--qf-magenta);
 }
 
 /* Markdown styling */
@@ -295,7 +292,7 @@ body {
     text-decoration: underline;
 }
 .md-body a:hover {
-    color: #ff2a6d;
+    color: var(--qf-magenta);
 }
 .md-body ul,
 .md-body ol {
@@ -545,7 +542,7 @@ body {
     border: 1px solid #b5b5b5;
 }
 [data-theme="light"] ::-webkit-scrollbar-thumb:hover {
-    background: #ff2a6d;
+    background: var(--qf-magenta);
 }
 
 /* Markdown en thème clair */
@@ -616,7 +613,7 @@ body {
     color: #111111;
 }
 .theme-toggle-btn.active {
-    background: #ffd700;
+    background: var(--qf-amber);
     color: #000000;
 }
 
@@ -686,7 +683,7 @@ body {
 .security-audit-btn:hover {
     border-color: rgba(5, 217, 232, 0.6);
     background: rgba(5, 217, 232, 0.08);
-    color: #05d9e8;
+    color: var(--qf-cyan);
 }
 .security-audit-btn svg {
     width: 16px;
@@ -775,7 +772,7 @@ body {
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .hub-prow:hover {
-    border-color: var(--accent-cyan);
+    border-color: var(--qf-cyan);
     background: rgba(5, 217, 232, 0.05);
 }
 
@@ -847,7 +844,7 @@ body {
     white-space: nowrap;
 }
 .hub-pmain:hover .hub-pname {
-    color: var(--accent-cyan);
+    color: var(--qf-cyan);
 }
 .hub-pmeta {
     display: flex;
@@ -920,7 +917,7 @@ body {
 }
 .hub-pmenu button.danger:hover {
     background: rgba(255, 42, 109, 0.12);
-    color: var(--accent-pink);
+    color: var(--qf-magenta);
 }
 .hub-pmenu button:disabled {
     opacity: 0.4;
