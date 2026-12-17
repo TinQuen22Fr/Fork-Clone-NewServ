@@ -4,20 +4,34 @@
  */
 
 // Classement des actions de l'agent pour l'affichage « une ligne par action »
-// de l'ecran projet. Sorti de MessageBlocks.jsx pour rester verifiable sans
+// de l'ecran projet. Sorti de MessageBlocks.jsx pour rester vérifiable sans
 // moteur JSX (voir actionKind.check.mjs).
 
 // `bash` couvre aussi bien une lecture qu'une ecriture : seule la commande
 // permet de trancher (redirection, tee, sed -i, cp/mv/rm, mkdir, npm install).
+//
+// La redirection ne compte que si elle vise un fichier : precedee d'un
+// separateur, descripteur numerique et mode ajout admis (`2>f`, `>>f`), mais
+// jamais suivie de `&` ni d'un chiffre — `2>&1` et `>&2` ne font que rebrancher
+// un descripteur, ils n'ecrivent rien.
 const WRITE_RE =
-  /(^|[\s;&|])(tee\b|cat\s*>|sed\s+-i|cp\b|mv\b|mkdir\b|rm\b|touch\b|npm\s+i(nstall)?\b)|>\s*\S/;
+  /(^|[\s;&|])(tee\b|cat\s*>|sed\s+-i|cp\b|mv\b|mkdir\b|rm\b|touch\b|npm\s+i(nstall)?\b|\d*>>?\s*(?![&\d])\S)/;
+
+// Debut d'un heredoc : `<<EOF`, `<<-'EOF'`, `<< "PY"`. Le corps qui suit est
+// du texte (python, json, markdown), pas du shell : l'analyser ferait passer
+// un `if (a > b)` pour une redirection.
+const HEREDOC_RE = /<<-?\s*['"]?[A-Za-z_]\w*['"]?/;
 
 export function actionKind(tool, arg) {
   if (tool === "read_file") return "lu";
   if (tool === "write_file" || tool === "edit_file") return "ecrit";
   if (tool === "web_search" || tool === "fetch_url" || tool === "screenshot_url")
     return "verifie";
-  if (tool === "bash") return WRITE_RE.test(arg || "") ? "ecrit" : "execute";
+  if (tool === "bash") {
+    // On ne juge que la ligne de commande, amputee de tout corps de heredoc.
+    const cmd = String(arg || "").split(HEREDOC_RE)[0];
+    return WRITE_RE.test(cmd) ? "ecrit" : "execute";
+  }
   return "execute";
 }
 

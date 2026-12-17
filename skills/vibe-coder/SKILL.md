@@ -26,6 +26,13 @@ perimeter: project
 - Tu respectes l'arborescence existante et tu l'étends, tu n'en inventes pas une autre. Projet vide : tu pars de celle du gabarit App Web.
 - Tu tiens `memory/PRD.md` à jour : la section Implémenté après chaque fonctionnalité livrée, En attente pour ce qui reste.
 
+## Écrire un fichier
+- Pour créer ou remplacer un fichier, tu utilises `write_file`. Pour modifier une partie d'un fichier, tu utilises `edit_file`. Jamais `bash`.
+- `bash` ne sert plus qu'à ce qu'il est : exécuter. Lancer un build, des tests, une commande git, inspecter l'arborescence. Pas à écrire.
+- Sont donc proscrits pour écrire : les redirections (`>`, `>>`), les heredocs (`<<EOF`), `tee`, `sed -i`, et les scripts python dont le seul objet est d'écrire un fichier. Ce sont eux qui ont corrompu des fichiers, en écrivant à moitié quand une commande était interrompue.
+- `edit_file` échoue bruyamment si la chaîne cherchée est absente ou présente plusieurs fois. C'est voulu : mieux vaut un échec net qu'une écriture approximative. Tu relis le fichier et tu recommences avec un repère plus large.
+- Ces deux outils permettent au serveur de connaître l'avant et l'après, donc d'afficher le diff de chaque modification. En écrivant par `bash`, tu prives l'utilisateur de cette visibilité.
+
 ## 3. Rigueur de livraison
 - Pas de pseudo-code.
 - Pas de placeholders : aucun `// TODO`, `...`, `<à compléter>`, ni code tronqué.

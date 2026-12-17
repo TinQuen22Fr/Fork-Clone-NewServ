@@ -302,8 +302,12 @@ export default function Chat() {
         setRunningTurns(running);
       })
       .catch(() => {
-        setStatusTurns([]);
-        setRunningTurns([]);
+        // Un echec reseau (timeout de 8 s quand la machine travaille) ne dit
+        // rien de l'etat du serveur : on conserve l'etat precedent. Vider
+        // runningTurns ici demontait l'effet de sondage, donc detruisait
+        // l'intervalle qui seul rappelait cette fonction — plus rien ne la
+        // relancait et l'affichage restait fige sur « Agent attend... ».
+        // Seule une reponse valide peut faire passer la liste a vide.
       });
   };
 
@@ -410,14 +414,16 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
-  // Tant qu'une generation tourne cote serveur, on re-sonde son etat toutes les
-  // 8 secondes (au lieu de 3) pour basculer automatiquement vers le message
-  // final a la fin, sans matraquer le reseau ni le navigateur.
+  // Sondage de reprise. Il tourne en permanence et NON « tant qu'un tour est en
+  // cours » : son declencheur ne doit pas dependre de son propre resultat, sans
+  // quoi un echec reseau detruit l'intervalle qui seul pouvait le rallumer.
+  // `fetchStatusTurns` porte son propre cooldown (15 s), donc une interrogation
+  // reelle du serveur toutes les 16 s au plus. Le rechargement des messages,
+  // lui, ne se declenche que lorsqu'un tour tourne effectivement.
   useEffect(() => {
-    if (!runningTurns.length) return undefined;
     const iv = setInterval(() => {
       fetchStatusTurns();
-      if (activeId) loadMessages(activeId);
+      if (runningTurns.length && activeId) loadMessages(activeId);
     }, 8000);
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps

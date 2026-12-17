@@ -1,30 +1,11 @@
-import { useEffect, useState } from "react";
-
-const STORAGE_KEY = "forge-theme";
-
-function getInitialTheme() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "light" || saved === "dark") return saved;
-  } catch {
-    /* localStorage indisponible */
-  }
-  return "dark";
-}
-
-export function useTheme() {
-  const [theme, setTheme] = useState(getInitialTheme);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      /* localStorage indisponible */
-    }
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
-
-  return { theme, setTheme, toggleTheme };
-}
+/*
+ * Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
+ * Logiciel libre sous GNU GPL v3 — voir LICENSE.
+ *
+ * Point d'entree du theme : une simple reexportation du contexte unique.
+ * L'etat (useState) et l'effet (data-theme + localStorage) vivent uniquement
+ * dans frontend/src/context/ThemeContext.jsx. Garder ici un hook a etat local
+ * creait une source par composant, et chacun reecrivait sa valeur par-dessus
+ * l'autre au rendu suivant.
+ */
+export { useTheme } from "@/context/ThemeContext";

@@ -160,3 +160,13 @@
 - **Intention** : supprimer `README_DEDIBOX_ORIGINAL.md`, puis dater precisement chacun des 5 echecs au lieu de les qualifier en bloc de « pre-existants ».
 - **Friction** : mon classement precedent etait faux. `test_project_scaffold` etait bien casse par un changement de cette nuit (`_scaffold_app_web`, commit 881aac9) : `ROOT_DIR = Path(__file__).parent` restait non resolu, donc `backend/tests/../templates` quand un autre module de test importait `server` en premier via `sys.path.insert(..., "tests/..")`. Corrige par `.resolve()`. Les 4 autres echecs sont bien anterieurs (chemins `/app` codes en dur, `from backend.server`, `importlib.reload` apres un `del sys.modules`), verifies par `git stash` et par datation `git log -S`.
 - **Suite** : decider du sort des chemins `/app` dans `test_kokoro_optional.py` et `test_deps_regression.py`, qui ne verifient rien ici.
+
+## 2026-12-16 — Fil vide apres fermeture d'un onglet projet (diagnostic seul)
+- **Intention** : tracer etapes 5-6 (fermeture de fork-clone, affichage de storm-monitor) dans `AppShell.jsx`, `App.jsx`, `ShellContext.jsx`, `Chat.jsx`, puis corriger.
+- **Friction** : le code ne reproduit pas la sequence decrite. La fermeture de l'onglet actif navigue vers `/` (accueil) ; storm-monitor ne peut s'afficher qu'apres un clic sur son onglet, donc un montage neuf (`key={project}`) identique a l'etape 4. Sur un montage neuf, `activeId` ne reste `null` que si `GET /conversations` echoue en erreur non reseau. Aucun outil de rendu disponible pour reproduire : Chromium Playwright absent (`.cache/ms-playwright`), ni jsdom ni happy-dom. Aucun fichier de code modifie.
+- **Suite** : obtenir de l'utilisateur ce qui s'affiche exactement entre l'etape 5 et l'etape 6, ou installer Chromium Playwright pour reproduire.
+
+## 2026-12-16 — Etiquette « ecrit » erronee et sondage de reprise fige
+- **Intention** : restreindre `WRITE_RE` aux redirections vers un fichier et ignorer les corps de heredoc (`actionKind.js`) ; empecher qu'un timeout de `/chat/status` vide `runningTurns` et detruise son propre intervalle (`Chat.jsx`).
+- **Friction** : aucune. `actionKind.check.mjs` passe (OK), `npm run build` vert (3.39s), `eslint` sans erreur sur les deux fichiers. Le comportement de la banniere d'absence (`statusTurns`) est laisse tel quel, volontairement.
+- **Suite** : attendre la reponse de l'utilisateur sur la sequence de fermeture d'onglet (entree precedente).

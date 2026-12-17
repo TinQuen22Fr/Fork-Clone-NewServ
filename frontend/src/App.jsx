@@ -13,6 +13,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShellProvider } from "@/context/ShellContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteRing from "@/components/RouteRing";
@@ -77,11 +78,13 @@ function App() {
       <div className="App">
         <BrowserRouter>
           <AuthProvider>
-            <ShellProvider>
-              <ErrorBoundary>
-                <AppRoutes />
-              </ErrorBoundary>
-            </ShellProvider>
+            <ThemeProvider>
+              <ShellProvider>
+                <ErrorBoundary>
+                  <AppRoutes />
+                </ErrorBoundary>
+              </ShellProvider>
+            </ThemeProvider>
           </AuthProvider>
         </BrowserRouter>
       </div>
