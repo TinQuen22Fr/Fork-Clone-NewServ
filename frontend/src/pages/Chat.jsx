@@ -66,6 +66,7 @@ import ProjectLoading from "@/components/chat/ProjectLoading";
 // n'est plus montee sur l'ecran projet. Reimporter pour la rebrancher.
 import PreviewButton from "@/components/PreviewButton";
 import { useChatHeaderSlot, useShell } from "@/context/ShellContext";
+import { useProjectSession } from "@/context/SessionContext";
 import EmojiPicker from "@/components/EmojiPicker";
 import TicketsBoard from "@/components/TicketsBoard";
 import ProjectPanel from "@/components/project/ProjectPanel";
@@ -85,7 +86,7 @@ RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du
 Donne un rapport clair listant les risques identifiés par niveau de criticité et les correctifs concrets à appliquer.`;
 
 export default function Chat() {
-  const { user, logout } = useAuth();
+  const { user, authChecked, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   // Etat de navigation pose par le hub : conversation a ouvrir, projet a
@@ -98,21 +99,21 @@ export default function Chat() {
   const routeProject = routeProjectParam ? decodeURIComponent(routeProjectParam) : "";
   const { addOpenProject } = useShell();
   const [conversations, setConversations] = useState([]);
-  // Session de chat active persistee : au rechargement (F5 / Ctrl+Shift+R)
-  // on reste sur la conversation ouverte au lieu de retomber sur le hub.
-  const ACTIVE_CONV_KEY = "forge_active_conversation";
-  const [activeId, setActiveId] = useState(() => {
-    if (navRef.current.convId) return navRef.current.convId;
-    // Quand l'URL designe un projet, l'id restaure n'est repris que s'il
-    // appartient bien a ce projet : la verification a lieu au chargement des
-    // conversations (fetchConversations), on part donc sans fil actif.
-    if (routeProject) return null;
-    try {
-      return localStorage.getItem(ACTIVE_CONV_KEY) || null;
-    } catch {
-      return null;
-    }
-  });
+
+  /*
+   * Session du projet courant : conversation active, fournisseur, modele,
+   * effort et agent. Elle vit dans SessionContext, au-dessus des routes, donc
+   * elle survit au remontage provoque par key={project} et se restitue
+   * telle quelle en revenant sur l'onglet. Un projet ne voit jamais la
+   * session d'un autre.
+   */
+  const [session, updateSession] = useProjectSession(routeProject);
+
+  // L'id restaure vient de la session DU PROJET : il lui appartient deja, il
+  // n'y a plus a verifier qu'il ne provient pas d'un autre onglet.
+  const [activeId, setActiveId] = useState(
+    () => navRef.current.convId || session.convId || null
+  );
   // L'id restaure n'est validable qu'apres le chargement des conversations.
   const activeIdValidatedRef = useRef(false);
   const [messages, setMessages] = useState([]);
@@ -155,26 +156,26 @@ export default function Chat() {
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [regenerating, setRegenerating] = useState(false);
-  const [provider, setProvider] = useState(
-    () => localStorage.getItem("forge_provider") || "claude"
-  );
   const [models, setModels] = useState([]);
   const [refreshingModels, setRefreshingModels] = useState(false);
   const [autoChain, setAutoChain] = useState([]);
-  const [modelOverride, setModelOverride] = useState(
-    () => localStorage.getItem("forge_model_override") || ""
-  );
-  const [reasoningEffort, setReasoningEffort] = useState(
-    () => localStorage.getItem("forge_reasoning_effort") || "auto"
-  );
   const [agentNames, setAgentNames] = useState([]);
+
+  /*
+   * Fournisseur, modele, effort et agent sont lus dans la session du projet,
+   * jamais dans un etat local : c'est ce qui garantit qu'un choix fait dans
+   * un onglet n'atteint aucun autre, et qu'on le retrouve en revenant.
+   * provider vaut "" quand rien n'a ete choisi — pas de repli silencieux.
+   */
+  const provider = session.provider;
+  const modelOverride = session.model;
+  const reasoningEffort = session.effort;
+  const agent = session.agent;
+
   const AGENT_OPTIONS = [
     { v: "", label: "Aucun" },
     ...agentNames.map((n) => ({ v: n, label: n })),
   ];
-  const [agent, setAgent] = useState(
-    () => localStorage.getItem("forge_agent") || ""
-  );
   // Abonnement minimal : ne change qu'a la transition vide -> non vide.
   const streamingHasContent = useSyncExternalStore(
     subscribeStream,
@@ -212,6 +213,18 @@ export default function Chat() {
 
   const activeConv = Array.isArray(conversations) ? conversations.find((c) => c.id === activeId) : null;
 
+  // Verite du serveur sur le tour en cours : `sending` ne vaut que pour le flux
+  // SSE local, et retombe a false des que ce flux est coupe (timeout, proxy,
+  // veille) alors que la generation continue cote serveur. Seul `/chat/status`
+  // dit si le tour tourne encore. L'interface attend tant que c'est le cas,
+  // qu'il prenne deux minutes ou trois heures.
+  const turnRunning = runningTurns.some(
+    (t) => String(t.conversation_id) === String(activeId)
+  );
+  // « Agent attend » ne s'affiche que si l'agent attend reellement : ni flux
+  // local en cours, ni tour en cours cote serveur.
+  const busy = sending || turnRunning;
+
   // Un onglet ne s'ouvre que sur une action explicite : le projet demande par
   // l'URL. Aucune deduction a partir d'une conversation restauree, sans quoi le
   // projet d'une session precedente rouvrirait son onglet tout seul.
@@ -219,16 +232,14 @@ export default function Chat() {
     if (routeProject) addOpenProject(routeProject);
   }, [routeProject, addOpenProject]);
 
-  // Miroir de activeId dans localStorage : toute ouverture/fermeture de
-  // conversation est memorisee pour survivre a un rechargement de page.
+  // La conversation ouverte est memorisee DANS la session du projet : elle
+  // survit au rechargement et revient avec l'onglet, sans jamais s'appliquer
+  // a un autre projet.
   useEffect(() => {
-    try {
-      if (activeId) localStorage.setItem(ACTIVE_CONV_KEY, activeId);
-      else localStorage.removeItem(ACTIVE_CONV_KEY);
-    } catch {
-      /* stockage indisponible */
-    }
-  }, [activeId]);
+    if (!routeProject) return;
+    if (activeId !== session.convId) updateSession({ convId: activeId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, routeProject]);
 
   // Initial load - fetch conversations
   useEffect(() => {
@@ -320,7 +331,9 @@ export default function Chat() {
     });
     saveSeenTurns(seen);
     setStatusTurns([]);
-    setRunningTurns([]);
+    // `runningTurns` n'est PAS vide ici : « marquer comme vu » ne porte que sur
+    // la notification des tours termines. Un tour encore en cours cote serveur
+    // le reste, et seule une reponse de /chat/status peut le retirer.
   };
 
   // Glisser-déposer d'un fichier n'importe où sur la fenêtre.
@@ -519,16 +532,16 @@ export default function Chat() {
       const { data } = await api.get("/conversations");
       const list = Array.isArray(data) ? data : (data?.conversations || []);
       setConversations(list);
-      // Au premier chargement seulement : si la session restauree depuis
-      // localStorage ne correspond plus a aucune conversation (supprimee
-      // ailleurs), on la purge pour ne pas rester bloque sur un fil vide.
+      // Au premier chargement seulement : la conversation memorisee peut
+      // avoir ete supprimee ailleurs. On la purge alors pour ne pas rester
+      // bloque sur un fil vide. Son appartenance au projet n'est plus a
+      // verifier : la session est deja rangee par projet.
       if (!activeIdValidatedRef.current) {
         activeIdValidatedRef.current = true;
         setActiveId((cur) => {
           if (!cur) return cur;
           const conv = list.find((c) => c.id === cur);
           if (!conv) return null; // conversation supprimee ailleurs
-          // L'URL fait foi : un fil d'un autre projet est ignore.
           if (routeProject && (conv.project || "") !== routeProject) return null;
           return cur;
         });
@@ -714,40 +727,53 @@ const BOTTOM_TOLERANCE_PX = 8;
     };
   }, [activeConv?.project]);
 
-  // Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
-  // rouvrir, plus l'eventuel premier message a envoyer. Resolu une seule fois.
-  // Resolution memorisee PAR PROJET : changer de projet doit etre resolu a
-  // nouveau, l'ecran n'etant pas forcement remonte.
-  const navResolvedRef = useRef(null);
+  /*
+   * Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
+   * rouvrir, plus l'eventuel premier message a envoyer.
+   *
+   * Pilote par l'etat, et non par un verrou « deja resolu » : tant qu'aucune
+   * conversation n'est ouverte, la resolution reste possible. L'ancien
+   * navResolvedRef etait pose AVANT que la creation n'aboutisse, si bien
+   * qu'un echec condamnait l'ecran a rester vide jusqu'au rechargement.
+   * Seuls demeurent deux garde-fous etroits : un envoi unique du premier
+   * message, et une creation a la fois.
+   */
+  const promptSentRef = useRef(false);
+  const creatingConvRef = useRef(false);
   useEffect(() => {
     const { convId, previewUrl, initialPrompt } = navRef.current || {};
     const project = routeProject || navRef.current?.project || "";
-    const resolveKey = project || convId || "";
-    if (!resolveKey) return;
-    if (navResolvedRef.current === resolveKey) return;
+    if (!project && !convId) return;
     if (project && previewUrl) {
       setProjectUrls((prev) => ({ ...prev, [project]: previewUrl }));
     }
     if (project) addOpenProject(project);
 
+    // Une conversation est deja ouverte (restauree depuis la session du
+    // projet, ou resolue a l'instant) : rien a faire.
+    if (activeId) return;
+
     if (convId) {
-      navResolvedRef.current = resolveKey;
       setMessages([]);
       setActiveId(convId);
-      if (initialPrompt) sendMessage(null, { text: initialPrompt, convId });
+      if (initialPrompt && !promptSentRef.current) {
+        promptSentRef.current = true;
+        sendMessage(null, { text: initialPrompt, convId });
+      }
       return;
     }
 
     // Reouverture par projet : il faut la liste des conversations pour savoir
     // si un fil existe deja (activeIdValidatedRef passe a true apres le GET).
     if (!activeIdValidatedRef.current) return;
-    navResolvedRef.current = resolveKey;
     const existing = conversations.find((c) => c.project === project);
     if (existing) {
       setMessages([]);
       setActiveId(existing.id);
       return;
     }
+    if (creatingConvRef.current) return;
+    creatingConvRef.current = true;
     api
       .post("/conversations", { title: project, project })
       .then(({ data }) => {
@@ -755,9 +781,13 @@ const BOTTOM_TOLERANCE_PX = 8;
         setMessages([]);
         setActiveId(data.id);
       })
-      .catch((e) => setError(formatApiError(e)));
+      .catch((e) => setError(formatApiError(e)))
+      // Un echec peut etre retente au prochain changement d'etat, sans F5.
+      .finally(() => {
+        creatingConvRef.current = false;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations, routeProject]);
+  }, [conversations, routeProject, activeId]);
 
   const forkConversation = async () => {
     if (!activeId) return;
@@ -954,6 +984,12 @@ const BOTTOM_TOLERANCE_PX = 8;
     if (sending) return;
     const trimmed = (overrides.text ?? text).trim();
     if (!trimmed && !attachments.length) return;
+    // Pas de repli silencieux : sans fournisseur choisi, on le dit au lieu
+    // d'en imposer un a l'insu de l'utilisateur.
+    if (!provider) {
+      setError("Choisis un fournisseur avant d'envoyer (menu « Fournisseur »).");
+      return;
+    }
     setError("");
 
     let convId = overrides.convId ?? activeId;
@@ -1162,6 +1198,12 @@ const BOTTOM_TOLERANCE_PX = 8;
       abortRef.current = null;
       resetStream();
       setSending(false);
+      // La fin du flux local ne dit pas que le tour est fini : si la connexion
+      // a ete coupee pendant que le serveur travaillait, `sending` retombe a
+      // false alors que la generation continue. On force une lecture de
+      // /chat/status pour que `turnRunning` prenne le relais sans attendre le
+      // cycle de 8 s, et que l'affichage ne repasse pas par « Agent attend ».
+      if (!terminalRef.current) fetchStatusTurns(true);
       textareaRef.current?.focus();
     }
   };
@@ -1236,31 +1278,22 @@ const BOTTOM_TOLERANCE_PX = 8;
     persistFavorites([...favorites, entry]);
   };
 
+  // Les quatre reglages s'ecrivent dans la session DU PROJET courant.
   const applyFavorite = (fav) => {
-    setProvider(fav.provider);
-    localStorage.setItem("forge_provider", fav.provider);
-    setModelOverride(fav.model);
-    if (fav.model) localStorage.setItem("forge_model_override", fav.model);
-    else localStorage.removeItem("forge_model_override");
+    updateSession({ provider: fav.provider, model: fav.model || "" });
   };
 
   const handleProviderChange = (value) => {
-    setProvider(value);
-    localStorage.setItem("forge_provider", value);
     // Un modèle choisi pour un provider n'a aucun sens pour un autre.
-    setModelOverride("");
-    localStorage.removeItem("forge_model_override");
+    updateSession({ provider: value, model: "" });
   };
 
   const handleModelChange = (value) => {
-    setModelOverride(value);
-    if (value) localStorage.setItem("forge_model_override", value);
-    else localStorage.removeItem("forge_model_override");
+    updateSession({ model: value });
   };
 
   const handleReasoningChange = (value) => {
-    setReasoningEffort(value);
-    localStorage.setItem("forge_reasoning_effort", value);
+    updateSession({ effort: value });
   };
 
   useEffect(() => {
@@ -1277,8 +1310,7 @@ const BOTTOM_TOLERANCE_PX = 8;
   }, []);
 
   const handleAgentChange = (value) => {
-    setAgent(value);
-    localStorage.setItem("forge_agent", value);
+    updateSession({ agent: value });
   };
 
   // Saisie multi-lignes : Entree insere un retour a la ligne (PAS d'envoi).
@@ -1397,9 +1429,11 @@ const BOTTOM_TOLERANCE_PX = 8;
   );
   useChatHeaderSlot(headerSlot);
 
-  // redirect if logged out
+  // Seule une session refusee renvoie au login. L'attente n'est affichee que
+  // tant que le serveur n'a jamais repondu : une revalidation en cours de
+  // travail ne doit pas remplacer le fil par un indicateur de chargement.
   if (user === false) return <Navigate to="/login" replace />;
-  if (user === null) {
+  if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg-main)]">
         <div className="typing-dots">
@@ -1862,11 +1896,11 @@ const BOTTOM_TOLERANCE_PX = 8;
               {/* Bandeau de statut discret */}
               <div className="chat-status-bar" data-testid="chat-status-bar">
                 <span
-                  className={`chat-status-dot ${sending ? "is-busy" : ""}`}
+                  className={`chat-status-dot ${busy ? "is-busy" : ""}`}
                   data-testid="chat-status-dot"
                 />
                 <span className="chat-status-text" data-testid="chat-status-text">
-                  {sending ? "Agent en cours..." : "Agent attend..."}
+                  {busy ? "Agent en cours..." : "Agent attend..."}
                 </span>
               </div>
               <label htmlFor="chat-message" className="sr-only">
@@ -2017,6 +2051,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                   ariaLabel="Fournisseur"
                   title="Choisir le fournisseur d'IA"
                   options={[
+                    // Aucune selection n'est devinee a la place de
+                    // l'utilisateur : tant qu'il n'a pas choisi, l'entree
+                    // vide le dit explicitement.
+                    ...(provider ? [] : [{ v: "", label: "Aucun fournisseur choisi" }]),
                     { v: "auto", label: "Auto" },
                     ...models.map((m) => ({
                       v: m.id,

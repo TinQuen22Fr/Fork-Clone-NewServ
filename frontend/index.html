@@ -16,9 +16,16 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="The Forge" />
 
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet" />
+        <!-- Polices auto-hebergees : voir frontend/src/theme/fonts.css.
+             Aucun appel a un CDN de polices. On precharge seulement la graisse
+             du texte courant, servie par la forge elle-meme. -->
+        <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            href="/assets/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2"
+            crossorigin
+        />
 
         <link rel="preload" as="image" href="/assets/login/fond-login.jpg" />
         <title>Quentin Unchained Forge</title>

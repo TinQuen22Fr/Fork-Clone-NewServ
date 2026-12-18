@@ -2,11 +2,11 @@
  * Quentin Unchained Forge — Copyright (C) 2026 Quentin Dumont
  * Logiciel libre sous GNU GPL v3 — voir LICENSE.
  *
- * Etat de la coquille : onglets de projets ouverts pendant la session de
- * navigation, et emplacement du header reserve aux elements du chat.
+ * Etat de la coquille : emplacement du header reserve aux elements du chat.
  *
- * Il n'existe aucune notion de « projet ouvert » cote backend : la liste vit
- * uniquement ici, en memoire, et repart vide au rechargement.
+ * Les onglets de projets ouverts ne vivent plus ici : ils appartiennent a
+ * SessionContext, qui les persiste et les restitue au rechargement. Ce
+ * contexte les relaie pour ne pas disperser les acces dans les composants.
  */
 import React, {
   createContext,
@@ -16,33 +16,44 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { useSessionStore } from "@/context/SessionContext";
 
 const ShellContext = createContext(null);
 
 export function ShellProvider({ children }) {
-  const [openProjects, setOpenProjects] = useState([]); // [{ name }]
+  const { openProjects, openProject, closeProject } = useSessionStore();
   const [chatSlot, setChatSlot] = useState(null);
 
-  const addOpenProject = useCallback((name) => {
-    if (!name) return;
-    setOpenProjects((prev) =>
-      prev.some((p) => p.name === name) ? prev : [...prev, { name }]
-    );
-  }, []);
+  // Les onglets sont des noms de projets dans le stockage ; le header attend
+  // des objets. La conversion est faite ici, une fois.
+  const tabs = useMemo(
+    () => openProjects.map((name) => ({ name })),
+    [openProjects]
+  );
 
-  const closeOpenProject = useCallback((name) => {
-    setOpenProjects((prev) => prev.filter((p) => p.name !== name));
-  }, []);
+  const addOpenProject = useCallback(
+    (name) => {
+      if (name) openProject(name);
+    },
+    [openProject]
+  );
+
+  const closeOpenProject = useCallback(
+    (name) => {
+      if (name) closeProject(name);
+    },
+    [closeProject]
+  );
 
   const value = useMemo(
     () => ({
-      openProjects,
+      openProjects: tabs,
       addOpenProject,
       closeOpenProject,
       chatSlot,
       setChatSlot,
     }),
-    [openProjects, addOpenProject, closeOpenProject, chatSlot]
+    [tabs, addOpenProject, closeOpenProject, chatSlot]
   );
 
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;

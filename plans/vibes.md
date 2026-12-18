@@ -58,3 +58,8 @@
 - **Intention** : Fusionner et condenser l'historique complet des échanges (Navigation & Coquille, Hub V2, Point 1 d'architecture).
 - **Friction** : Tests backend non exécutables (venv/dotenv manquants) ; aucune vérification visuelle (preview indisponible).
 - **Suite** : Restituer le compte rendu condensé à l'utilisateur.
+
+## 2026-12-18 — Plan de refonte de l'état de session
+- **Intention** : cartographier les quatre causes (onglets en mémoire dans `ShellContext` l.22, cinq clés globales dans `Chat.jsx` l.103-177, `ProtectedRoute` qui démonte sur `user === null` dans `App.jsx` l.33, remontage par `key={project}`) et produire `plans/etat-session.md` en 10 étapes commitables.
+- **Friction** : aucun endpoint backend de préférences ni d'état d'interface (`grep ui_state|/session|preferences` vide) — la persistance reste navigateur, à confirmer. Deux points laissés à trancher : le rattachement des anciennes valeurs globales à un projet lors de la migration (elles n'ont pas de projet d'origine), et le sort de `chatSlot`, publié par `Chat` mais reçu `null` par le header. Vérification du rendu impossible : ni vitest, ni jsdom, Chromium Playwright absent.
+- **Suite** : décision de l'utilisateur sur les deux points ouverts, puis exécution par un agent d'écriture — étape 8 (revalidation sans démontage) en premier commit isolé : plus gros risque de régression, et candidat le plus probable au symptôme d'onglet vide resté inexpliqué.

@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+/* Les polices sont auto-hebergees et declarees dans theme/fonts.css, importe
+   par theme/forge-theme.css. Aucun @import reseau ici : il bloquerait le rendu
+   de la page tant qu'il n'a pas abouti. */
 
 @tailwind base;
 @tailwind components;
@@ -53,18 +55,18 @@ body,
 body {
     background-color: var(--bg-main);
     color: #ffffff;
-    font-family: "Outfit", sans-serif;
+    font-family: var(--qf-font-ui, Inter, system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 .font-heading {
-    font-family: "Unbounded", sans-serif;
+    font-family: var(--qf-font-display, "Chakra Petch", sans-serif);
     letter-spacing: -0.02em;
 }
 
 .font-mono {
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--qf-font-mono, "JetBrains Mono", monospace);
 }
 
 /* Neo-brutalist hard shadow utilities */
@@ -126,7 +128,7 @@ body {
     padding: 0.75rem 1rem;
     width: 100%;
     transition: all 0.15s ease;
-    font-family: "Outfit", sans-serif;
+    font-family: var(--qf-font-ui, Inter, system-ui, sans-serif);
     outline: none;
 }
 
@@ -195,7 +197,7 @@ body {
     resize: none;
     color: #ffffff;
     caret-color: var(--qf-amber);
-    font-family: "Outfit", sans-serif;
+    font-family: var(--qf-font-ui, Inter, system-ui, sans-serif);
     font-size: 0.95rem;
     line-height: 1.5;
     background-color: transparent;
@@ -271,8 +273,10 @@ body {
 .md-body h1,
 .md-body h2,
 .md-body h3 {
-    font-family: "Unbounded", sans-serif;
-    font-weight: 800;
+    font-family: var(--qf-font-display, "Chakra Petch", sans-serif);
+    /* 700 et non 800 : la famille du theme n'a pas de graisse 800, le
+       navigateur en fabriquerait une fausse (faux-bold). */
+    font-weight: 700;
     margin: 1rem 0 0.5rem;
     letter-spacing: -0.02em;
 }
@@ -372,7 +376,7 @@ body {
 .md-body th {
     background: rgba(20, 21, 71, 0.6);
     color: #e8e6f5;
-    font-family: "Unbounded", sans-serif;
+    font-family: var(--qf-font-display, "Chakra Petch", sans-serif);
     font-weight: 700;
     font-size: 0.8rem;
     letter-spacing: 0.03em;
@@ -802,7 +806,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: "Unbounded", sans-serif;
+    /* Monogramme de vignette : la famille de marque est la seule du theme a
+       porter une vraie graisse 900. */
+    font-family: var(--qf-font-brand, Orbitron, sans-serif);
     font-weight: 900;
     font-size: 1.1rem;
     letter-spacing: -0.03em;
@@ -833,8 +839,8 @@ body {
     padding: 0;
 }
 .hub-pname {
-    font-family: "Unbounded", sans-serif;
-    font-weight: 800;
+    font-family: var(--qf-font-display, "Chakra Petch", sans-serif);
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: -0.02em;
     font-size: 0.9rem;
@@ -906,7 +912,7 @@ body {
     border: none;
     color: #d4d4d4;
     font-size: 12px;
-    font-family: "Outfit", sans-serif;
+    font-family: var(--qf-font-ui, Inter, system-ui, sans-serif);
     cursor: pointer;
     text-align: left;
     transition: background 0.12s ease, color 0.12s ease;

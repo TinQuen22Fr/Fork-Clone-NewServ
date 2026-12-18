@@ -2,15 +2,39 @@
 import assert from "node:assert/strict";
 import { actionKind, isDiff, lastPathIn, outputLanguage } from "./actionKind.js";
 
-assert.equal(actionKind("read_file", "src/App.jsx"), "lu");
-assert.equal(actionKind("bash", "npm run build"), "execute");
-assert.equal(actionKind("bash", "grep -n foo src/App.jsx"), "execute");
-assert.equal(actionKind("bash", "cat > src/App.jsx"), "ecrit");
-assert.equal(actionKind("bash", "sed -i s/a/b/ f.txt"), "ecrit");
-assert.equal(actionKind("bash", "ls | tee out.txt"), "ecrit");
-assert.equal(actionKind("fetch_url", "https://x"), "verifie");
-assert.equal(actionKind("outil_inconnu", ""), "execute");
-assert.equal(actionKind("bash", undefined), "execute");
+// Le classement ne depend QUE du nom de l'outil : un couple outil/attendu
+// suffit, la commande n'entre plus en ligne de compte.
+const KINDS = [
+  ["read_file", "lu"],
+  ["write_file", "ecrit"],
+  ["edit_file", "ecrit"],
+  ["web_search", "verifie"],
+  ["fetch_url", "verifie"],
+  ["screenshot_url", "verifie"],
+  ["bash", "execute"],
+  ["outil_inconnu", "execute"],
+  [undefined, "execute"],
+  [null, "execute"],
+];
+for (const [tool, expected] of KINDS) {
+  assert.equal(actionKind(tool), expected, `actionKind(${tool})`);
+}
+
+// `bash` execute, quelle que soit la commande : aucune analyse du texte.
+for (const cmd of [
+  "npm run build",
+  "grep -n foo src/App.jsx",
+  "cat > src/App.jsx",
+  "sed -i s/a/b/ f.txt",
+  "ls | tee out.txt",
+  "echo hop > fichier.txt",
+  "pytest -q 2>&1 | tail -20",
+  "python - <<EOF\nif (a > b):\n    pass\nEOF",
+  "rm -rf build",
+  undefined,
+]) {
+  assert.equal(actionKind("bash", cmd), "execute", `bash: ${cmd}`);
+}
 
 assert.equal(isDiff("diff --git a/f b/f\n--- a/f"), true);
 assert.equal(isDiff("@@ -1,2 +1,3 @@"), true);
@@ -38,25 +62,5 @@ assert.equal(outputLanguage("fetch_url", "https://x/a.js", fakeLang), "");
 assert.equal(outputLanguage("web_search", "a.py", fakeLang), "");
 assert.equal(outputLanguage("screenshot_url", "https://x", fakeLang), "");
 assert.equal(outputLanguage("read_file", "a.py", null), "");
-
-// write_file / edit_file : ecriture annoncee par l'outil, pas devinee.
-assert.equal(actionKind("write_file", "src/App.jsx"), "ecrit");
-assert.equal(actionKind("edit_file", "src/App.jsx"), "ecrit");
-// La devinette sur bash reste en place pour ce qui ecrit encore par shell.
-assert.equal(actionKind("bash", "mkdir -p src/x"), "ecrit");
-assert.equal(actionKind("bash", "ls -la"), "execute");
-
-// Redirection : seule celle qui vise un fichier est une ecriture.
-assert.equal(actionKind("bash", "echo hop > fichier.txt"), "ecrit");
-assert.equal(actionKind("bash", "npm run build >> build.log"), "ecrit");
-assert.equal(actionKind("bash", "node a.js 2> err.log"), "ecrit");
-assert.equal(actionKind("bash", "pytest -q 2>&1 | tail -20"), "execute");
-assert.equal(actionKind("bash", "echo x >&2"), "execute");
-assert.equal(actionKind("bash", "sed -n 1,80p src/App.jsx"), "execute");
-
-// Heredoc : le corps n'est pas du shell, on ne l'analyse pas.
-assert.equal(actionKind("bash", "python - <<EOF\nif (a > b):\n    pass\nEOF"), "execute");
-assert.equal(actionKind("bash", "python3 - <<-'PY'\nx = 1 > 0\nPY"), "execute");
-assert.equal(actionKind("bash", "cat > f.txt <<'EOF'\nhop\nEOF"), "ecrit");
 
 console.log("actionKind.check: OK");

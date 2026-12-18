@@ -96,7 +96,7 @@ function ToolEntry({ call, output, messageId, stamp }) {
   const exitCode = output?.exit_code;
   const truncated = output?.truncated;
   const failed = exitCode != null && exitCode !== 0;
-  const meta = KIND_META[actionKind(tool, arg)] || KIND_META.execute;
+  const meta = KIND_META[actionKind(tool)] || KIND_META.execute;
   const Icon = meta.Icon;
 
   // Coloration de la sortie : meme moteur et meme feuille (.qf-code) que la

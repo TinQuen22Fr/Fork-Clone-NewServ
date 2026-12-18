@@ -16,6 +16,7 @@ import {
   Download,
   Trash2,
 } from "lucide-react";
+import logoUrl from "@/assets/hub/logo.png";
 
 const PAGE = 9;
 
@@ -29,10 +30,6 @@ const FILTERS = [
   { id: "sites", label: "Sites" },
   { id: "chip", label: "Électronique" },
 ];
-
-/* Icone de repli : dossier. Le vrai pictogramme par type arrivera avec le type
-   stocke cote backend (meme table I que HubHero). */
-const FOLDER_PATH = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 
 const fmtDate = (mtime) => {
   if (!mtime) return "date inconnue";
@@ -60,9 +57,6 @@ const Card = ({
 }) => {
   const [hover, setHover] = useState(null); // { x, y } en 0..1
   const run = p.preview_phase === "running";
-  const thumb = p.preview_url
-    ? `https://image.thum.io/get/width/400/crop/260/${p.preview_url}`
-    : null;
   const busyAction = acting.startsWith(`${p.name}:`);
 
   const move = (e) => {
@@ -107,7 +101,8 @@ const Card = ({
         }}
       />
 
-      {/* Miniature : capture de la preview si elle existe, sinon fond a grille */}
+      {/* Miniature : logo de la forge, servi en local. Aucune capture, aucun
+          service tiers — l'image est empaquetee avec le frontend. */}
       <div
         className="qf-thumb relative flex flex-col items-center justify-center gap-[10px]"
         style={{
@@ -118,35 +113,14 @@ const Card = ({
         }}
         title={p.preview_url || p.name}
       >
-        {thumb ? (
-          <img
-            src={thumb}
-            alt={`Aperçu de ${p.name}`}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
-        ) : (
-          <>
-            <svg
-              width="44"
-              height="44"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--qf-cyan)"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              style={{ filter: "var(--qf-thumb-icon-glow)" }}
-            >
-              <path d={FOLDER_PATH} />
-            </svg>
-            <span>Pas de preview</span>
-          </>
-        )}
+        <img
+          src={logoUrl}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="h-[52%] w-auto object-contain"
+          style={{ filter: "var(--qf-thumb-icon-glow)" }}
+        />
         {/* ponytail: etiquette de type en attente du champ `type` cote backend. */}
         <span
           className="absolute left-[10px] top-[10px] px-2 py-[3px]"

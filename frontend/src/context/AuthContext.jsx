@@ -1,22 +1,47 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import api, { formatApiError, AUTH_TOKEN_KEY } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null); // null = loading, false = unauthenticated, object = user
+  // null = pas encore su, false = session refusee, objet = connecte.
+  const [user, setUser] = useState(null);
+  // Vrai des que le serveur a repondu une premiere fois, quelle que soit sa
+  // reponse. C'est lui, et non `user`, qui autorise l'ecran d'attente : une
+  // revalidation ulterieure ne doit plus jamais demonter l'interface.
+  const [authChecked, setAuthChecked] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await api.get("/auth/me");
-        setUser(data);
-      } catch {
+  // Revalidation : ne remet JAMAIS `user` a null. L'ecran reste en place
+  // pendant l'appel, et seul un refus explicite du serveur (401/403) ferme la
+  // session. Une panne reseau laisse l'utilisateur travailler.
+  const revalidate = useCallback(async () => {
+    try {
+      const { data } = await api.get("/auth/me");
+      setUser(data);
+      return true;
+    } catch (e) {
+      const code = e?.response?.status;
+      if (code === 401 || code === 403) {
         setUser(false);
+        return false;
       }
-    })();
+      // Pas de reponse, ou erreur serveur : on ne conclut rien.
+      return null;
+    } finally {
+      setAuthChecked(true);
+    }
   }, []);
+
+  useEffect(() => {
+    revalidate();
+  }, [revalidate]);
 
   const login = async (email, password) => {
     setError("");
@@ -55,7 +80,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, error, setError, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, authChecked, error, setError, login, register, logout, revalidate }}
+    >
       {children}
     </AuthContext.Provider>
   );

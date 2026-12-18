@@ -13,6 +13,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ShellProvider } from "@/context/ShellContext";
+import { SessionProvider } from "@/context/SessionContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -28,11 +29,16 @@ function RouteFallback() {
   return <RouteRing />;
 }
 
+/*
+ * L'ecran d'attente n'est montre QUE tant que le serveur n'a jamais repondu.
+ * Ensuite, seule une session explicitement refusee renvoie au login. Une
+ * revalidation ne remplace plus l'arbre protege par un indicateur de
+ * chargement : la coquille, la page projet et le fil en cours restent montes,
+ * ce qui evitait de figer l'interface pendant qu'un tour tournait.
+ */
 function ProtectedRoute({ children }) {
-  const { user } = useAuth();
-  if (user === null) {
-    return <RouteRing />;
-  }
+  const { user, authChecked } = useAuth();
+  if (!authChecked) return <RouteRing />;
   if (user === false) return <Navigate to="/login" replace />;
   return children;
 }
@@ -79,11 +85,15 @@ function App() {
         <BrowserRouter>
           <AuthProvider>
             <ThemeProvider>
-              <ShellProvider>
-                <ErrorBoundary>
-                  <AppRoutes />
-                </ErrorBoundary>
-              </ShellProvider>
+              {/* Monte au-dessus des routes : ni key={project}, ni un
+                  changement de page, ni une revalidation ne le remontent. */}
+              <SessionProvider>
+                <ShellProvider>
+                  <ErrorBoundary>
+                    <AppRoutes />
+                  </ErrorBoundary>
+                </ShellProvider>
+              </SessionProvider>
             </ThemeProvider>
           </AuthProvider>
         </BrowserRouter>
