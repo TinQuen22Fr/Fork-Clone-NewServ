@@ -13,9 +13,10 @@ const LED_VAR = {
   online: "--qf-green",
   degraded: "--qf-amber",
   offline: "--qf-red",
+  neutral: "--qf-neutral",
 };
 
-const led = (state) => `var(${LED_VAR[state] || LED_VAR.offline})`;
+const led = (state) => `var(${LED_VAR[state] || LED_VAR.neutral})`;
 
 const Led = ({ state, size = 8 }) => (
   <span
@@ -66,6 +67,22 @@ export default function AtelierPanel() {
 
   useEffect(() => clearTimer, []);
 
+  const fetchStatus = useCallback(async () => {
+    try {
+      const { data } = await api.get("/atelier/status");
+      setStatus(data);
+    } catch {
+      /* Echec reseau : ne dit rien de l'etat du serveur, on garde le
+         dernier etat connu. Seule une reponse du serveur change la couleur. */
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStatus();
+    const iv = setInterval(fetchStatus, 30000);
+    return () => clearInterval(iv);
+  }, [fetchStatus]);
+
   const toggle = () => {
     if (open) {
       clearTimer();
@@ -75,14 +92,10 @@ export default function AtelierPanel() {
     setOpen(true);
     armTimer();
     setLoading(true);
-    api
-      .get("/atelier/status")
-      .then(({ data }) => setStatus(data))
-      .catch(() => setStatus({ overall: "offline", services: [], model: null }))
-      .finally(() => setLoading(false));
+    fetchStatus().finally(() => setLoading(false));
   };
 
-  const overall = status?.overall || "offline";
+  const overall = status?.overall || "neutral";
   const hour = status?.time
     ? new Date(status.time).toLocaleTimeString("fr-FR", {
         hour: "2-digit",
