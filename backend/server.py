@@ -629,6 +629,19 @@ async def lifespan(app: FastAPI):
         await db.context_facts.create_index(
             [("user_id", 1), ("project", 1), ("norm", 1)]
         )
+        # Sert le filtre ET le tri de recall_context_facts : sans lui, Mongo
+        # charge tous les faits du projet et les trie en memoire a chaque tour.
+        await db.context_facts.create_index(
+            [
+                ("user_id", 1),
+                ("project", 1),
+                ("priority", -1),
+                ("confirmations", -1),
+                ("updated_at", -1),
+            ],
+            name="context_facts_recall",
+            background=True,
+        )
         await _seed_admin()
         try:
             migrated = await _migrate_preview_domain(db)
@@ -8435,6 +8448,9 @@ async def workspace_projects(current_user: dict = Depends(get_current_user)):
         p["kind"] = _valid_project_kind(m.get("kind"))
         p["conversations"] = conv_count
         if p["preview_port"]:
+            # Aucun sondage reseau ici : afficher le hub ne doit ouvrir aucune
+            # socket. On sert l'etat connu (process suivis en memoire), et la
+            # page de projet rafraichit via /preview/status si besoin.
             st = preview_mgr().status(p["name"], p["preview_port"])
             p["preview_phase"] = st["phase"]
             p["preview_message"] = st["message"]
@@ -8846,7 +8862,11 @@ async def preview_status(name: str, current_user: dict = Depends(get_current_use
     `targets` detaille le frontend (port de preview) et le backend (port + 100)."""
     pname, meta = await _project_port(current_user["id"], name)
     preview_mgr().touch(pname)
-    status = preview_mgr().status(pname, meta["preview_port"])
+    # Sondage des ports uniquement si une preview a ete lancee, et hors boucle
+    # d'evenements (thread) : sinon un worker uvicorn unique se fige.
+    status = await preview_mgr().status_async(
+        pname, meta["preview_port"], started=bool(meta.get("preview_running"))
+    )
     return _preview_payload(meta, status)
 
 

@@ -41,23 +41,54 @@ export default class ErrorBoundary extends React.Component {
     if (!this.state.error) return this.props.children;
     const msg = String(this.state.error?.message || this.state.error || "");
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg-main)] text-white p-6">
-        <div className="max-w-lg w-full border border-[var(--qf-red)]/40 rounded-sm bg-white/[0.02] p-5 font-mono text-xs">
-          <div className="flex items-center gap-2 text-[var(--qf-red)] mb-3">
+      <div
+        className="qf-theme min-h-screen w-full flex items-center justify-center p-6"
+        style={{
+          background: "var(--bg-main, #050505)",
+          color: "var(--qf-text, #e8e6f5)",
+          fontFamily: "var(--qf-font-mono, 'JetBrains Mono', ui-monospace, monospace)",
+        }}
+      >
+        <div
+          className="max-w-lg w-full p-5 text-xs"
+          style={{
+            border: "1px solid var(--qf-red, #ff4d6d)",
+            borderRadius: "var(--qf-radius-md, 10px)",
+            background: "var(--qf-panel-bg, rgba(10, 23, 71, 0.82))",
+          }}
+        >
+          <div
+            className="flex items-center gap-2 mb-3"
+            style={{ color: "var(--qf-red, #ff4d6d)" }}
+          >
             <AlertTriangle className="w-4 h-4" />
             <span className="uppercase tracking-wide">Erreur d&apos;interface</span>
           </div>
-          <p className="text-gray-400 mb-3 leading-relaxed">
+          <p className="mb-3 leading-relaxed" style={{ color: "var(--qf-muted, #9a97b8)" }}>
             Un composant a échoué au rendu. Le détail technique est masqué à
             l&apos;écran mais disponible dans la console du navigateur.
           </p>
-          <pre className="text-[11px] text-gray-500 bg-black/40 border border-white/5 rounded-sm p-2 overflow-auto max-h-40 whitespace-pre-wrap break-words">
+          <pre
+            className="text-[11px] p-2 overflow-auto max-h-40 whitespace-pre-wrap break-words"
+            style={{
+              color: "var(--qf-faint, #7a77a0)",
+              background: "var(--qf-chip-bg, rgba(5, 3, 12, 0.6))",
+              border: "1px solid var(--qf-border, #2a2f6e)",
+              borderRadius: "var(--qf-radius-sm, 6px)",
+            }}
+          >
             {msg}
           </pre>
           <button
             type="button"
             onClick={this.handleReload}
-            className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--qf-cyan)]/40 text-[var(--qf-cyan)] rounded-sm hover:bg-[var(--qf-cyan)]/10 transition-colors"
+            className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 transition-colors hover:bg-[#27d5f6]/10"
+            style={{
+              border: "1px solid var(--qf-cyan, #27d5f6)",
+              color: "var(--qf-cyan, #27d5f6)",
+              borderRadius: "var(--qf-radius-sm, 6px)",
+              background: "transparent",
+            }}
             data-testid="error-reload"
           >
             <RotateCcw className="w-3.5 h-3.5" />

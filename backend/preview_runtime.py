@@ -1220,7 +1220,9 @@ class PreviewManager:
                     if not restart:
                         continue
                     await self._kill(st)
-                elif not restart and _port_open(tport):
+                elif not restart and await asyncio.get_running_loop().run_in_executor(
+                    None, _port_open, tport
+                ):
                     st = st or PreviewProcess(project, target, tport, self.log_path(project, target))
                     st.phase = PHASE_RUNNING
                     st.message = "port deja ouvert (process existant)"
@@ -1425,7 +1427,39 @@ class PreviewManager:
                     await self._kill(st)
 
     # -- lecture ----------------------------------------------------------
-    def status(self, project: str, port: int) -> dict:
+    async def status_async(
+        self, project: str, port: int, started: bool = False
+    ) -> dict:
+        """status() sans bloquer la boucle d'evenements.
+
+        Le sondage des ports est un appel socket bloquant : il part dans un
+        thread. Et il n'a lieu que si une preview a reellement ete lancee
+        (process suivi en memoire, ou `preview_running` en base apres un
+        redemarrage du backend) : sonder une cible connue eteinte ne peut
+        rien apprendre et ne fait qu'attendre le timeout.
+        """
+        tracked = self._procs.get(project, {})
+        if not (started or tracked):
+            return self.status(project, port)
+        ports = {t["target"]: t["port"] for t in self.plan(project, port)["targets"]}
+        for name, st in tracked.items():
+            ports.setdefault(name, st.port)
+        if not ports:
+            return self.status(project, port)
+        loop = asyncio.get_running_loop()
+        probed = await asyncio.gather(
+            *(loop.run_in_executor(None, _port_open, p) for p in ports.values())
+        )
+        return self.status(project, port, probed=dict(zip(ports, probed)))
+
+    def status(
+        self, project: str, port: int, probed: Optional[dict] = None
+    ) -> dict:
+        """Etat courant, SANS aucune I/O reseau.
+
+        `probed` porte le resultat d'un sondage deja effectue hors boucle
+        (cf. status_async). Absent, l'etat se lit sur les process suivis.
+        """
         plan = self.plan(project, port)
         tracked = self._procs.get(project, {})
         targets: list[dict] = []
@@ -1436,9 +1470,11 @@ class PreviewManager:
             st = tracked.get(name)
             tport = tplan.get("port") or (st.port if st else port)
             alive = bool(st and st.running)
-            open_ = _port_open(tport)
+            open_ = bool(probed.get(name)) if probed is not None else alive
             phase = st.phase if st else PHASE_STOPPED
-            if phase == PHASE_RUNNING and not (alive or open_):
+            # Sans sondage, l'absence de port ouvert n'est pas une information :
+            # on ne degrade un RUNNING que si l'on a reellement teste.
+            if probed is not None and phase == PHASE_RUNNING and not (alive or open_):
                 phase = PHASE_STOPPED
             elif st is None and open_:
                 phase = PHASE_RUNNING

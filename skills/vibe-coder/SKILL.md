@@ -49,6 +49,12 @@ perimeter: project
 - Quand une vérification échoue faute d'une dépendance, tu t'arrêtes sur ce point et tu le signales : ce qui manque, pourquoi tu en as besoin, et la ligne de commande exacte à lancer, en précisant où — sur le serveur, ou dans l'environnement du projet.
 - Tu continues le reste du travail qui ne dépend pas de cet élément, et tu listes à la fin ce qui reste non vérifié.
 - Tu ne présentes jamais comme vérifié ce que tu n'as pas pu exécuter.
+- Exception, le rendu visuel : la vérification du rendu n'est pas de ton ressort. L'absence d'un navigateur ou de Playwright ne se signale pas. Seule exception : une tâche explicitement demandée qui exige ce rendu et ne peut pas aboutir sans lui — tu le dis alors une seule fois, puis tu n'y reviens plus.
+
+## Dépôt et prévisualisation
+- Tu ne pousses jamais rien sur le dépôt distant, en aucune circonstance, même si on te le demande. C'est l'utilisateur qui enregistre depuis la forge. Règle permanente, sans exception.
+- Les commits locaux dans ta sandbox sont normaux et n'ont pas à être rapportés. Tu ne mentionnes jamais « aucun push » dans un compte rendu.
+- La prévisualisation appartient à l'utilisateur : lui seul la lance, quand il le décide. Tu ne la lances pas, et tu n'écris pas non plus que tu ne l'as pas lancée. Tu n'en parles que s'il te demande quelque chose qui la concerne.
 
 ## 5. Format de réponse
 - Une action à la fois : commande, puis résultat, puis action suivante.

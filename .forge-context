@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-18T18:11:16.478098+00:00
+# Dernière mise à jour : 2026-12-18T21:55:46.668258+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 6eeedcd Voyant de l'atelier : rafraîchissement autonome et état inconnu distinct du rouge.
+- Git : branche vibecoding-newserv, dernier commit 72c3155 Session par projet, polices et vignettes en local, classification par outil.
 - Arborescence (extrait) :
   .npm/
   .npm/_cacache/
@@ -12,9 +12,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-17T17_27_03_080Z-debug-0.log
-  .npm/_logs/2026-12-17T19_27_28_842Z-debug-0.log
-  .npm/_logs/2026-12-18T00_37_44_346Z-debug-0.log
   .npm/_logs/2026-12-18T02_26_40_315Z-debug-0.log
   .npm/_logs/2026-12-18T02_28_11_983Z-debug-0.log
   .npm/_logs/2026-12-18T02_28_21_011Z-debug-0.log
@@ -23,6 +20,9 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-18T17_37_14_560Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_40_862Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_54_152Z-debug-0.log
+  .npm/_logs/2026-12-18T18_12_06_672Z-debug-0.log
+  .npm/_logs/2026-12-18T18_44_31_089Z-debug-0.log
+  .npm/_logs/2026-12-18T18_44_31_885Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -50,6 +50,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_kokoro_optional.py
   backend/tests/test_models_parallel.py
   backend/tests/test_ordered_blocks.py
+  backend/tests/test_preview_status_nonblocking.py
   backend/tests/test_project_entry.py
   backend/tests/test_project_scaffold.py
   backend/tests/test_reality_checks.py
@@ -65,23 +66,23 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_tts_bugs.py
   backend/tests/test_write_tools.py
   backend/tools/
-  backend/tools/web_search.py
 - Faits memorises (les plus importants d'abord) :
   [regle] CE QU'IL FAUT 1.
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
-  [regle] === Ce que la correction doit établir ===
   [regle] se ferme pas : cette conversation est toujours ouverte.
+  [regle] === Ce que la correction doit établir ===
   [regle] RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du projet est la base de référence exclusive de tout audit.
   [regle] Depuis, on ne peut plus arrêter un conteneur à la main : il faut attendre son expiration.
-  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
   [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
+  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
+  [regle] 26:- Si HEAD ne touche que des fichiers exclus ou de métadonnées, remonter l'historique récent (`git log`) sur les fichiers applicatifs (`backend/`, `frontend/`, `agents/`, `deploy/`) et auditer le travail réel de la branche. Ne jamais conclure sur un diff vide ou exclu.
   [regle] Le premier annule la consigne précédente sur les vignettes.
   [regle] Finitions du voyant de l'atelier, à traiter en une passe.
   [regle] Constaté : après un scan montrant tout en vert, le voyant repasse au rouge tout seul, et il faut recliquer sur le bouton pour qu'il redevienne vert.
   [regle] La redirection doit être précédée d'un séparateur,
   [regle] accepter un descripteur numérique et le mode ajout (>>), et ne pas être
-  [regle] - Ne pas confondre avec la bannière d'absence (statusTurns), qui peut garder
   [regle] b) Ne pas analyser le contenu des heredocs : ce n'est pas du shell.
+  [regle] - Ne pas confondre avec la bannière d'absence (statusTurns), qui peut garder
   [regle] Ne pas lancer la prévisualisation.
   [regle] valeur prend activeId à chaque étape et pourquoi elle ne mène pas au
   [regle] ne commites toujours rien.
@@ -100,10 +101,9 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] Ce qu'il faut : le cadre de saisie et le pied de page descendent, le pied de page vient quasiment au ras du bas.
   [regle] C'est ce qu'il faut corriger.
   [regle] vaut mieux ne pas y toucher, dis-le-moi plutôt que de faire au hasard.
+  [regle] Ce qu'il faut, conforme à la maquette : - bordure fine de 1 px #2a2f6e, coins arrondis de 11 px, fond
   [regle] Ce qu'il faut, conforme à la maquette : - le fond de la superposition passe de bg-black/80 à rgba(5,3,12,.82) ;
   [regle] - le trombone passe en magenta #f800e3, trait fin ;
-  [regle] Ce qu'il faut, conforme à la maquette : - bordure fine de 1 px #2a2f6e, coins arrondis de 11 px, fond
   [regle] Ce qu'il faut : le cadre déplié a une hauteur maximale, et son contenu défile à l'intérieur avec son propre ascenseur.
   [regle] CONSTAT Aujourd'hui, quand l'agent écrit sa réponse et enchaîne ses actions, la vue ne suit pas : il faut faire défiler soi-même à la molette pour voir ce qui arrive.
   [regle] - ouvrir A, cliquer sur Accueil, revenir sur l'onglet A : A toujours ouvert,
-  [regle] [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
