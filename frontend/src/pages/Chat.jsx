@@ -59,7 +59,6 @@ import GithubSaveDialog from "@/components/GithubSaveDialog";
 import VoicePicker from "@/components/VoicePicker";
 import { useTheme } from "@/hooks/useTheme";
 import useDictation from "@/hooks/useDictation";
-import EmptyChat from "@/components/chat/EmptyChat";
 import MessagesSkeleton from "@/components/chat/MessagesSkeleton";
 import ProjectLoading from "@/components/chat/ProjectLoading";
 // EN SOMMEIL : Sidebar reste dans le depot (@/components/chat/Sidebar) mais
@@ -126,6 +125,8 @@ export default function Chat() {
   );
   // L'id restaure n'est validable qu'apres le chargement des conversations.
   const activeIdValidatedRef = useRef(false);
+  // Vrai apres la premiere liste des fils : avant, le fil du projet est inconnu.
+  const [convsReady, setConvsReady] = useState(false);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]); // [{file, preview}]
@@ -565,6 +566,8 @@ export default function Chat() {
       }
     } catch (e) {
       setError(formatApiError(e));
+    } finally {
+      setConvsReady(true);
     }
   };
 
@@ -1523,13 +1526,12 @@ const BOTTOM_TOLERANCE_PX = 8;
             >
               <Brain className="w-3 h-3" />
               <span>contexte</span>
-              <span className="text-[#27d5f6]">{projectContext.count || 0}</span>
-              <span className="text-gray-600">
-                fait(s)
-                {(projectContext.facts || []).length <
-                  (projectContext.count || 0) &&
-                  ` · ${(projectContext.facts || []).length} affichés`}
+              {/* Seuls les faits appris comptent : l'extrait README/stack pose
+                  par le serveur a l'ouverture (source system) n'en est pas un. */}
+              <span className="text-[#27d5f6]">
+                {(projectContext.facts || []).filter((f) => f.source !== "system").length}
               </span>
+              <span className="text-gray-600">fait(s)</span>
             </button>
             {(projectContext.snapshot?.stack || []).length > 0 && (
               <span className="truncate max-w-full sm:max-w-[40%]">
@@ -1622,12 +1624,12 @@ const BOTTOM_TOLERANCE_PX = 8;
           <div className={`${wrapW} mx-auto`} data-testid="messages-container">
             {/* EN SOMMEIL : MessagesSkeleton (blocs clignotants), remplace par
                 l'ecran de chargement du projet. Le fichier reste en place. */}
-            {activeId && messages.length === 0 && loadingMsgs && (
-              <ProjectLoading />
-            )}
-            {activeId && messages.length === 0 && !loadingMsgs && (
-              <EmptyChat />
-            )}
+            {/* Tant que le fil du projet n'est pas resolu et charge : cercle
+                d'attente. Un fil sans message n'affiche rien (saisie seule). */}
+            {messages.length === 0 &&
+              (!convsReady || loadingMsgs || (routeProject && !activeId)) && (
+                <ProjectLoading />
+              )}
             {hasMore && messages.length > 0 && (
               <div className="flex justify-center pb-4">
                 <button
