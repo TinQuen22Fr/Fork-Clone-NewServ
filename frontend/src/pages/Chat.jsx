@@ -1404,6 +1404,24 @@ const BOTTOM_TOLERANCE_PX = 8;
   const activeModel = models.find((m) => m.id === provider);
   const catalog = Array.isArray(activeModel?.models) ? activeModel.models : [];
 
+  // Projet sans choix memorise : on reprend le fournisseur et le modele de la
+  // derniere reponse de son historique (le fournisseur demande si bascule).
+  useEffect(() => {
+    if (!routeProject || provider || !models.length) return;
+    const last = [...messages]
+      .reverse()
+      .find((m) => m.role === "assistant" && (m.requested_provider || m.provider));
+    if (!last) return;
+    const pid = last.fallback_used
+      ? last.requested_provider
+      : last.provider || last.requested_provider;
+    const prov = models.find((m) => m.id === pid);
+    if (!prov && pid !== "auto") return;
+    const known = !last.fallback_used && (prov?.models || []).includes(last.model);
+    updateSession({ provider: pid, model: known ? last.model : "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, models, provider, routeProject]);
+
   // Elements de header propres au chat, publies dans la coquille. L'objet est
   // memoise : sans cela le setState du contexte relancerait l'effet en boucle.
   const headerSlot = React.useMemo(
