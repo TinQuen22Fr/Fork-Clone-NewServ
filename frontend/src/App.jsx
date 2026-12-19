@@ -19,10 +19,13 @@ import AppShell from "@/layouts/AppShell";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteRing from "@/components/RouteRing";
 import { Toaster } from "@/components/ui/sonner";
+// Hub et Chat charges avec l'application : en lazy, React Router garde l'ancienne
+// page (le hub) affichee tant que le chunk n'est pas arrive.
+import Hub from "@/pages/Hub";
+import Chat from "@/pages/Chat";
 
 const Login = lazy(() => import("@/pages/Login"));
-const Hub = lazy(() => import("@/pages/Hub"));
-const Chat = lazy(() => import("@/pages/Chat"));
+
 const Account = lazy(() => import("@/pages/Account"));
 
 function RouteFallback() {
