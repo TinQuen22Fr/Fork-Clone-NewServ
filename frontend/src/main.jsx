@@ -31,6 +31,18 @@ if ("serviceWorker" in navigator && window.location.protocol === "https:") {
   });
 }
 
+// Apres un deploiement, un vieil index.html reclame des chunks supprimes :
+// on recharge une seule fois pour recuperer le nouveau build.
+window.addEventListener("vite:preloadError", (event) => {
+  if (sessionStorage.getItem("forge_chunk_reload")) return;
+  sessionStorage.setItem("forge_chunk_reload", "1");
+  event.preventDefault();
+  window.location.reload();
+});
+window.addEventListener("load", () => {
+  setTimeout(() => sessionStorage.removeItem("forge_chunk_reload"), 10_000);
+});
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
