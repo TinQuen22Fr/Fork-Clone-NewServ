@@ -47,6 +47,7 @@ PHASE_RUNNING = "running"
 PHASE_ERROR = "error"
 
 LOG_TAIL_BYTES = 64_000
+_NO_STATS = {"cpu_percent": None, "mem_usage": None, "mem_percent": None, "pids": None}
 API_PORT_OFFSET = 100
 WEB_DIRS = ("frontend", "client", "web", "ui")
 API_DIRS = ("backend", "api", "server")
@@ -1450,10 +1451,17 @@ class PreviewManager:
         probed = await asyncio.gather(
             *(loop.run_in_executor(None, _port_open, p) for p in ports.values())
         )
-        return self.status(project, port, probed=dict(zip(ports, probed)))
+        stats = await loop.run_in_executor(None, self.stats, project)
+        return self.status(
+            project, port, probed=dict(zip(ports, probed)), stats=stats
+        )
 
     def status(
-        self, project: str, port: int, probed: Optional[dict] = None
+        self,
+        project: str,
+        port: int,
+        probed: Optional[dict] = None,
+        stats: Optional[dict] = None,
     ) -> dict:
         """Etat courant, SANS aucune I/O reseau.
 
@@ -1527,13 +1535,16 @@ class PreviewManager:
             "disabled": project in self._disabled,
             "backoff_remaining": self.backoff_remaining(project),
             "last_exit_code": (web or {}).get("last_exit_code") if web else None,
-            "stats": self.stats(project),
+            # Jamais de docker inspect/stats ici : status() reste sans I/O.
+            "stats": stats or dict(_NO_STATS),
             "targets": targets,
             "log": str(self.log_path(project, (web or {}).get("target", "app"))),
         }
 
     def stats(self, project: str) -> dict:
         """Metriques instantanees du conteneur (D10) : CPU, RAM, PIDs.
+
+        Bloquant (sudo docker, jusqu'a 60 s) : a appeler hors boucle async.
 
         Renvoie des champs None en mode natif (pas de conteneur) et en cas
         d'absence/echec du wrapper, sans jamais lever.
@@ -1545,7 +1556,7 @@ class PreviewManager:
                 "mem_percent": None,
                 "pids": None,
             }
-        none = {"cpu_percent": None, "mem_usage": None, "mem_percent": None, "pids": None}
+        none = dict(_NO_STATS)
         try:
             # D10d : ne lire les metriques que si le conteneur tourne reellement.
             # Un conteneur stoppe (mais non supprime) repond encore a `docker stats`

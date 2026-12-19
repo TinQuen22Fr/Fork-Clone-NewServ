@@ -65,10 +65,10 @@ from skills_loader import (
     WRITE_TOOLS as SKILL_WRITE_TOOLS,
 )
 
-_current_provider: ContextVar[str] = ContextVar("current_provider", default="claude")
+_current_provider: ContextVar[str] = ContextVar("current_provider", default="")
 
 def set_current_provider(pid: str):
-    _current_provider.set(pid or "claude")
+    _current_provider.set(pid or "")
 
 # Version de Claude Code annoncee a Anthropic (user-agent). Les modeles recents
 # refusent les versions trop anciennes ("version X or newer is required").
@@ -409,7 +409,17 @@ class Settings:
 
         # --- OpenCode Zen / Go (passerelle compatible OpenAI) ---
         self.opencode_base_url: str = _env(
-            "OPENCODE_BASE_URL", "https://opencode.ai/zen/go/v1"
+            "OPENCODE_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+        ).rstrip("/")
+        # OpenCode separe ses transports : /messages vit sous .../anthropic/v1.
+        self.opencode_anthropic_base_url: str = (
+            _env("OPENCODE_ANTHROPIC_BASE_URL")
+            or re.sub(r"/openai/v1$", "/anthropic/v1", self.opencode_base_url)
+        ).rstrip("/")
+        # La jauge /usage n'existe que sur l'ancienne passerelle /zen/go/v1.
+        self.opencode_usage_base_url: str = (
+            _env("OPENCODE_USAGE_BASE_URL")
+            or re.sub(r"/inference/go/openai/v1$", "/zen/go/v1", self.opencode_base_url)
         ).rstrip("/")
         self.opencode_api_key: str = _env("OPENCODE_API_KEY")
         self.opencode_model: str = _env("OPENCODE_MODEL", "deepseek-v4-flash")
@@ -807,7 +817,7 @@ class RenameRequest(BaseModel):
 
 class RegenerateRequest(BaseModel):
     conversation_id: str
-    provider: str = "claude"
+    provider: str
     model: Optional[str] = None
     reasoning_effort: Optional[str] = None
     agent: Optional[str] = None
@@ -4458,6 +4468,12 @@ def _opencode_extract_turn(transport: str, data: dict) -> dict:
 
 # Codes/erreurs indiquant un mauvais endpoint plutot qu'un vrai refus :
 # on reessaie alors le meme modele sur un autre transport.
+def _opencode_base_for(path: str) -> str:
+    if path.startswith("/messages"):
+        return settings.opencode_anthropic_base_url
+    return settings.opencode_base_url
+
+
 _OPENCODE_WRONG_TRANSPORT = (400, 401, 404, 405, 415, 422)
 _OPENCODE_FORMAT_HINTS = (
     "not supported for format",
@@ -4590,7 +4606,7 @@ async def _generate_opencode(
                             model_name, transport, iteration,
                         )
                         resp = await http.post(
-                            f"{settings.opencode_base_url}{path}",
+                            f"{_opencode_base_for(path)}{path}",
                             json=payload,
                             headers=headers,
                         )
@@ -5247,7 +5263,7 @@ async def _stream_opencode(
                 payload["stream"] = True
                 final = None
                 async for item in _stream_anthropic_turn(
-                    http, f"{settings.opencode_base_url}{path}", headers, payload
+                    http, f"{_opencode_base_for(path)}{path}", headers, payload
                 ):
                     if "delta" in item:
                         yield item
@@ -5296,7 +5312,7 @@ async def _stream_opencode(
             payload["stream"] = True
             final = None
             async for item in _stream_openai_turn(
-                http, f"{settings.opencode_base_url}{path}", headers, payload
+                http, f"{_opencode_base_for(path)}{path}", headers, payload
             ):
                 if "delta" in item:
                     yield item
@@ -5947,7 +5963,7 @@ async def chat_send(
     image: Optional[UploadFile] = File(None),
     file: Optional[UploadFile] = File(None),
     files: list[UploadFile] = File(default=[]),
-    provider: str = Form("claude"),
+    provider: str = Form(...),
     model: Optional[str] = Form(None),
     reasoning_effort: Optional[str] = Form(None),
     agent: Optional[str] = Form(None),
@@ -6145,7 +6161,8 @@ async def chat_status(current_user: dict = Depends(get_current_user)):
     # D10 : observabilite des previews (etat, CPU/RAM, uptime, dernier code).
     previews = {}
     try:
-        previews = preview_mgr().active_previews()
+        # active_previews lance docker stats (bloquant) : hors boucle async.
+        previews = await asyncio.to_thread(preview_mgr().active_previews)
     except Exception:
         previews = {}
     return {"turns": turns, "running": running, "previews": previews}
@@ -6291,7 +6308,7 @@ async def chat_stream(
     text: str = Form(""),
     file: Optional[UploadFile] = File(None),
     files: list[UploadFile] = File(default=[]),
-    provider: str = Form("claude"),
+    provider: str = Form(...),
     model: Optional[str] = Form(None),
     reasoning_effort: Optional[str] = Form(None),
     agent: Optional[str] = Form(None),
@@ -6851,9 +6868,10 @@ async def _ensure_assistant_doc(database, conversation_id: str) -> dict:
         "steps": [],
         # Etape 4 (chantier rendu-blocs) : flux ordonne des blocs chronologiques.
         "blocks": [],
-        "provider": None,
+        # Provider demande, remplace par le reel a la fin du tour.
+        "provider": _current_provider.get() or None,
         "model": None,
-        "requested_provider": None,
+        "requested_provider": _current_provider.get() or None,
         "fallback_used": False,
         "routing": [],
         "stopped": False,
@@ -7398,7 +7416,7 @@ async def opencode_usage(current_user: dict = Depends(get_current_user)):
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as http:
             resp = await http.get(
-                f"{settings.opencode_base_url}/usage",
+                f"{settings.opencode_usage_base_url}/usage",
                 headers={
                     "Authorization": f"Bearer {settings.opencode_api_key}",
                     "User-Agent": settings.opencode_user_agent,
@@ -8880,7 +8898,7 @@ async def preview_logs(
     return {
         "project": pname,
         "target": target,
-        "logs": preview_mgr().logs(pname, target),
+        "logs": await asyncio.to_thread(preview_mgr().logs, pname, target),
     }
 
 

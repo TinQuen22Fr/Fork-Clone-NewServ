@@ -527,7 +527,7 @@ function ChatMessage({
         <div className="text-[12px] font-medium text-[#9a97b8] mb-2 flex items-center gap-2 flex-wrap">
           <span data-testid={`msg-provider-${message.id}`}>
             {"// "}
-            {(message.provider || "claude").toUpperCase().replace("_", " ")}
+            {(message.provider || (message.streaming ? "…" : "?")).toUpperCase().replace("_", " ")}
             {message.model ? ` · ${message.model}` : ""}
           </span>
           {message.fallback_used && (
