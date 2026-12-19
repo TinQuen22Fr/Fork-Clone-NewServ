@@ -1547,6 +1547,22 @@ _FACT_PATTERNS = (
 _MIN_SENTENCE_LEN = 12
 
 
+VIBES_FILE = "vibes.md"
+VIBES_TAIL_CHARS = int(_env("FORGE_VIBES_TAIL_CHARS", "3000"))
+
+
+def _read_vibes_tail(root: Path) -> str:
+    """Dernieres boucles du journal des agents (<projet>/vibes.md ou plans/vibes.md)."""
+    parts = []
+    for f in (root / VIBES_FILE, root / "plans" / VIBES_FILE):
+        if f.is_file():
+            try:
+                parts.append(f.read_text(encoding="utf-8", errors="replace")[-VIBES_TAIL_CHARS:].strip())
+            except OSError:
+                pass
+    return "\n\n".join(p for p in parts if p)
+
+
 def _project_context_file(name: str) -> Optional[Path]:
     root = project_root(name)
     return (root / CONTEXT_FILE) if root is not None else None
@@ -1721,6 +1737,7 @@ def fetch_project_snapshot(name: str) -> dict:
         "git": _git_head_info(root),
         "readme": _read_readme_excerpt(root),
         "rules": rules,
+        "vibes": _read_vibes_tail(root),
         "fetched_at": now_iso(),
     }
     _SNAPSHOT_CACHE[name] = (now, sig, snap)
@@ -2006,6 +2023,11 @@ def _render_context_block(snap: dict, facts: list[dict]) -> str:
     tree = snap.get("tree") or []
     if tree:
         lines.append("- Arborescence (extrait) :\n  " + "\n  ".join(tree[:60]))
+    if snap.get("vibes"):
+        lines.append(
+            "- Journal des boucles (vibes.md, plus recentes en dernier) :\n  "
+            + snap["vibes"].replace("\n", "\n  ")
+        )
     if facts:
         lines.append("- Faits memorises (les plus importants d'abord) :")
         for f in facts[:CONTEXT_MAX_FACTS]:
@@ -6224,13 +6246,22 @@ async def get_context(
     snap = await asyncio.to_thread(fetch_project_snapshot, name)
     facts = await recall_context_facts_ui(current_user["id"], name)
     total = await count_context_facts(current_user["id"], name)
-    system = await get_db().context_facts.count_documents(
-        {"user_id": current_user["id"], "project": name, "source": "system"}
-    )
+    if snap.get("exists"):
+        # Ouverture du projet : consolidation du snapshot (dedupliquee) puis
+        # miroir <projet>/.forge-context, sans retarder la reponse.
+        uid = current_user["id"]
+
+        async def _bg(_uid=uid, _name=name, _snap=snap):
+            try:
+                await fetch_and_store_project(_uid, _name, "system")
+                all_facts = await recall_context_facts(_uid, _name)
+                await asyncio.to_thread(sync_context_file, _name, _snap, all_facts)
+            except Exception:  # noqa: BLE001
+                logger.warning("Fetcher: mise a jour de %s/.forge-context impossible", _name)
+
+        asyncio.create_task(_bg())
     return {
         "project": name,
-        # Faits appris pendant le travail (hors extrait README/stack automatique).
-        "learned": total - system,
         "exists": snap.get("exists", False),
         "snapshot": {
             "stack": snap.get("stack", []),
@@ -6238,6 +6269,7 @@ async def get_context(
             "tree": snap.get("tree", []),
             "readme": snap.get("readme", ""),
             "rules": snap.get("rules", ""),
+            "vibes": snap.get("vibes", ""),
             "fetched_at": snap.get("fetched_at"),
         },
         "facts": [

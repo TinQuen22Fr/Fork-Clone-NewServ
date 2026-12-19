@@ -21,8 +21,11 @@
 //
 // Ce hook ne touche ni au flux SSE ni a la persistance.
 
-import { useMemo, useSyncExternalStore } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { getStreamState, subscribe } from "@/lib/streamStore";
+
+// Flux de la page projet courante (une instance par onglet, cf. Chat.jsx).
+export const StreamStoreContext = createContext(null);
 
 // Cle stable de l'emplacement du message en cours de generation.
 // Reutilisee a l'identique pour le message BDD a la cloture (voir Chat.jsx),
@@ -33,7 +36,8 @@ export const STREAMING_SLOT_KEY = "streaming-slot";
 // `provider` et `model` servent de repli tant que l'info serveur n'est pas
 // encore arrivee dans le flux.
 export function useStreamingMessage({ provider, model }) {
-  const state = useSyncExternalStore(subscribe, getStreamState, getStreamState);
+  const store = useContext(StreamStoreContext) || { subscribe, getStreamState };
+  const state = useSyncExternalStore(store.subscribe, store.getStreamState, store.getStreamState);
 
   return useMemo(
     () => ({

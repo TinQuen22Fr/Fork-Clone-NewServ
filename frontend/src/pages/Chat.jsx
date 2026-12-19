@@ -22,17 +22,8 @@ import api, { formatApiError, postSSE } from "@/lib/api";
 import ChatMessage, { RobotHead } from "@/components/ChatMessage";
 import LiveMessage from "@/components/LiveMessage";
 import { toast } from "sonner";
-import { STREAMING_SLOT_KEY } from "@/hooks/useStreamingMessage";
-import {
-  resetStream,
-  appendStreamText,
-  setStreamInfo,
-  addStreamTool,
-  startStreamStep,
-  finishStreamStep,
-  getStreamHasContent,
-  subscribe as subscribeStream,
-} from "@/lib/streamStore";
+import { STREAMING_SLOT_KEY, StreamStoreContext } from "@/hooks/useStreamingMessage";
+import { createStreamStore } from "@/lib/streamStore";
 import {
   Plus,
   Send,
@@ -86,6 +77,8 @@ Donne un rapport clair listant les risques identifiés par niveau de criticité 
 
 // Derniers messages affiches par fil, gardes en memoire le temps de la session.
 const MSG_CACHE = new Map();
+// Memoire de contexte (Fetcher) par projet, pour le bandeau sous le header.
+const CTX_CACHE = new Map();
 
 // Un fil a de l'activite s'il contient au moins un message (champ serveur).
 const hasActivity = (c) => Boolean(c?.has_messages);
@@ -97,18 +90,35 @@ function projectConversation(list, project) {
   return own.find(hasActivity) || own[0] || null;
 }
 
-export default function Chat() {
+export default function Chat({ project: projectProp, active = true }) {
   const { user, authChecked, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   // Etat de navigation pose par le hub : conversation a ouvrir, projet a
   // reprendre, et eventuel premier message a envoyer.
-  const { state: navState } = useLocation();
-  const navRef = useRef(navState || {});
+  const { state: navState, pathname } = useLocation();
+  // L'etat de navigation n'appartient qu'au projet vers lequel on navigue.
+  const ownNav =
+    !projectProp || decodeURIComponent(pathname) === `/chat/${projectProp}`;
+  const navRef = useRef((ownNav && navState) || {});
+  // Flux de reponse propre a cet onglet (plusieurs projets restent montes).
+  const streamRef = useRef(null);
+  if (!streamRef.current) streamRef.current = createStreamStore();
+  const {
+    resetStream,
+    appendStreamText,
+    setStreamInfo,
+    addStreamTool,
+    startStreamStep,
+    finishStreamStep,
+    getStreamHasContent,
+    subscribe: subscribeStream,
+  } = streamRef.current;
   // Le projet vient de l'URL (/chat/:project) : c'est la seule source de
   // verite. L'etat de navigation et la session restauree ne priment jamais.
   const { project: routeProjectParam } = useParams();
-  const routeProject = routeProjectParam ? decodeURIComponent(routeProjectParam) : "";
+  const routeProject =
+    projectProp ?? (routeProjectParam ? decodeURIComponent(routeProjectParam) : "");
   const { addOpenProject } = useShell();
   const [conversations, setConversations] = useState([]);
 
@@ -359,6 +369,7 @@ export default function Chat() {
 
   // Glisser-déposer d'un fichier n'importe où sur la fenêtre.
   useEffect(() => {
+    if (!active) return undefined;
     let depth = 0;
     const hasFiles = (e) =>
       Array.from(e.dataTransfer?.types || []).includes("Files");
@@ -392,7 +403,7 @@ export default function Chat() {
       window.removeEventListener("drop", onDrop);
     };
      
-  }, []);
+  }, [active]);
 
   // Load messages when active conv changes
   useEffect(() => {
@@ -455,13 +466,25 @@ export default function Chat() {
   // reelle du serveur toutes les 16 s au plus. Le rechargement des messages,
   // lui, ne se declenche que lorsqu'un tour tourne effectivement.
   useEffect(() => {
+    if (!active) return undefined;
     const iv = setInterval(() => {
       fetchStatusTurns();
       if (runningTurns.length && activeId) loadMessages(activeId);
     }, 8000);
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runningTurns.length, activeId]);
+  }, [runningTurns.length, activeId, active]);
+
+  // Retour sur l'onglet : resynchronisation discrete (l'affichage est deja la).
+  const wasActiveRef = useRef(active);
+  useEffect(() => {
+    if (active && !wasActiveRef.current && activeId) {
+      loadMessages(activeId);
+      fetchStatusTurns();
+    }
+    wasActiveRef.current = active;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   // Suivi du bas de conversation. Par defaut la vue reste collee au bas et
   // suit tout ce qui arrive : messages, fragments de reponse, lignes d'action.
@@ -737,26 +760,29 @@ const BOTTOM_TOLERANCE_PX = 8;
 
   // Fetcher : récupère la mémoire de contexte du projet actif (snapshot + faits
   // mémorisés) dès qu'on ouvre une conversation rattachée à un projet.
+  // Le projet de l'onglet suffit : inutile d'attendre la liste des fils.
+  const ctxProject = routeProject || activeConv?.project || "";
   useEffect(() => {
-    // Le projet de l'onglet suffit : inutile d'attendre la liste des fils.
-    const pid = routeProject || activeConv?.project;
+    const pid = ctxProject;
     if (!pid) {
       setProjectContext(null);
       return;
     }
+    // Memoire propre a chaque projet : celle du projet affichee aussitot,
+    // jamais celle d'un autre onglet ; un echec garde la derniere connue.
+    setProjectContext(CTX_CACHE.get(pid) || null);
     let cancelled = false;
     api
       .get(`/context/${encodeURIComponent(pid)}`)
       .then(({ data }) => {
+        CTX_CACHE.set(pid, data);
         if (!cancelled) setProjectContext(data);
       })
-      .catch(() => {
-        if (!cancelled) setProjectContext(null);
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [routeProject, activeConv?.project]);
+  }, [ctxProject]);
 
   /*
    * Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
@@ -1500,6 +1526,7 @@ const BOTTOM_TOLERANCE_PX = 8;
   }
 
   return (
+    <StreamStoreContext.Provider value={streamRef.current}>
     <div className="h-full w-full flex flex-col bg-[var(--bg-main)] text-white overflow-hidden">
       {/* EN SOMMEIL : la barre laterale (components/chat/Sidebar.jsx) n'est plus
           rendue sur l'ecran projet. Le composant, son etat (sidebarOpen,
@@ -1558,7 +1585,7 @@ const BOTTOM_TOLERANCE_PX = 8;
               {/* Seuls les faits appris comptent : l'extrait README/stack pose
                   par le serveur a l'ouverture (source system) n'en est pas un. */}
               <span className="text-[#27d5f6]">
-                {projectContext.learned ?? projectContext.count ?? 0}
+                {projectContext.count ?? 0}
               </span>
               <span className="text-gray-600">fait(s)</span>
             </button>
@@ -2231,5 +2258,6 @@ const BOTTOM_TOLERANCE_PX = 8;
       )}
       </div>
     </div>
+    </StreamStoreContext.Provider>
   );
 }

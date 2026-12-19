@@ -53,7 +53,10 @@ function ProtectedRoute({ children }) {
  */
 function ChatRoute() {
   const { project } = useParams();
-  return <Chat key={project || "__sans_projet__"} />;
+  // Les projets ouverts sont montes par AppShell (un onglet = une page
+  // gardee en vie) ; seule la route sans projet passe encore par ici.
+  if (project) return null;
+  return <Chat key="__sans_projet__" />;
 }
 
 function AppRoutes() {

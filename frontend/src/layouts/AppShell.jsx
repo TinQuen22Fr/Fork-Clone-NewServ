@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/useTheme";
 import { useShell } from "@/context/ShellContext";
 import HubHeader from "@/components/hub/HubHeader";
+import Chat from "@/pages/Chat";
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -23,6 +24,9 @@ export default function AppShell() {
   const activeProject = chatMatch?.params?.project
     ? decodeURIComponent(chatMatch.params.project)
     : "";
+  // Onglets ouverts + projet de l'URL (ouverture directe par lien ou F5).
+  const mounted = openProjects.map((p) => p.name);
+  if (activeProject && !mounted.includes(activeProject)) mounted.push(activeProject);
 
   return (
     <div className="qf-theme flex h-full w-full flex-col overflow-hidden bg-[var(--bg-main)] text-white">
@@ -47,7 +51,19 @@ export default function AppShell() {
         onLogout={logout}
       />
       <div className="min-h-0 flex-1 overflow-hidden">
-        <Outlet />
+        {/* Vrais onglets : chaque projet ouvert reste monte, seul l'actif est
+            visible. Changer d'onglet n'a donc rien a recharger ni a redessiner. */}
+        {mounted.map((name) => (
+          <div
+            key={name}
+            className="h-full w-full"
+            style={{ display: name === activeProject ? undefined : "none" }}
+            data-testid={`project-tab-page-${name}`}
+          >
+            <Chat project={name} active={name === activeProject} />
+          </div>
+        ))}
+        {!activeProject && <Outlet />}
       </div>
     </div>
   );
