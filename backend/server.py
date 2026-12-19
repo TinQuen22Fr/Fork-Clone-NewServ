@@ -5745,7 +5745,7 @@ async def agent_scope(
 @api_router.get("/conversations")
 async def list_conversations(current_user: dict = Depends(get_current_user)):
     database = get_db()
-    return (
+    convs = (
         await database.conversations.find(
             {"user_id": current_user["id"]},
             # summary / summarized_ids ne servent qu'a la generation : les
@@ -5755,6 +5755,15 @@ async def list_conversations(current_user: dict = Depends(get_current_user)):
         .sort("updated_at", -1)
         .to_list(500)
     )
+    # Un seul appel : quels fils contiennent au moins un message.
+    filled = set(
+        await database.messages.distinct(
+            "conversation_id", {"conversation_id": {"$in": [c["id"] for c in convs]}}
+        )
+    )
+    for c in convs:
+        c["has_messages"] = c["id"] in filled
+    return convs
 
 
 @api_router.post("/conversations")

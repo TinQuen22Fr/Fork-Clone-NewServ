@@ -85,6 +85,16 @@ RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du
 
 Donne un rapport clair listant les risques identifiés par niveau de criticité et les correctifs concrets à appliquer.`;
 
+// Un fil a de l'activite s'il contient au moins un message (champ serveur).
+const hasActivity = (c) => Boolean(c?.has_messages);
+
+// Dernier fil actif du projet (liste triee par updated_at decroissant), sinon
+// le plus recent.
+function projectConversation(list, project) {
+  const own = (list || []).filter((c) => (c.project || "") === project);
+  return own.find(hasActivity) || own[0] || null;
+}
+
 export default function Chat() {
   const { user, authChecked, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -543,6 +553,13 @@ export default function Chat() {
           const conv = list.find((c) => c.id === cur);
           if (!conv) return null; // conversation supprimee ailleurs
           if (routeProject && (conv.project || "") !== routeProject) return null;
+          // Fil vide memorise (aucune activite) : sans liste des fils a l'ecran,
+          // il masquerait l'historique du projet. On reprend le dernier fil actif,
+          // sauf s'il vient d'etre cree par le hub (premier message en route).
+          if (routeProject && !hasActivity(conv) && navRef.current?.convId !== cur) {
+            const active = projectConversation(list, routeProject);
+            if (active && hasActivity(active)) return active.id;
+          }
           return cur;
         });
       }
@@ -766,7 +783,7 @@ const BOTTOM_TOLERANCE_PX = 8;
     // Reouverture par projet : il faut la liste des conversations pour savoir
     // si un fil existe deja (activeIdValidatedRef passe a true apres le GET).
     if (!activeIdValidatedRef.current) return;
-    const existing = conversations.find((c) => c.project === project);
+    const existing = projectConversation(conversations, project);
     if (existing) {
       setMessages([]);
       setActiveId(existing.id);
