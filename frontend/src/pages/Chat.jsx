@@ -738,7 +738,8 @@ const BOTTOM_TOLERANCE_PX = 8;
   // Fetcher : récupère la mémoire de contexte du projet actif (snapshot + faits
   // mémorisés) dès qu'on ouvre une conversation rattachée à un projet.
   useEffect(() => {
-    const pid = activeConv?.project;
+    // Le projet de l'onglet suffit : inutile d'attendre la liste des fils.
+    const pid = routeProject || activeConv?.project;
     if (!pid) {
       setProjectContext(null);
       return;
@@ -755,7 +756,7 @@ const BOTTOM_TOLERANCE_PX = 8;
     return () => {
       cancelled = true;
     };
-  }, [activeConv?.project]);
+  }, [routeProject, activeConv?.project]);
 
   /*
    * Reprise de l'etat pose par le hub : conversation deja creee, ou projet a
@@ -1542,7 +1543,7 @@ const BOTTOM_TOLERANCE_PX = 8;
       {/* EN SOMMEIL avec la barre laterale : son fond cliquable mobile. */}
 
       {/* Bandeau discret : mémoire de contexte (Fetcher) du projet actif */}
-      {activeConv?.project && projectContext?.exists && (
+      {(routeProject || activeConv?.project) && projectContext?.exists && (
         <div className="border-b border-white/5 bg-white/[0.02] px-3 sm:px-4 lg:px-8 py-1.5">
           <div className={`${wrapW} mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-gray-500`}>
             <button

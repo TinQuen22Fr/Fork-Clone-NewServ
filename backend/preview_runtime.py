@@ -1593,7 +1593,7 @@ class PreviewManager:
             "pids": int(pids) if pids.isdigit() else None,
         }
 
-    def active_previews(self) -> dict:
+    def active_previews(self, with_stats: bool = True) -> dict:
         """Resume D10 destine a /chat/status : pour chaque preview active,
         etat, uptime, dernier code de sortie et metriques CPU/RAM du conteneur.
         """
@@ -1609,7 +1609,7 @@ class PreviewManager:
                 "uptime": int(time.time() - web.started_at) if (web and web.started_at) else 0,
                 "last_exit_code": web.last_exit_code if web else None,
                 "phase": web.phase if web else PHASE_STOPPED,
-                "stats": self.stats(project),
+                "stats": self.stats(project) if with_stats else dict(_NO_STATS),
             }
         return out
 

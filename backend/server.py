@@ -29,6 +29,7 @@ import os
 import sys
 import io
 import re
+import concurrent.futures
 import json
 import time
 from html import unescape
@@ -611,6 +612,12 @@ def get_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global mongo_client, db
+    # Outils de l'agent, sondes Docker (jusqu'a 120 s) et lectures disque
+    # partagent ce pool : a 12 threads (defaut), il saturait et les routes
+    # legeres (/chat/status, /context) attendaient jusqu'au timeout.
+    asyncio.get_running_loop().set_default_executor(
+        concurrent.futures.ThreadPoolExecutor(max_workers=64, thread_name_prefix="forge")
+    )
 
     problems = settings.validate()
     for p in problems:
@@ -5833,6 +5840,20 @@ def _build_messages_pipeline(flt: dict, limit: int) -> list:
     ]
 
 
+_LISTING_INPUT_MAX = 300
+
+
+def _trim_tool_input(item: dict) -> None:
+    """Coupe les gros parametres d'outil (contenu de fichier...) dans le listing."""
+    inp = item.get("input")
+    if not isinstance(inp, dict):
+        return
+    for k, v in inp.items():
+        if isinstance(v, str) and len(v) > _LISTING_INPUT_MAX:
+            inp[k] = v[:_LISTING_INPUT_MAX] + "…"
+            item["input_truncated"] = True
+
+
 @api_router.get("/conversations/{conv_id}/messages")
 async def get_messages(
     conv_id: str,
@@ -5874,16 +5895,20 @@ async def get_messages(
         for ts in doc.get("tool_steps") or []:
             if "output" in ts:
                 ts["output"] = None
+            _trim_tool_input(ts)
         for step in doc.get("steps") or []:
             for tool in step.get("tools") or []:
                 if "output" in tool:
                     tool["output"] = None
+                _trim_tool_input(tool)
         # Blocs servis tels quels (texte et etapes s'affichent sans requete de
         # plus) ; seules les sorties d'outils, lourdes, viennent de /details.
         for b in doc.get("blocks") or []:
             if b.get("type") == "tool_output" and b.get("output"):
                 b["output"] = None
                 b["output_omitted"] = True
+            elif b.get("type") == "tool_call":
+                _trim_tool_input(b)
     return docs
 
 
@@ -6177,7 +6202,8 @@ async def chat_status(current_user: dict = Depends(get_current_user)):
     previews = {}
     try:
         # active_previews lance docker stats (bloquant) : hors boucle async.
-        previews = await asyncio.to_thread(preview_mgr().active_previews)
+        # Sans metriques docker (inutilisees ici) : aucune commande lancee.
+        previews = preview_mgr().active_previews(with_stats=False)
     except Exception:
         previews = {}
     return {"turns": turns, "running": running, "previews": previews}
