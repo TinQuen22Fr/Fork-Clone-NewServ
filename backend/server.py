@@ -5827,7 +5827,7 @@ def _build_messages_pipeline(flt: dict, limit: int) -> list:
         {"$limit": limit},
         {"$set": {"blocks_count": {"$size": {"$ifNull": ["$blocks", []]}}}},
         {"$unset": [
-            "blocks", "image_b64", "file_text", "images_b64",
+            "image_b64", "file_text", "images_b64",
             "prompt_override", "_id",
         ]},
     ]
@@ -5878,6 +5878,12 @@ async def get_messages(
             for tool in step.get("tools") or []:
                 if "output" in tool:
                     tool["output"] = None
+        # Blocs servis tels quels (texte et etapes s'affichent sans requete de
+        # plus) ; seules les sorties d'outils, lourdes, viennent de /details.
+        for b in doc.get("blocks") or []:
+            if b.get("type") == "tool_output" and b.get("output"):
+                b["output"] = None
+                b["output_omitted"] = True
     return docs
 
 
@@ -6192,8 +6198,13 @@ async def get_context(
     snap = await asyncio.to_thread(fetch_project_snapshot, name)
     facts = await recall_context_facts_ui(current_user["id"], name)
     total = await count_context_facts(current_user["id"], name)
+    system = await get_db().context_facts.count_documents(
+        {"user_id": current_user["id"], "project": name, "source": "system"}
+    )
     return {
         "project": name,
+        # Faits appris pendant le travail (hors extrait README/stack automatique).
+        "learned": total - system,
         "exists": snap.get("exists", False),
         "snapshot": {
             "stack": snap.get("stack", []),

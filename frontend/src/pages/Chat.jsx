@@ -84,6 +84,9 @@ RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du
 
 Donne un rapport clair listant les risques identifiés par niveau de criticité et les correctifs concrets à appliquer.`;
 
+// Derniers messages affiches par fil, gardes en memoire le temps de la session.
+const MSG_CACHE = new Map();
+
 // Un fil a de l'activite s'il contient au moins un message (champ serveur).
 const hasActivity = (c) => Boolean(c?.has_messages);
 
@@ -127,7 +130,14 @@ export default function Chat() {
   const activeIdValidatedRef = useRef(false);
   // Vrai apres la premiere liste des fils : avant, le fil du projet est inconnu.
   const [convsReady, setConvsReady] = useState(false);
-  const [messages, setMessages] = useState([]);
+  // Retour sur un onglet : le dernier fil charge s'affiche aussitot, puis se
+  // resynchronise avec le serveur.
+  const [messages, setMessages] = useState(() => MSG_CACHE.get(activeId) || []);
+  useEffect(() => {
+    if (!activeId || !messages.length) return;
+    if (messages.some((m) => m.conversation_id && m.conversation_id !== activeId)) return;
+    MSG_CACHE.set(activeId, messages.filter((m) => !String(m.id).startsWith("tmp-")));
+  }, [messages, activeId]);
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState([]); // [{file, preview}]
   const [sending, setSending] = useState(false);
@@ -1547,7 +1557,7 @@ const BOTTOM_TOLERANCE_PX = 8;
               {/* Seuls les faits appris comptent : l'extrait README/stack pose
                   par le serveur a l'ouverture (source system) n'en est pas un. */}
               <span className="text-[#27d5f6]">
-                {(projectContext.facts || []).filter((f) => f.source !== "system").length}
+                {projectContext.learned ?? projectContext.count ?? 0}
               </span>
               <span className="text-gray-600">fait(s)</span>
             </button>

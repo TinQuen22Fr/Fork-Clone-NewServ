@@ -8,7 +8,7 @@
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import api from "@/lib/api";
 import { speak, stopSpeech } from "@/lib/tts";
 import MarkdownBody from "@/components/MarkdownBody";
@@ -239,45 +239,8 @@ function ChatMessage({
     }
   }, [message.id, detailData, detailLoading]);
 
-  // Rendu par blocs ordonnes (style Emergent) : le listing retire `blocks[]`
-  // du payload (il ne garde que `blocks_count`). Si le message possede de vrais
-  // blocs persistes, on charge le detail complet des le rendu pour afficher le
-  // bon ordre texte/outil ET les sorties, sans attendre l'ouverture d'un
-  // accordeon. Les messages en cours de streaming portent deja `blocks` en
-  // memoire : on ne refetch pas.
-  //
-  // Etape 7 (fallback retrocompatible) : les anciens messages persistes AVANT
-  // l'etape 4 n'ont pas de `blocks[]`, mais peuvent porter des outils
-  // (`tool_steps_count` / `steps_count` > 0). Pour eux aussi, on charge les
-  // details au premier rendu, sinon `buildSyntheticBlocks` est appele avec des
-  // outputs vides (le listing met `output: null`) et le fallback affiche des
-  // outils sans leur sortie jusqu'a ouverture manuelle d'un accordeon.
-  useEffect(() => {
-    const hasRealBlocks =
-      (Array.isArray(message.blocks) && message.blocks.length > 0) ||
-      (message.blocks_count ?? 0) > 0;
-    const isLegacyWithTools =
-      !hasRealBlocks &&
-      ((message.tool_steps_count ?? 0) > 0 ||
-        (message.steps_count ?? 0) > 0 ||
-        (Array.isArray(message.tool_steps) && message.tool_steps.length > 0) ||
-        (Array.isArray(message.steps) && message.steps.length > 0));
-    const needsDetails = hasRealBlocks || isLegacyWithTools;
-    if (needsDetails && !message.streaming && !detailData && !detailLoading) {
-      fetchDetails();
-    }
-  }, [
-    message.blocks,
-    message.blocks_count,
-    message.tool_steps,
-    message.tool_steps_count,
-    message.steps,
-    message.steps_count,
-    message.streaming,
-    detailData,
-    detailLoading,
-    fetchDetails,
-  ]);
+  // Le listing embarque les blocs (texte et etapes) sans les sorties d'outils :
+  // le detail complet n'est demande qu'a l'ouverture d'une etape.
 
   // Merge : si les details sont charges, on utilise leurs tool_steps/steps
   // (avec output complet) ; sinon on garde ceux du listing (output=null).
@@ -769,12 +732,14 @@ function ChatMessage({
           <MessageBlocks
             message={message}
             detailData={detailData}
+            onNeedDetails={fetchDetails}
             streaming={message.streaming}
           />
         ) : Array.isArray(toolSteps) && toolSteps.length > 0 ? (
           <MessageBlocks
             message={{ ...message, blocks: buildSyntheticBlocks(message, toolSteps) }}
             detailData={detailData}
+            onNeedDetails={fetchDetails}
             streaming={message.streaming}
           />
         ) : (message.content || message.streaming) ? (

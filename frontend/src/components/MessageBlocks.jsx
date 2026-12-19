@@ -85,7 +85,7 @@ function DiffView({ text }) {
 // Ligne compacte d'action de l'agent : icone selon le type, chemin ou commande
 // en couleur, coche verte, chevron pour deplier. Depliee, la sortie s'affiche
 // en diff (numeros de ligne, retraits rouges, ajouts verts) ou en texte brut.
-function ToolEntry({ call, output, messageId, stamp }) {
+function ToolEntry({ call, output, messageId, stamp, onNeedDetails }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedMeta, setCopiedMeta] = useState(false);
@@ -139,7 +139,11 @@ function ToolEntry({ call, output, messageId, stamp }) {
     <div className="qf-act" data-testid={`tool-entry-${messageId}-${seq}`}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          // Sortie omise du listing : chargee a la premiere ouverture.
+          if (!open && (out == null || output?.output_omitted)) onNeedDetails?.();
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
         data-testid={`tool-toggle-${messageId}-${seq}`}
         className="qf-row flex w-full items-center gap-2.5 rounded-[11px] border border-[#2a2f6e] bg-[rgba(10,23,71,.72)] px-3 py-2.5 text-left"
@@ -256,7 +260,7 @@ function pairBlocks(sorted) {
   return items;
 }
 
-export default function MessageBlocks({ message, detailData, streaming = false }) {
+export default function MessageBlocks({ message, detailData, onNeedDetails, streaming = false }) {
   // Les details (charges paresseusement) peuvent completer un message dont le
   // listing n'embarque pas `blocks` ; on prefere le detail s'il est present.
   const blocks = detailData?.blocks ?? message.blocks;
@@ -292,6 +296,7 @@ export default function MessageBlocks({ message, detailData, streaming = false }
               call={item.call}
               output={item.output}
               messageId={message.id}
+              onNeedDetails={onNeedDetails}
               stamp={
                 formatStamp(item.call?.at || item.output?.at) || messageStamp
               }

@@ -247,8 +247,8 @@ def test_run_generation_text_only_without_start_event_still_persists_block():
     assert msg["blocks"][0]["text"] == msg["content"] == "Réponse directe sans outil."
 
 
-def test_build_messages_pipeline_exposes_blocks_count_and_drops_blocks():
-    """Etape 5 : le listing expose blocks_count, jamais blocks[] complet."""
+def test_build_messages_pipeline_exposes_blocks_count_and_keeps_blocks():
+    """Le listing expose blocks_count et garde blocks[] (sorties retirees en Python)."""
     flt = {"conversation_id": "c1"}
     pipeline = server._build_messages_pipeline(flt, limit=10)
 
@@ -264,7 +264,7 @@ def test_build_messages_pipeline_exposes_blocks_count_and_drops_blocks():
     assert set_stage["blocks_count"] == {"$size": {"$ifNull": ["$blocks", []]}}
 
     unset = pipeline[4]["$unset"]
-    assert "blocks" in unset
+    assert "blocks" not in unset
     assert "image_b64" in unset
     assert "file_text" in unset
     assert "images_b64" in unset
@@ -307,8 +307,8 @@ def _run_pipeline(docs, pipeline):
     return out
 
 
-def test_listing_pipeline_semantics_blocks_count_and_no_blocks():
-    """Comportement reel du pipeline : blocks_count = len(blocks), blocks absent."""
+def test_listing_pipeline_semantics_blocks_count_and_blocks():
+    """Comportement reel du pipeline : blocks_count = len(blocks), blocks present."""
     docs = [
         {
             "_id": "id1",
@@ -333,7 +333,7 @@ def test_listing_pipeline_semantics_blocks_count_and_no_blocks():
 
     # Tri desc : le plus recent (blocks) d'abord.
     assert out[0]["blocks_count"] == 2
-    assert "blocks" not in out[0]
+    assert len(out[0]["blocks"]) == 2
     assert out[0]["content"] == "hello"
 
     # Ancien message sans blocks -> blocks_count == 0 (fallback binaire).
