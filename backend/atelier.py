@@ -23,7 +23,7 @@ from agent_sandbox import (
 # Sondes HTTP locales : (id, libelle, url)
 PROBES = (
     ("router9", "9Router", "http://127.0.0.1:20128/v1/models"),
-    ("headroom", "Headroom", "http://127.0.0.1:8787/"),
+    ("headroom", "Headroom", "http://localhost:8787/health"),
 )
 PROBE_TIMEOUT = 3.0
 
