@@ -19,3 +19,8 @@
 - **Intention** : empêcher un poll /messages parti avant finalisation d'écraser en mémoire la réponse finale déjà reçue par SSE.
 - **Friction** : le reconcileur fusionnait par id et laissait la version serveur vide gagner sur le contenu affiché.
 - **Suite** : garde-fou `old.content && !m.content` ajouté dans reconcileMessages, build Vite vérifié OK.
+
+## 2026-12-20 — Menu « Modèles » dans le bouton +
+- **Intention** : retirer l'affichage provider/modèle de l'Atelier, créer un menu cascade « Modèles » sous « Forker ce chat » (providers → modèles), synchronisé avec les sélecteurs du dock.
+- **Friction** : composant Atelier = `hub/AtelierPanel.jsx` (pas AtelierStatus), et le bloc provider/modèle y était lecture seule (affichage, pas sélecteur).
+- **Suite** : réutilisé handleProviderChange/handleModelChange + état `modelsSub`, build Vite OK.

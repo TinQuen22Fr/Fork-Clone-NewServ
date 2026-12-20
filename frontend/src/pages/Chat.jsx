@@ -191,6 +191,9 @@ export default function Chat() {
   });
   const [dragging, setDragging] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
+  // Sous-menu « Modèles » du menu « + » : null = replié, "" = liste des
+  // providers ouverte, "<id>" = liste des modèles de ce provider ouverte.
+  const [modelsSub, setModelsSub] = useState(null);
   const [githubOpen, setGithubOpen] = useState(false);
   const [forking, setForking] = useState(false);
   const [projectUrls, setProjectUrls] = useState({});
@@ -1919,7 +1922,12 @@ const BOTTOM_TOLERANCE_PX = 8;
                 <div className="relative flex-shrink-0">
                   <button
                     type="button"
-                    onClick={() => setPlusOpen((v) => !v)}
+                    onClick={() =>
+                      setPlusOpen((v) => {
+                        if (v) setModelsSub(null);
+                        return !v;
+                      })
+                    }
                     className={`qf-icon-btn ${plusOpen ? "is-on" : ""}`}
                     title="Outils : fichier, GitHub, fork"
                     aria-label="Outils : fichier, GitHub, fork"
@@ -1935,9 +1943,15 @@ const BOTTOM_TOLERANCE_PX = 8;
                         role="button"
                         tabIndex={-1}
                         aria-label="Fermer le menu"
-                        onClick={() => setPlusOpen(false)}
+                        onClick={() => {
+                          setPlusOpen(false);
+                          setModelsSub(null);
+                        }}
                         onKeyDown={(e) => {
-                          if (e.key === "Escape" || e.key === "Enter") setPlusOpen(false);
+                          if (e.key === "Escape" || e.key === "Enter") {
+                            setPlusOpen(false);
+                            setModelsSub(null);
+                          }
                         }}
                         data-testid="plus-menu-backdrop"
                       />
@@ -1983,6 +1997,128 @@ const BOTTOM_TOLERANCE_PX = 8;
                           )}
                           Forker ce chat
                         </button>
+                        {/* Entree « Modeles » : ouvre a droite la liste des
+                            providers, puis a droite de celle-ci la liste des
+                            modeles du provider choisi. Memes handlers que les
+                            selecteurs du dock -> toute selection faite ici se
+                            reflete a l'identique dans provider-select /
+                            model-select, et reciproquement. */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            aria-haspopup="menu"
+                            aria-expanded={modelsSub !== null}
+                            onClick={() =>
+                              setModelsSub((s) => (s === null ? "" : null))
+                            }
+                            className="qf-menu-item"
+                            data-testid="menu-models"
+                          >
+                            <Cpu style={{ color: "#27d5f6" }} />
+                            Modèles
+                          </button>
+                          {modelsSub !== null && (
+                            <div
+                              className="qf-menu qf-menu--scroll"
+                              role="menu"
+                              aria-label="Fournisseurs"
+                              data-testid="menu-models-providers"
+                              style={{
+                                bottom: "auto",
+                                top: -1,
+                                left: "calc(100% + 11px)",
+                                width: 220,
+                              }}
+                            >
+                              <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={provider === "auto"}
+                                onClick={() => {
+                                  handleProviderChange("auto");
+                                  setModelsSub("auto");
+                                }}
+                                className={`qf-menu-item qf-menu-item--opt ${
+                                  provider === "auto" ? "is-active" : ""
+                                }`}
+                                data-testid="menu-models-provider-auto"
+                              >
+                                Auto
+                              </button>
+                              {models.map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-checked={provider === m.id}
+                                  onClick={() => {
+                                    handleProviderChange(m.id);
+                                    setModelsSub(m.id);
+                                  }}
+                                  className={`qf-menu-item qf-menu-item--opt ${
+                                    provider === m.id ? "is-active" : ""
+                                  }`}
+                                  data-testid={`menu-models-provider-${m.id}`}
+                                >
+                                  {m.label}
+                                  {m.available === false ? " (non configuré)" : ""}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {/* Troisieme niveau : modeles du provider deplie. */}
+                          {modelsSub &&
+                            (() => {
+                              const prov = models.find((m) => m.id === modelsSub);
+                              const list = Array.isArray(prov?.models)
+                                ? prov.models
+                                : [];
+                              if (!list.length) return null;
+                              return (
+                                <div
+                                  className="qf-menu qf-menu--scroll"
+                                  role="menu"
+                                  aria-label="Modèles"
+                                  data-testid="menu-models-list"
+                                  style={{
+                                    bottom: "auto",
+                                    top: -1,
+                                    left: "calc(200% + 22px)",
+                                    width: 240,
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitemradio"
+                                    aria-checked={!modelOverride}
+                                    onClick={() => handleModelChange("")}
+                                    className={`qf-menu-item qf-menu-item--opt ${
+                                      !modelOverride ? "is-active" : ""
+                                    }`}
+                                    data-testid="menu-models-default"
+                                  >
+                                    défaut ({prov?.model})
+                                  </button>
+                                  {list.map((mdl) => (
+                                    <button
+                                      key={mdl}
+                                      type="button"
+                                      role="menuitemradio"
+                                      aria-checked={modelOverride === mdl}
+                                      onClick={() => handleModelChange(mdl)}
+                                      className={`qf-menu-item qf-menu-item--opt ${
+                                        modelOverride === mdl ? "is-active" : ""
+                                      }`}
+                                      data-testid={`menu-models-model-${mdl}`}
+                                    >
+                                      {mdl}
+                                    </button>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+                        </div>
                         {/* Quatrieme entree : VoicePicker reutilise tel quel.
                             Son propre bouton sert d'icone ; la rangee entiere
                             le declenche. Son menu est repositionne en CSS a
