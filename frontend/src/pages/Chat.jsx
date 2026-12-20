@@ -1090,7 +1090,7 @@ const BOTTOM_TOLERANCE_PX = 8;
             // Fin de flux explicite (Brique B) : le tour est clos cote serveur.
             // On fige l'affichage et on empeche toute resynchronisation.
             terminalRef.current = true;
-            resetStream();
+            if (!getStreamHasContent()) resetStream();
           }
         },
       });
@@ -1191,7 +1191,7 @@ const BOTTOM_TOLERANCE_PX = 8;
       }
     } finally {
       abortRef.current = null;
-      resetStream();
+      if (!getStreamHasContent()) resetStream();
       setSending(false);
       // La fin du flux local ne dit pas que le tour est fini : si la connexion
       // a ete coupee pendant que le serveur travaillait, `sending` retombe a
