@@ -65,10 +65,10 @@ from skills_loader import (
     WRITE_TOOLS as SKILL_WRITE_TOOLS,
 )
 
-_current_provider: ContextVar[str] = ContextVar("current_provider", default="claude")
+_current_provider: ContextVar[str] = ContextVar("current_provider", default="")
 
 def set_current_provider(pid: str):
-    _current_provider.set(pid or "claude")
+    _current_provider.set(pid or "")
 
 # Version de Claude Code annoncee a Anthropic (user-agent). Les modeles recents
 # refusent les versions trop anciennes ("version X or newer is required").
@@ -409,7 +409,7 @@ class Settings:
 
         # --- OpenCode Zen / Go (passerelle compatible OpenAI) ---
         self.opencode_base_url: str = _env(
-            "OPENCODE_BASE_URL", "https://opencode.ai/zen/go/v1"
+            "OPENCODE_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
         ).rstrip("/")
         self.opencode_api_key: str = _env("OPENCODE_API_KEY")
         self.opencode_model: str = _env("OPENCODE_MODEL", "deepseek-v4-flash")
@@ -417,6 +417,18 @@ class Settings:
             "OPENCODE_FALLBACK_MODEL", "glm-5.3-flash"
         )
         self.opencode_timeout: float = float(_env("OPENCODE_TIMEOUT", "180"))
+        # Base Anthropic (/messages) : OpenCode a separe les transports. Par
+        # defaut, elle est derivee de OPENCODE_BASE_URL en remplacant le dernier
+        # segment "openai" par "anthropic" (ex. .../openai/v1 -> .../anthropic/v1).
+        # Reglable explicitement si le routage de l'abonnement differe.
+        self.opencode_anthropic_base_url: str = _env(
+            "OPENCODE_ANTHROPIC_BASE_URL", ""
+        ).rstrip("/")
+        # Endpoint /usage : toujours servi par la passerelle historique
+        # (/zen/go/v1), meme quand OPENCODE_BASE_URL pointe vers /inference/...
+        self.opencode_usage_base_url: str = _env(
+            "OPENCODE_USAGE_BASE_URL", "https://opencode.ai/zen/go/v1"
+        ).rstrip("/")
         # OpenCode Go exige un User-Agent identifiable (pas un nom de lib HTTP).
         self.opencode_user_agent: str = _env(
             "OPENCODE_USER_AGENT", "claude-unchained-forge/1.0"
@@ -479,6 +491,9 @@ class Settings:
             "PREVIEW_DOMAIN_SUFFIX_PREVIOUS", ""
         ).strip().strip(".")
         self.preview_port_base: int = int(_env("PREVIEW_PORT_BASE", "8090"))
+        # Chaque projet full-stack utilise aussi preview_port + 100 pour son API.
+        # Le wrapper autorise cette plage derivee ; conserver une marge de 100
+        # evite d'attribuer un port API hors plage au premier projet.
         self.preview_port_max: int = int(_env("PREVIEW_PORT_MAX", "8189"))
         # Regeneration automatique de la map Nginx des sous-domaines de preview.
         self.preview_map_auto_refresh: bool = _env(
@@ -907,6 +922,10 @@ CLAUDE_CODE_IDENTITY = "You are Claude Code, Anthropic's official CLI for Claude
 
 # --- Tool Calling (capacités agentiques) ---------------------------------
 MAX_TOOL_ITERS = int(os.environ.get("MAX_TOOL_ITERS", "60"))  # garde-fou contre les boucles d'outils infinies
+# Garde anti-boucle de generation : une ligne d'au moins REPEAT_MIN_CHARS
+# caracteres repetee REPEAT_LIMIT fois dans un meme tour arrete le flux.
+REPEAT_MIN_CHARS = 40
+REPEAT_LIMIT = 4
 
 # Etapes autonomes : une fois une etape validee (outils executes), on
 # tronque ses sorties brutes pour ne pas saturer la fenetre de contexte
@@ -3151,6 +3170,11 @@ async def _stream_openai_turn(
     """
     content = ""
     tool_calls: dict[int, dict] = {}
+    # Garde anti-boucle : une meme ligne longue repetee REPEAT_LIMIT fois
+    # dans le tour signale une boucle de generation du modele.
+    line_counts: dict[str, int] = {}
+    partial = ""
+    looped = False
     async with http.stream("POST", url, json=payload, headers=headers) as resp:
         if resp.status_code >= 400:
             body = (await resp.aread()).decode("utf-8", "replace")
@@ -3166,6 +3190,20 @@ async def _stream_openai_turn(
                 if piece:
                     content += piece
                     yield {"delta": piece}
+                    partial += piece
+                    *done_lines, partial = partial.split("\n")
+                    for line in done_lines:
+                        key = line.strip()
+                        if len(key) < REPEAT_MIN_CHARS:
+                            continue
+                        line_counts[key] = line_counts.get(key, 0) + 1
+                        if line_counts[key] >= REPEAT_LIMIT:
+                            looped = True
+                            break
+                    if looped:
+                        break
+                if looped:
+                    break
                 for tc in delta.get("tool_calls") or []:
                     idx = tc.get("index", 0)
                     slot = tool_calls.setdefault(idx, {"id": "", "name": "", "arguments": ""})
@@ -3177,7 +3215,15 @@ async def _stream_openai_turn(
                     if fn.get("arguments"):
                         slot["arguments"] += fn["arguments"]
     ordered = [tool_calls[k] for k in sorted(tool_calls)]
-    yield {"final": {"content": content, "tool_calls": ordered}}
+    if looped:
+        # Boucle de generation detectee : on ne relance aucun outil.
+        yield {"delta": (
+            "\n\n⚠️ Le modèle répète la même phrase en boucle ; "
+            "génération interrompue."
+        )}
+        yield {"final": {"content": content, "tool_calls": [], "looped": True}}
+        return
+    yield {"final": {"content": content, "tool_calls": ordered, "looped": False}}
 
 
 async def _stream_openai_compat(
@@ -3228,6 +3274,8 @@ async def _stream_openai_compat(
                     yield item
                 else:
                     final = item["final"]
+            if final and final.get("looped"):
+                return
             if not final or not final["tool_calls"]:
                 if (
                     final and had_tools
@@ -3268,6 +3316,11 @@ async def _stream_openai_compat(
                     "content": output,
                 })
             messages.extend(_image_followup(shots))
+        else:
+            yield {"delta": (
+                f"\n\n⚠️ Trop d'étapes d'outils ({MAX_TOOL_ITERS}) : "
+                "réponse non finalisée."
+            )}
 
 
 def _estimate_tokens(messages: list[dict]) -> int:
@@ -3607,7 +3660,9 @@ async def generate_ai_response(
     Retourne (texte, tool_steps, meta) ou meta trace le provider/modele ayant
     reellement repondu et l'historique des tentatives.
     """
-    requested = provider if provider in PROVIDER_IDS or provider == "auto" else "claude"
+    if provider not in PROVIDER_IDS and provider != "auto":
+        raise HTTPException(status_code=400, detail=f"provider invalide: {provider}")
+    requested = provider
     chain = _build_chain(requested, prompt=text, has_image=bool(images))
     single = len(chain) == 1  # choix explicite : aucune bascule, erreur brute renvoyee
     attempts: list[dict] = []
@@ -4299,9 +4354,36 @@ async def _generate_ollama_cloud(
     )
 
 
+def _opencode_base_for(transport: str) -> str:
+    """Base a utiliser pour un transport OpenCode.
+
+    OpenCode a separe ses transports : /chat/completions et /responses sont
+    sous la base OpenAI (OPENCODE_BASE_URL), tandis que /messages (format
+    Anthropic, modeles minimax-*/qwen3.*) est sous une base dediee. Quand
+    OPENCODE_ANTHROPIC_BASE_URL n'est pas regle, on la derive de
+    OPENCODE_BASE_URL en substituant le dernier segment "openai" par
+    "anthropic".
+    """
+    if transport == "messages":
+        anthropic = settings.opencode_anthropic_base_url
+        if anthropic:
+            return anthropic
+        base = settings.opencode_base_url or ""
+        # Remplace la DERNIERE occurrence du segment "openai" par "anthropic",
+        # pas seulement le dernier segment : OPENCODE_BASE_URL se termine par
+        # ".../inference/go/openai/v1", il faut donc produire
+        # ".../inference/go/anthropic/v1".
+        segs = base.rstrip("/").split("/")
+        for i in range(len(segs) - 1, -1, -1):
+            if segs[i].lower() == "openai":
+                segs[i] = "anthropic"
+                break
+        return "/".join(segs)
+    return settings.opencode_base_url
+
+
 def _opencode_transport(model: str) -> str:
     """
-    OpenCode expose trois familles d'endpoints selon le modele :
     - /chat/completions (format OpenAI) : deepseek, glm, kimi, mimo, hy, grok...
     - /messages         (format Anthropic) : minimax-*, qwen3.*
     - /responses        (OpenAI Responses) : gpt-5.6-luna, muse-spark-*
@@ -4590,7 +4672,7 @@ async def _generate_opencode(
                             model_name, transport, iteration,
                         )
                         resp = await http.post(
-                            f"{settings.opencode_base_url}{path}",
+                            f"{_opencode_base_for(transport)}{path}",
                             json=payload,
                             headers=headers,
                         )
@@ -5247,7 +5329,7 @@ async def _stream_opencode(
                 payload["stream"] = True
                 final = None
                 async for item in _stream_anthropic_turn(
-                    http, f"{settings.opencode_base_url}{path}", headers, payload
+                    http, f"{_opencode_base_for('messages')}{path}", headers, payload
                 ):
                     if "delta" in item:
                         yield item
@@ -5296,7 +5378,7 @@ async def _stream_opencode(
             payload["stream"] = True
             final = None
             async for item in _stream_openai_turn(
-                http, f"{settings.opencode_base_url}{path}", headers, payload
+                http, f"{_opencode_base_for('chat')}{path}", headers, payload
             ):
                 if "delta" in item:
                     yield item
@@ -5425,7 +5507,10 @@ async def stream_ai_response(
     n'a ete emis : une fois des mots envoyes au client, on ne peut plus repartir
     de zero, l'erreur est donc remontee telle quelle.
     """
-    requested = provider if provider in PROVIDER_IDS or provider == "auto" else "claude"
+    if provider not in PROVIDER_IDS and provider != "auto":
+        yield {"type": "error", "detail": f"provider invalide: {provider}"}
+        return
+    requested = provider
     chain = _build_chain(requested, prompt=text, has_image=bool(images))
     single = len(chain) == 1  # choix explicite : aucune bascule, erreur brute renvoyee
     attempts: list[dict] = []
@@ -7398,7 +7483,7 @@ async def opencode_usage(current_user: dict = Depends(get_current_user)):
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as http:
             resp = await http.get(
-                f"{settings.opencode_base_url}/usage",
+                f"{settings.opencode_usage_base_url}/usage",
                 headers={
                     "Authorization": f"Bearer {settings.opencode_api_key}",
                     "User-Agent": settings.opencode_user_agent,

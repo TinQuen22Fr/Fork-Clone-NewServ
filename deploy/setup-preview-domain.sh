@@ -79,8 +79,12 @@ try:
     for doc in db.projects.find({}, {"name": 1, "preview_port": 1}):
         name, port = doc.get("name"), doc.get("preview_port")
         if name and port and re.fullmatch(r"[A-Za-z0-9._-]+", str(name)):
-            lines.append(f"    {name} {port};")
-            api_lines.append(f"    {name} {port + offset};")
+            # Les DNS et la regex Nginx normalisent les hostnames en minuscules.
+            # La map Nginx est sensible a la casse : une cle Mongo comme
+            # "Fork-Clone" doit donc etre indexee sous "fork-clone".
+            key = str(name).lower()
+            lines.append(f"    {key} {port};")
+            api_lines.append(f"    {key} {port + offset};")
 except Exception as e:  # noqa: BLE001
     print(f"  /!\\ Mongo illisible ({e}) : map vide, previews en 502", file=sys.stderr)
 
