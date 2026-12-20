@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-20T00:38:08.464900+00:00
+# Dernière mise à jour : 2026-12-20T17:36:31.808457+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 29424f3 fix(atelier): use localhost:8787/health for Headroom status check.
+- Git : branche vibecoding-newserv, dernier commit 22a7fef fix(atelier): utilise localhost:8787/health pour le healthcheck Headroom.
 - Arborescence (extrait) :
   .mongodb/
   .mongodb/mongosh/
@@ -28,8 +28,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-18T02_28_21_011Z-debug-0.log
-  .npm/_logs/2026-12-18T02_29_28_123Z-debug-0.log
   .npm/_logs/2026-12-18T15_36_03_168Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_14_560Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_40_862Z-debug-0.log
@@ -39,6 +37,8 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-18T18_44_31_885Z-debug-0.log
   .npm/_logs/2026-12-19T02_25_29_961Z-debug-0.log
   .npm/_logs/2026-12-19T22_06_05_301Z-debug-0.log
+  .npm/_logs/2026-12-20T01_10_02_356Z-debug-0.log
+  .npm/_logs/2026-12-20T01_48_03_445Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/
@@ -66,42 +66,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   backend/tests/test_kokoro_optional.py
   backend/tests/test_models_parallel.py
   backend/tests/test_ordered_blocks.py
-- Journal des boucles (vibes.md, plus recentes en dernier) :
-  # Journal des boucles
-  
-  ## 2026-12-19 — Previews non chargees
-  - **Intention** : corriger la cause versionnee du 503 des previews et verifier les scripts de deploiement sans lancer de preview.
-  - **Friction** : aucune connexion a la production ; la map Nginx et le service systemd ont ete audites par lecture. La configuration systemd necessite l'execution de `upgrade.sh` pour etre appliquee sur le serveur.
-  - **Suite** : deployer le correctif, recharger l'unite systemd, regenerer la map Nginx puis consulter les logs de demarrage.
-  
-  ## 2026-12-19 — Diagnostic du chargement des previews
-  - **Intention** : inspecter le flux de démarrage et de déploiement des previews sans lancer la prévisualisation, puis identifier la cause du non-chargement.
-  - **Friction** : aucune observation serveur de production disponible dans la sandbox ; les scripts et le runtime doivent être confrontés par lecture et tests locaux.
-  - **Suite** : lire les routes preview, `preview_runtime.py` et les scripts de déploiement avant toute modification.
-  
-  - **Intention** : reprendre la refonte interrompue — une route et un fichier de page par ecran (`/login`, `/`, `/chat`, `/compte`), coquille `layouts/AppShell` qui monte `HubHeader` une seule fois, contenu dessous via `<Outlet/>`.
-  - **Friction** : la route `/compte` pointait sur `pages/Account.jsx` inexistant (build casse) ; venv backend absent et `dotenv` manquant, donc tests backend non lançables ; aucune preview, donc zero verification visuelle.
-  - **Suite** : point 2 — fusion dans le header permanent des elements restants de l'ancienne barre de session.
-  
-  ## 2026-12-12 — Header : contenu (point 2) et bloc marque (point 3)
-  - **Intention** : auditer ChatSessionBar contre l'ancien ChatHeader, retirer les jauges de quotas, repartir session/permanent, et confirmer la marque logo 40x40 sans encadre.
-  - **Friction** : aucune preview, donc ni le passage a la ligne sous 1024 px ni l'absence de debordement sur une ligne en 1440 px ne sont constates. `// active session` remis mais masque sous xl pour ne pas pousser le titre.
-  - **Suite** : point 4, filtrage reel des onglets projets (openProjects derive des conversations).
-  
-  ## 2026-12-11 — Refonte navigation, points 4/5/6
-  - **Intention** : onglets limités aux projets ouverts, hero fluide, atelier.py monté et suivi.
-  - **Friction** : aucune vérification visuelle (pas de preview). `--qf-hero-h` et `clamp()` non constatés à l'écran.
-  - **Suite** : revoir le contenu interne du chat (annoncé « plus tard »).
-  
-  ## 2026-12-12 — Résumé de l'historique de conversation (Architecture & Navigation Coquille)
-  - **Intention** : Fusionner et condenser l'historique complet des échanges (Navigation & Coquille, Hub V2, Point 1 d'architecture).
-  - **Friction** : Tests backend non exécutables (venv/dotenv manquants) ; aucune vérification visuelle (preview indisponible).
-  - **Suite** : Restituer le compte rendu condensé à l'utilisateur.
-  
-  ## 2026-12-18 — Plan de refonte de l'état de session
-  - **Intention** : cartographier les quatre causes (onglets en mémoire dans `ShellContext` l.22, cinq clés globales dans `Chat.jsx` l.103-177, `ProtectedRoute` qui démonte sur `user === null` dans `App.jsx` l.33, remontage par `key={project}`) et produire `plans/etat-session.md` en 10 étapes commitables.
-  - **Friction** : aucun endpoint backend de préférences ni d'état d'interface (`grep ui_state|/session|preferences` vide) — la persistance reste navigateur, à confirmer. Deux points laissés à trancher : le rattachement des anciennes valeurs globales à un projet lors de la migration (elles n'ont pas de projet d'origine), et le sort de `chatSlot`, publié par `Chat` mais reçu `null` par le header. Vérification du rendu impossible : ni vitest, ni jsdom, Chromium Playwright absent.
-  - **Suite** : décision de l'utilisateur sur les deux points ouverts, puis exécution par un agent d'écriture — étape 8 (revalidation sans démontage) en premier commit isolé : plus gros risque de régression, et candidat le plus probable au symptôme d'onglet vide resté inexpliqué.
 - Faits memorises (les plus importants d'abord) :
   [regle] CE QU'IL FAUT 1.
   [regle] Si elle ne l'est pas, dis-le moi et n'enchaîne pas.
@@ -110,4 +74,36 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   [regle] RÈGLE DE PERSISTANCE OBLIGATOIRE : le fichier AUDIT_SECURITE.md à la racine du projet est la base de référence exclusive de tout audit.
   [regle] Depuis, on ne peut plus arrêter un conteneur à la main : il faut attendre son expiration.
   [regle] Tu n'adaptes pas, tu n'améliores pas, tu ne remplaces pas une consigne par ce qui te semble mieux.
-  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le sign
+  [regle] Si une consigne te paraît incomplète, contradictoire, ou si elle casse quelque chose, tu ne tranches pas tout seul : tu fais le reste et tu me le signales dans ton rapport.
+  [regle] # Copier en .env et remplir. Ne jamais committer le .env réel.
+  [regle] # --- OBLIGATOIRE : sécurité JWT -------------------------------------------
+  [regle] # --- OBLIGATOIRE : base de données ----------------------------------------
+  [regle] 26:- Si HEAD ne touche que des fichiers exclus ou de métadonnées, remonter l'historique récent (`git log`) sur les fichiers applicatifs (`backend/`, `frontend/`, `agents/`, `deploy/`) et auditer le travail réel de la branche. Ne jamais conclure sur un diff vide ou exclu.
+  [regle] Le premier annule la consigne précédente sur les vignettes.
+  [regle] Finitions du voyant de l'atelier, à traiter en une passe.
+  [regle] Constaté : après un scan montrant tout en vert, le voyant repasse au rouge tout seul, et il faut recliquer sur le bouton pour qu'il redevienne vert.
+  [regle] La redirection doit être précédée d'un séparateur,
+  [regle] accepter un descripteur numérique et le mode ajout (>>), et ne pas être
+  [regle] b) Ne pas analyser le contenu des heredocs : ce n'est pas du shell.
+  [regle] - Ne pas confondre avec la bannière d'absence (statusTurns), qui peut garder
+  [regle] valeur prend activeId à chaque étape et pourquoi elle ne mène pas au
+  [regle] Ne pas lancer la prévisualisation.
+  [regle] ne commites toujours rien.
+  [regle] ea.int.apis.emergentagent.com avec un JOB_ID qui ne nous concerne pas.
+  [regle] 384:# ROUTER9_API_KEY et ROUTER9_MODEL : clé obligatoire, modèle vide = découverte auto via GET /v1/models.
+  [regle] - À chaque boucle (analyse → modification → vérification), consigner 3 puces dans `vibes.md` :
+  [regle] - Tu consignes tes résultats dans `test_result.md`, en respectant le bloc de protocole et les champs `implemented`, `working`, `file`, `stuck_count`, `priority`, `needs_retesting` et `status_history`.
+  [regle] # tronque ses sorties brutes pour ne pas saturer la fenetre de contexte
+  [regle] Dans skills/vibe-tester/SKILL.md, l'agent consigne ses résultats dans
+  [regle] des dormants sans y toucher : on les fera dans une passe séparée.
+  [regle] Il faut l'appliquer aussi aux sorties d'outil de la conversation.
+  [regle] frontend/src/pages/Login.jsx, ligne 54 : la div racine passe de
+  [regle] CONSTAT Au premier clic sur une pastille, le menu apparaît à une position fausse.
+  [regle] Teste mentalement les trois cas avant de conclure : premier clic sur une pastille du dialogue, premier clic sur une pastille du dock, et réouverture après avoir fermé par clic extérieur.
+  [regle] CE QU'IL FAUT, piste B .qf-send
+  [regle] Ce qu'il faut : le cadre de saisie et le pied de page descendent, le pied de page vient quasiment au ras du bas.
+  [regle] C'est ce qu'il faut corriger.
+  [regle] vaut mieux ne pas y toucher, dis-le-moi plutôt que de faire au hasard.
+  [regle] Ce qu'il faut, conforme à la maquette : - le fond de la superposition passe de bg-black/80 à rgba(5,3,12,.82) ;
+  [regle] - le trombone passe en magenta #f800e3, trait fin ;
+  [regle] Ce qu'il faut, conforme à la maquette : - bordure fine de 1 px #2a2f6e, coins arrondis de 11 px, fond

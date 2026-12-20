@@ -8,7 +8,7 @@
  * Voir le fichier LICENSE ou <https://www.gnu.org/licenses/>.
  */
 
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -20,10 +20,10 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteRing from "@/components/RouteRing";
 import { Toaster } from "@/components/ui/sonner";
 
-const Login = lazy(() => import("@/pages/Login"));
-const Hub = lazy(() => import("@/pages/Hub"));
-const Chat = lazy(() => import("@/pages/Chat"));
-const Account = lazy(() => import("@/pages/Account"));
+import Login from "@/pages/Login";
+import Hub from "@/pages/Hub";
+import Chat from "@/pages/Chat";
+import Account from "@/pages/Account";
 
 function RouteFallback() {
   return <RouteRing />;

@@ -433,14 +433,6 @@ export default function Chat() {
   // `fetchStatusTurns` porte son propre cooldown (15 s), donc une interrogation
   // reelle du serveur toutes les 16 s au plus. Le rechargement des messages,
   // lui, ne se declenche que lorsqu'un tour tourne effectivement.
-  useEffect(() => {
-    const iv = setInterval(() => {
-      fetchStatusTurns();
-      if (runningTurns.length && activeId) loadMessages(activeId);
-    }, 8000);
-    return () => clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runningTurns.length, activeId]);
 
   // Suivi du bas de conversation. Par defaut la vue reste collee au bas et
   // suit tout ce qui arrive : messages, fragments de reponse, lignes d'action.
@@ -605,7 +597,7 @@ export default function Chat() {
   // 1ere page volontairement courte : c'est le rendu Markdown de chaque message
   // (et non le reseau) qui coute le plus a l'ouverture. Les pages suivantes
   // (bouton "anciens messages") restent a 150.
-  const MESSAGES_FIRST_PAGE = 60;
+  const MESSAGES_FIRST_PAGE = 10;
   const MESSAGES_PAGE = 150;
 // Tolerance pour considerer qu'on est "en bas" : un defilement fluide ne
 // s'arrete jamais au pixel pres.

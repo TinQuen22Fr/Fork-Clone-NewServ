@@ -26,7 +26,16 @@ export default function LiveMessage({
   onRollbackStep,
 }) {
   const streamingMessage = useStreamingMessage({ provider, model });
-  const message = persistedMessage || streamingMessage;
+  // Tant que le flux produit du contenu, l'affichage suit le store de
+  // streaming, PAS le document "running" (encore vide) que le poll /messages
+  // peut deja avoir insere en base. Sans cela, a chaque poll (8 s) le texte en
+  // cours de generation "sautait" : le LiveMessage basculait du store vers le
+  // document persiste encore vide.
+  const hasStreamContent =
+    Array.isArray(streamingMessage?.blocks) && streamingMessage.blocks.length > 0;
+  const message = hasStreamContent
+    ? streamingMessage
+    : persistedMessage || streamingMessage;
 
   return (
     <ChatMessage

@@ -9,3 +9,13 @@
 - **Intention** : inspecter le flux de démarrage et de déploiement des previews sans lancer la prévisualisation, puis identifier la cause du non-chargement.
 - **Friction** : aucune observation serveur de production disponible dans la sandbox ; les scripts et le runtime doivent être confrontés par lecture et tests locaux.
 - **Suite** : lire les routes preview, `preview_runtime.py` et les scripts de déploiement avant toute modification.
+
+## 2026-12-19 — Saut d'affichage des réponses en cours de génération
+- **Intention** : corriger le "saut" des réponses (le texte s'affiche puis disparaît, récupérable seulement par Ctrl+Shift+R).
+- **Friction** : la cause exacte n'est pas reproductible en sandbox (pas de tour réel) ; diagnostic par lecture du flux SSE + poll /messages.
+- **Suite** : appliquer les deux correctifs (LiveMessage suit le store tant que le flux produit ; `done` remplace par id au lieu d'ajouter), build vérifié OK.
+
+## 2026-12-19 — Saut d'affichage (troisième cause)
+- **Intention** : empêcher un poll /messages parti avant finalisation d'écraser en mémoire la réponse finale déjà reçue par SSE.
+- **Friction** : le reconcileur fusionnait par id et laissait la version serveur vide gagner sur le contenu affiché.
+- **Suite** : garde-fou `old.content && !m.content` ajouté dans reconcileMessages, build Vite vérifié OK.

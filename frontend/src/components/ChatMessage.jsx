@@ -13,6 +13,7 @@ import api from "@/lib/api";
 import { speak, stopSpeech } from "@/lib/tts";
 import MarkdownBody from "@/components/MarkdownBody";
 import MessageBlocks from "@/components/MessageBlocks";
+import { enqueueDetail } from "@/lib/detailQueue";
 import { formatStamp } from "@/lib/formatStamp";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -229,14 +230,16 @@ function ChatMessage({
   const fetchDetails = useCallback(async () => {
     if (detailData || detailLoading) return;
     setDetailLoading(true);
-    try {
-      const { data } = await api.get(`/messages/${message.id}/details`);
-      setDetailData(data);
-    } catch {
-      // En cas d'echec, on laisse les output a null (texte « Chargement… » reste)
-    } finally {
-      setDetailLoading(false);
-    }
+    enqueueDetail(async () => {
+      try {
+        const { data } = await api.get(`/messages/${message.id}/details`);
+        setDetailData(data);
+      } catch {
+        // En cas d'echec, on laisse les output a null
+      } finally {
+        setDetailLoading(false);
+      }
+    });
   }, [message.id, detailData, detailLoading]);
 
   // Rendu par blocs ordonnes (style Emergent) : le listing retire `blocks[]`
@@ -768,8 +771,7 @@ function ChatMessage({
             3. Message texte seul (ou en cours de streaming texte) -> rendu
                markdown direct dans le cadre historique. */}
         {(Array.isArray(message.blocks) && message.blocks.length > 0) ||
-        (Array.isArray(detailData?.blocks) && detailData.blocks.length > 0) ||
-        ((message.blocks_count ?? 0) > 0 && detailLoading) ? (
+        (Array.isArray(detailData?.blocks) && detailData.blocks.length > 0) ? (
           <MessageBlocks
             message={message}
             detailData={detailData}
