@@ -24,3 +24,8 @@
 - **Intention** : retirer l'affichage provider/modèle de l'Atelier, créer un menu cascade « Modèles » sous « Forker ce chat » (providers → modèles), synchronisé avec les sélecteurs du dock.
 - **Friction** : composant Atelier = `hub/AtelierPanel.jsx` (pas AtelierStatus), et le bloc provider/modèle y était lecture seule (affichage, pas sélecteur).
 - **Suite** : réutilisé handleProviderChange/handleModelChange + état `modelsSub`, build Vite OK.
+
+## 2026-12-27 — Sous-menus « Modèles » coupés
+- **Intention** : aligner les listes fournisseurs et modèles sur le menu « + », sans rognage en bas.
+- **Friction** : ancrage sur la rangée « Modèles » (`relative`) au lieu du menu « + » ; rendu visuel non vérifié.
+- **Suite** : contrôle visuel par l'utilisateur.

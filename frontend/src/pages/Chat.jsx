@@ -2003,7 +2003,9 @@ const BOTTOM_TOLERANCE_PX = 8;
                             selecteurs du dock -> toute selection faite ici se
                             reflete a l'identique dans provider-select /
                             model-select, et reciproquement. */}
-                        <div className="relative">
+                        {/* Pas de `relative` ici : les sous-menus s'ancrent sur
+                            le menu « + », pas sur cette rangee. */}
+                        <div>
                           <button
                             type="button"
                             role="menuitem"
@@ -2020,16 +2022,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                           </button>
                           {modelsSub !== null && (
                             <div
-                              className="qf-menu qf-menu--scroll"
+                              className="qf-menu qf-menu--scroll qf-menu--sub"
                               role="menu"
                               aria-label="Fournisseurs"
                               data-testid="menu-models-providers"
-                              style={{
-                                bottom: "auto",
-                                top: -1,
-                                left: "calc(100% + 11px)",
-                                width: 220,
-                              }}
                             >
                               <button
                                 type="button"
@@ -2077,16 +2073,10 @@ const BOTTOM_TOLERANCE_PX = 8;
                               if (!list.length) return null;
                               return (
                                 <div
-                                  className="qf-menu qf-menu--scroll"
+                                  className="qf-menu qf-menu--scroll qf-menu--sub qf-menu--sub2"
                                   role="menu"
                                   aria-label="Modèles"
                                   data-testid="menu-models-list"
-                                  style={{
-                                    bottom: "auto",
-                                    top: -1,
-                                    left: "calc(200% + 22px)",
-                                    width: 240,
-                                  }}
                                 >
                                   <button
                                     type="button"

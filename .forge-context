@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-20T21:03:50.416910+00:00
+# Dernière mise à jour : 2026-12-27T15:28:34.454341+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit fb45822 Affichage des tours sans sondage, pages en chargement direct et détails de messages en file d'attente.
+- Git : branche vibecoding-newserv, dernier commit 57102bc Fin de tour : la réponse affichée n'est plus effacée à la clôture du flux.
 - Arborescence (extrait) :
   .mongodb/
   .mongodb/mongosh/

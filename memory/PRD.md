@@ -28,6 +28,10 @@ La conso est décomptée du forfait Pro/Max. Usage individuel/perso (instance mo
 - Vérifié: boot backend, login admin, création conversation, chat renvoie 503 propre tant que le jeton est absent.
 - Vérifié: frontend Vite rend la page login (port 3000) dans la preview.
 
+## Implémenté (2026-12-27) — Menu « Modèles » du bouton +
+- Cascade fournisseurs puis modèles, synchronisée avec les sélecteurs du dock ; bloc fournisseur/modèle retiré de l'Atelier.
+- Sous-menus ancrés sur le menu « + » : bords hauts alignés, hauteur bornée, défilement interne. Superposés sous 820 px.
+
 ## En attente
 - (rien de bloquant) Objectif principal atteint.
 
