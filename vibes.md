@@ -33,3 +33,8 @@
 - **Intention** : flèches haut/bas avec défilement suivi dans les listes du dock (`QfSelect`) et le menu « + ».
 - **Friction** : build Vite OK ; comportement clavier non testé en navigateur.
 - **Suite** : essai clavier par l'utilisateur.
+
+## 2026-12-27 — Bouton de rechargement hors de la pilule modèle
+- **Intention** : garder le bouton à droite du chevron, dans le cadre, quel que soit le nom du modèle.
+- **Friction** : `.qf-pill button` imposait `flex-shrink: 0` au bouton du nom ; rendu visuel non vérifié.
+- **Suite** : contrôle visuel par l'utilisateur.

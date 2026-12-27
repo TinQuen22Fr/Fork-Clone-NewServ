@@ -777,6 +777,11 @@
   outline: none;
   cursor: pointer;
 }
+/* Annule le flex-shrink: 0 de `.qf-pill button` : un nom long est abrege au
+   lieu de pousser le bouton de rechargement hors de la pilule. */
+.qf-pill .qf-select-btn {
+  flex-shrink: 1;
+}
 .qf-select-btn:focus-visible {
   outline: 1px solid #3b41a0;
   outline-offset: 3px;

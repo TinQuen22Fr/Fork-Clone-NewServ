@@ -32,6 +32,7 @@ La conso est décomptée du forfait Pro/Max. Usage individuel/perso (instance mo
 - Cascade fournisseurs puis modèles, synchronisée avec les sélecteurs du dock ; bloc fournisseur/modèle retiré de l'Atelier.
 - Sous-menus ancrés sur le menu « + » : bords hauts alignés, hauteur bornée, défilement interne. Superposés sous 820 px.
 - Navigation clavier : haut/bas avec défilement suivi (listes du dock et menu « + »), droite/gauche entre niveaux du menu « + », Entrée, Échap.
+- Sélecteur de modèle du dock : nom long abrégé, bouton de rechargement maintenu dans le cadre à droite du chevron.
 
 ## En attente
 - (rien de bloquant) Objectif principal atteint.
