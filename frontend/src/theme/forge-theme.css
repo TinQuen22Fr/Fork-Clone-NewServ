@@ -845,6 +845,16 @@
 .qf-menu-item--opt.is-hi {
   background: rgba(59, 65, 160, 0.35);
 }
+/* Une seule surbrillance : le survol suit is-hi, jamais un pointeur immobile. */
+.qf-menu--select .qf-menu-item--opt:hover:not(.is-hi):not(.is-active) {
+  background: transparent;
+}
+/* Navigation clavier du menu « + » et de ses sous-menus. */
+.qf-menu-item:focus-visible {
+  background: rgba(59, 65, 160, 0.35);
+  outline: 1px solid #27d5f6;
+  outline-offset: -1px;
+}
 .qf-menu-item--opt.is-active {
   background: rgba(248, 0, 227, 0.14);
   color: #e8e6f5;

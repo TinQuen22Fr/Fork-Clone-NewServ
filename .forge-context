@@ -1,10 +1,10 @@
 # Mémoire de contexte — généré automatiquement par The Forge
 # Ce fichier est un miroir lisible de la mémoire du Fetcher.
-# Dernière mise à jour : 2026-12-27T15:28:34.454341+00:00
+# Dernière mise à jour : 2026-12-27T15:44:02.606877+00:00
 
 MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
 - Ce bloc est fourni par le Fetcher de contexte de la Forge. Il resulte des captures automatiques faites a l'ouverture du projet et a chaque information importante. Fie-toi a lui au lieu de re-scanner.
-- Git : branche vibecoding-newserv, dernier commit 57102bc Fin de tour : la réponse affichée n'est plus effacée à la clôture du flux.
+- Git : branche vibecoding-newserv, dernier commit 5f95428 Menu « Modèles » du bouton + : sous-menus alignés et non coupés.
 - Arborescence (extrait) :
   .mongodb/
   .mongodb/mongosh/
@@ -28,7 +28,6 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_cacache/index-v5/
   .npm/_cacache/tmp/
   .npm/_logs/
-  .npm/_logs/2026-12-18T17_37_14_560Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_40_862Z-debug-0.log
   .npm/_logs/2026-12-18T17_37_54_152Z-debug-0.log
   .npm/_logs/2026-12-18T18_12_06_672Z-debug-0.log
@@ -39,6 +38,7 @@ MEMOIRE PERSISTANTE DU PROJET « Fork-Clone-NewServ-vibecoding-newserv » :
   .npm/_logs/2026-12-20T01_10_02_356Z-debug-0.log
   .npm/_logs/2026-12-20T01_48_03_445Z-debug-0.log
   .npm/_logs/2026-12-20T20_58_50_610Z-debug-0.log
+  .npm/_logs/2026-12-27T15_29_11_900Z-debug-0.log
   .npm/_update-notifier-last-checked
   PROJETS_AMELIORATIONS/
   PROJETS_AMELIORATIONS/En cours/

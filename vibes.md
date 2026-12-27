@@ -29,3 +29,7 @@
 - **Intention** : aligner les listes fournisseurs et modèles sur le menu « + », sans rognage en bas.
 - **Friction** : ancrage sur la rangée « Modèles » (`relative`) au lieu du menu « + » ; rendu visuel non vérifié.
 - **Suite** : contrôle visuel par l'utilisateur.
+## 2026-12-27 — Navigation clavier des menus
+- **Intention** : flèches haut/bas avec défilement suivi dans les listes du dock (`QfSelect`) et le menu « + ».
+- **Friction** : build Vite OK ; comportement clavier non testé en navigateur.
+- **Suite** : essai clavier par l'utilisateur.

@@ -124,6 +124,16 @@ function QfSelect({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const reveal = (i) =>
+    menuRef.current?.children[i]?.scrollIntoView({ block: "nearest" });
+
+  // A l'ouverture, une fois la hauteur du menu posee : valeur courante visible.
+  const placed = pos !== null;
+  useLayoutEffect(() => {
+    if (placed) reveal(selectedIndex);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placed]);
+
   const pick = (v) => {
     setOpen(false);
     onChange(v);
@@ -142,7 +152,10 @@ function QfSelect({
         return;
       }
       const step = e.key === "ArrowDown" ? 1 : -1;
-      setHi((i) => (i + step + options.length) % options.length);
+      if (!options.length) return;
+      const next = (hi + step + options.length) % options.length;
+      setHi(next);
+      reveal(next);
       return;
     }
     if (open && e.key === "Enter") {
@@ -197,7 +210,9 @@ function QfSelect({
                 type="button"
                 role="option"
                 aria-selected={o.v === value}
-                onMouseEnter={() => setHi(i)}
+                // mousemove et non mouseenter : le defilement au clavier sous un
+                // pointeur immobile ne doit pas voler la surbrillance.
+                onMouseMove={() => setHi(i)}
                 onClick={() => pick(o.v)}
                 className={`qf-menu-item qf-menu-item--opt${
                   o.v === value ? " is-active" : ""

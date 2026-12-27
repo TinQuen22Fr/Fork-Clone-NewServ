@@ -194,6 +194,75 @@ export default function Chat() {
   // Sous-menu « Modèles » du menu « + » : null = replié, "" = liste des
   // providers ouverte, "<id>" = liste des modèles de ce provider ouverte.
   const [modelsSub, setModelsSub] = useState(null);
+  const plusWrapRef = useRef(null);
+  // Focus sur l'entree cochee (sinon la premiere) du sous-menu le plus profond.
+  const focusDeepestSub = () => {
+    const sub = [
+      ...(plusWrapRef.current?.querySelectorAll(".qf-menu--sub") || []),
+    ].pop();
+    const item =
+      sub?.querySelector('[aria-checked="true"]') ||
+      sub?.querySelector('[role="menuitemradio"]');
+    item?.focus({ preventScroll: true });
+    item?.scrollIntoView({ block: "nearest" });
+  };
+  useEffect(() => {
+    if (plusOpen && modelsSub !== null) focusDeepestSub();
+  }, [plusOpen, modelsSub]);
+  // Clavier du menu « + » : haut/bas dans le niveau courant, droite pour
+  // entrer, gauche pour revenir, Echap pour fermer le niveau.
+  const onPlusKeyDown = (e) => {
+    const root = e.currentTarget;
+    if (!plusOpen || !root.contains(e.target)) return;
+    // Le panneau de voix a sa propre liste (QfSelect).
+    if (e.target.closest('[data-testid="voice-picker-menu"]')) return;
+    const level =
+      e.target.closest('[role="menu"]') ||
+      root.querySelector('[data-testid="plus-menu"]');
+    if (!level) return;
+    const inSub = level.classList.contains("qf-menu--sub");
+    const inModels = level.classList.contains("qf-menu--sub2");
+    const modelsBtn = root.querySelector('[data-testid="menu-models"]');
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const items = [
+        ...level.querySelectorAll('[role^="menuitem"]:not(:disabled)'),
+      ].filter((el) => el.closest('[role="menu"]') === level);
+      if (!items.length) return;
+      const i = items.findIndex((el) => el.contains(e.target));
+      const down = e.key === "ArrowDown";
+      const next =
+        i < 0
+          ? down ? 0 : items.length - 1
+          : (i + (down ? 1 : -1) + items.length) % items.length;
+      items[next].focus({ preventScroll: true });
+      items[next].scrollIntoView({ block: "nearest" });
+    } else if (
+      e.key === "ArrowRight" &&
+      !inModels &&
+      (inSub || e.target === modelsBtn)
+    ) {
+      e.preventDefault();
+      if (inSub || modelsSub === null) e.target.click();
+      requestAnimationFrame(focusDeepestSub);
+    } else if (inSub && (e.key === "ArrowLeft" || e.key === "Escape")) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (inModels) {
+        setModelsSub("");
+      } else {
+        setModelsSub(null);
+        modelsBtn?.focus();
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setPlusOpen(false);
+      setModelsSub(null);
+      root.querySelector('[data-testid="plus-menu-btn"]')?.focus();
+    }
+  };
   const [githubOpen, setGithubOpen] = useState(false);
   const [forking, setForking] = useState(false);
   const [projectUrls, setProjectUrls] = useState({});
@@ -1919,7 +1988,11 @@ const BOTTOM_TOLERANCE_PX = 8;
                   agent · effort · envoi. VoicePicker est dans le menu « + ».
                   EN SOMMEIL ici : EmojiPicker, favoris (étoile), sonde (onde). */}
               <div className="qf-dock-row">
-                <div className="relative flex-shrink-0">
+                <div
+                  className="relative flex-shrink-0"
+                  ref={plusWrapRef}
+                  onKeyDown={onPlusKeyDown}
+                >
                   <button
                     type="button"
                     onClick={() =>
