@@ -1152,7 +1152,11 @@ const BOTTOM_TOLERANCE_PX = 8;
                 : "Erreur du serveur pendant la génération."
             );
           } else if (event === "done") {
-            setMessages((prev) => [...prev, data]);
+            setMessages((prev) =>
+              prev.some((m) => m.id === data.id)
+                ? prev.map((m) => (m.id === data.id ? data : m))
+                : [...prev, data]
+            );
             resetStream();
             terminalRef.current = true;
           } else if (event === "finished") {
